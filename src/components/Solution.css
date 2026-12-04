@@ -1,0 +1,871 @@
+/* ============================================================
+   SCANZA — Solutions page
+   Botanical Sage & Ivory. All classes are prefixed `sol-`.
+   Variables are declared on .sol-page so this file works even
+   if the other pages declare theirs somewhere else.
+   ============================================================ */
+
+.sol-page {
+  --bg: #e8eee5;
+  --bg2: #f3f5ef;
+  --card: #f8f8f3;
+  --sage: #526b56;
+  --deep: #354b3a;
+  --sage2: #7c927c;
+  --mut: #5e6f60;
+  --line: #d2ddd0;
+  --dline: rgba(243, 245, 239, 0.14);
+  --sh: 0 1px 2px rgba(53, 75, 58, 0.06),
+    0 18px 40px -18px rgba(53, 75, 58, 0.28);
+
+  background: var(--bg);
+  color: var(--deep);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+.sol-page * {
+  box-sizing: border-box;
+}
+
+.sol-wrap {
+  width: min(1180px, 100% - 48px);
+  margin: 0 auto;
+}
+
+.sol-page h1,
+.sol-page h2,
+.sol-page h3,
+.sol-page p {
+  margin: 0;
+}
+
+.sol-page button {
+  font-family: inherit;
+}
+
+.sol-page :focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+/* ---------- Hero ---------- */
+
+.sol-hero {
+  padding: 140px 0 72px;
+}
+
+.sol-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.sol-eyebrow {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--sage);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+.sol-hero h1 {
+  font-size: clamp(34px, 4.6vw, 56px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  color: var(--deep);
+  max-width: 14em;
+}
+
+.sol-lead {
+  margin-top: 20px !important;
+  max-width: 34em;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--mut);
+}
+
+.sol-toggle {
+  display: inline-flex;
+  margin-top: 28px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+
+.sol-toggle button {
+  border: 0;
+  background: transparent;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mut);
+  cursor: pointer;
+  transition: background 0.25s, color 0.25s;
+}
+
+.sol-toggle button.on {
+  background: var(--deep);
+  color: var(--bg2);
+}
+
+.sol-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.sol-actions-center {
+  justify-content: center;
+}
+
+/* ---------- Buttons ---------- */
+
+.sol-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.sol-btn:hover {
+  transform: translateY(-1px);
+}
+
+.sol-btn-solid {
+  background: var(--deep);
+  color: var(--bg2);
+}
+
+.sol-btn-ghost {
+  background: transparent;
+  color: var(--deep);
+  border-color: var(--sage2);
+}
+
+.sol-btn-ghost:hover {
+  background: var(--card);
+}
+
+.sol-btn-light {
+  background: var(--bg2);
+  color: var(--deep);
+}
+
+.sol-btn-outline {
+  background: transparent;
+  color: var(--bg2);
+  border-color: var(--dline);
+}
+
+.sol-btn-outline:hover {
+  border-color: rgba(243, 245, 239, 0.4);
+}
+
+/* ---------- Hero stage (3D) ---------- */
+
+.sol-stage {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--bg2);
+  box-shadow: var(--sh);
+  overflow: hidden;
+}
+
+.sol-canvas {
+  height: 440px;
+}
+
+.sol-canvas canvas {
+  display: block;
+}
+
+.sol-layer-list {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-layer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--mut);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+
+.sol-layer-chip.on {
+  border-color: var(--sage2);
+  color: var(--deep);
+  background: #fff;
+}
+
+.sol-caption {
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.sol-caption-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 18px 20px 16px;
+  min-height: 104px;
+}
+
+.sol-caption-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: var(--bg2);
+}
+
+.sol-caption-body strong {
+  font-size: 15px;
+}
+
+.sol-caption-body p {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mut);
+}
+
+.sol-bar {
+  height: 3px;
+  background: var(--line);
+}
+
+.sol-fill,
+.sol-tab-fill,
+.sol-fmt-fill {
+  display: block;
+  transform-origin: left;
+  animation-name: sol-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.sol-fill {
+  height: 100%;
+  background: var(--sage);
+}
+
+@keyframes sol-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.sol-pp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--mut);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sol-pp:hover {
+  border-color: var(--sage2);
+}
+
+.sol-pp-float {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+/* ---------- Sections ---------- */
+
+.sol-section {
+  padding: 88px 0;
+}
+
+.sol-section-alt {
+  background: var(--bg2);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.sol-head {
+  max-width: 640px;
+  margin-bottom: 40px;
+}
+
+.sol-head h2 {
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.sol-head p {
+  margin-top: 14px;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--mut);
+}
+
+/* ---------- Problem vs solution ---------- */
+
+.sol-problem {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sol-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.sol-tab {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--mut);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.sol-tab.on {
+  border-color: var(--sage2);
+  color: var(--deep);
+  box-shadow: var(--sh);
+}
+
+.sol-tab-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--sage);
+}
+
+.sol-tabs .sol-pp {
+  margin-top: 4px;
+}
+
+.sol-compare {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  padding: 28px;
+  box-shadow: var(--sh);
+}
+
+.sol-compare h3 {
+  font-size: clamp(20px, 2.2vw, 26px);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  max-width: 24em;
+}
+
+.sol-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.sol-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--bg2);
+}
+
+.sol-side-good {
+  background: var(--deep);
+  border-color: var(--dline);
+  color: var(--bg2);
+}
+
+.sol-side-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.sol-side-head span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.sol-side-good .sol-side-head span {
+  color: rgba(243, 245, 239, 0.7);
+}
+
+.sol-side-head b {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.sol-step-chip {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.sol-step-chip svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.sol-step-chip.bad {
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--mut);
+}
+
+.sol-step-chip.good {
+  background: rgba(243, 245, 239, 0.08);
+  border: 1px solid var(--dline);
+  color: var(--bg2);
+}
+
+/* ---------- Formats ---------- */
+
+.sol-formats {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sol-fmt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.sol-fmt {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--mut);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+
+.sol-fmt.on {
+  border-color: var(--sage2);
+  color: var(--deep);
+  box-shadow: var(--sh);
+}
+
+.sol-fmt-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--sage);
+}
+
+.sol-fmt.on .sol-fmt-icon {
+  background: var(--deep);
+  color: var(--bg2);
+}
+
+.sol-fmt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sol-fmt-text strong {
+  font-size: 15px;
+}
+
+.sol-fmt-text small {
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.sol-fmt-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--sage);
+}
+
+.sol-fmt-list .sol-pp {
+  margin-top: 4px;
+}
+
+.sol-format-card {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--sh);
+  padding: 28px;
+  min-height: 340px;
+}
+
+.sol-format-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.sol-pair + .sol-pair {
+  margin-top: 18px;
+}
+
+.sol-pair span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sage);
+}
+
+.sol-pair p {
+  margin-top: 6px !important;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--deep);
+}
+
+.sol-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.sol-pills em {
+  font-style: normal;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg2);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sage);
+}
+
+.sol-mock-wrap {
+  perspective: 1000px;
+}
+
+.sol-mock-window {
+  border: 1px solid var(--dline);
+  border-radius: 18px;
+  background: var(--deep);
+  color: var(--bg2);
+  padding: 14px;
+  box-shadow: 0 24px 50px -20px rgba(53, 75, 58, 0.55);
+  transform: rotateY(-8deg) rotateX(4deg);
+  transition: transform 0.5s ease;
+}
+
+.sol-mock-wrap:hover .sol-mock-window {
+  transform: rotateY(0) rotateX(0);
+}
+
+.sol-mock-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.sol-mock-top i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(243, 245, 239, 0.28);
+}
+
+.sol-mock-top span {
+  margin-left: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(243, 245, 239, 0.75);
+}
+
+.sol-mock-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--dline);
+  border-radius: 12px;
+  background: rgba(243, 245, 239, 0.06);
+  font-size: 13px;
+}
+
+.sol-mock-row b {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tone-new {
+  background: rgba(243, 245, 239, 0.16);
+  color: var(--bg2);
+}
+
+.tone-wait {
+  background: var(--sage2);
+  color: var(--deep);
+}
+
+.tone-ok {
+  background: var(--bg);
+  color: var(--deep);
+}
+
+.sol-mock-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: rgba(243, 245, 239, 0.6);
+}
+
+/* ---------- CTA ---------- */
+
+.sol-cta {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 72px 28px;
+  border: 1px solid var(--dline);
+  border-radius: 32px;
+  background: var(--deep);
+  color: var(--bg2);
+}
+
+.sol-cta h2 {
+  position: relative;
+  font-size: clamp(28px, 3.6vw, 42px);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  max-width: 16em;
+  margin: 0 auto !important;
+}
+
+.sol-cta p {
+  position: relative;
+  max-width: 34em;
+  margin: 16px auto 0 !important;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: rgba(243, 245, 239, 0.78);
+}
+
+.sol-cta .sol-actions {
+  position: relative;
+  margin-top: 32px;
+}
+
+.sol-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  border: 1px solid var(--dline);
+  border-radius: 50%;
+  transform: rotateX(68deg);
+  animation: sol-spin 24s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes sol-spin {
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1024px) {
+  .sol-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .sol-problem,
+  .sol-formats {
+    grid-template-columns: 1fr;
+  }
+
+  .sol-tabs,
+  .sol-fmt-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .sol-tab,
+  .sol-fmt {
+    width: auto;
+    flex: 1 1 200px;
+  }
+}
+
+@media (max-width: 720px) {
+  .sol-wrap {
+    width: calc(100% - 32px);
+  }
+
+  .sol-hero {
+    padding: 112px 0 48px;
+  }
+
+  .sol-section {
+    padding: 60px 0;
+  }
+
+  .sol-canvas {
+    height: 340px;
+  }
+
+  .sol-layer-list {
+    top: 10px;
+    left: 10px;
+  }
+
+  .sol-layer-chip {
+    font-size: 11.5px;
+    padding: 6px 10px;
+  }
+
+  .sol-pp-float {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    display: none;
+  }
+
+  .sol-toggle {
+    display: flex;
+    width: 100%;
+  }
+
+  .sol-toggle button {
+    flex: 1;
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+
+  .sol-compare,
+  .sol-format-card {
+    padding: 18px;
+  }
+
+  .sol-compare-grid,
+  .sol-format-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .sol-mock-window {
+    transform: none;
+  }
+
+  .sol-cta {
+    padding: 52px 20px;
+    border-radius: 24px;
+  }
+
+  .sol-ring {
+    width: 340px;
+    height: 340px;
+    margin: -170px 0 0 -170px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sol-ring {
+    animation: none;
+  }
+
+  .sol-mock-window,
+  .sol-btn {
+    transition: none;
+  }
+}
