@@ -1,0 +1,113 @@
+/* ==========================================================================
+   SCANZA Unified Design System Tokens
+   Brand Identity: Dusty Coral (#EF8478) & Deep Teal (#006159)
+   ========================================================================== */
+
+:root {
+  /* Mandatory Brand Palette */
+  --scz-coral: #EF8478;
+  --scz-coral-hover: #E57265;
+  --scz-coral-active: #D85F51;
+  --scz-coral-deep: #B84539;
+  --scz-coral-soft: rgba(239, 132, 120, 0.16);
+  --scz-coral-tint: #FDF2F0;
+  --scz-coral-border: rgba(239, 132, 120, 0.45);
+  --scz-coral-ink: #0E2422;
+
+  --scz-teal: #006159;
+  --scz-teal-hover: #00756B;
+  --scz-teal-deep: #004842;
+  --scz-teal-ink-dark: #003530;
+  --scz-teal-soft: rgba(0, 97, 89, 0.11);
+  --scz-teal-tint: #EDF6F5;
+  --scz-teal-border: rgba(0, 97, 89, 0.24);
+  --scz-teal-ink: #FFFFFF;
+
+  /* Light Theme Neutral Surfaces */
+  --scz-bg: #FFFFFF;
+  --scz-bg-secondary: #F7F9F8;
+  --scz-bg-soft: #EFF3F2;
+  --scz-surface-elevated: #FFFFFF;
+
+  /* Accessible Typography Colors */
+  --scz-text: #0E2422;
+  --scz-text-secondary: #435755;
+  --scz-text-muted: #6C7E7B;
+
+  /* Hairline Borders */
+  --scz-border: #E0E7E5;
+  --scz-border-strong: #C5D2CF;
+
+  /* Compatibility Semantic Aliases */
+  --scz-accent: var(--scz-coral);
+  --scz-accent-hover: var(--scz-coral-hover);
+  --scz-accent-border: var(--scz-coral-border);
+  --scz-accent-soft: var(--scz-coral-soft);
+  --scz-accent-ink: var(--scz-coral-ink);
+
+  --scz-secondary: var(--scz-teal);
+  --scz-secondary-hover: var(--scz-teal-hover);
+  --scz-secondary-soft: var(--scz-teal-soft);
+  --scz-secondary-ink: var(--scz-teal-ink);
+
+  /* Semantic Status Colors */
+  --scz-green: #15803D;
+  --scz-success: #15803D;
+  --scz-green-bg: #ECFDF3;
+  --scz-amber: #B45309;
+  --scz-amber-bg: #FFFBEB;
+  --scz-red: #B91C1C;
+  --scz-red-bg: #FEF2F2;
+  --scz-blue: #1D4ED8;
+  --scz-blue-bg: #EFF6FF;
+
+  /* Shadows */
+  --scz-shadow-xs: 0 1px 2px rgba(14, 36, 34, 0.05);
+  --scz-shadow-sm: 0 4px 12px rgba(14, 36, 34, 0.06);
+  --scz-shadow-md: 0 12px 28px rgba(0, 97, 89, 0.09);
+  --scz-shadow-lg: 0 22px 48px rgba(0, 97, 89, 0.14);
+  --scz-shadow-coral: 0 10px 26px rgba(239, 132, 120, 0.28);
+
+  /* Radii & Spacing */
+  --scz-radius-sm: 8px;
+  --scz-radius-md: 12px;
+  --scz-radius-lg: 16px;
+  --scz-radius-xl: 22px;
+  --scz-radius-pill: 999px;
+
+  /* Typography */
+  --scz-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --scz-font-sans: var(--scz-font);
+}
+
+@keyframes scz-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.scz-spin {
+  animation: scz-spin 0.9s linear infinite;
+}
+
+/* Smooth focus ring across entire platform */
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--scz-teal);
+  outline-offset: 2px;
+}
+
+/* Consistent utility classes */
+.scz-badge-coral {
+  background: var(--scz-coral-tint);
+  color: var(--scz-coral-deep);
+  border: 1px solid var(--scz-coral-border);
+}
+
+.scz-badge-teal {
+  background: var(--scz-teal-tint);
+  color: var(--scz-teal);
+  border: 1px solid var(--scz-teal-border);
+}

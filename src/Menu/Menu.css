@@ -5,22 +5,25 @@
    ========================================================================== */
 
 .scanza-menu-root {
-  --sm-primary: #3b5249;
-  --sm-secondary: #519872;
-  --sm-accent: #c58940;
-  --sm-bg: #f7f5f0;
+  --sm-primary: #006159;
+  --sm-secondary: #15803d;
+  --sm-accent: #ef8478;
+  --sm-accent-hover: #e57265;
+  --sm-bg: #f7f9f8;
   --sm-surface: #ffffff;
-  --sm-text: #1e2421;
-  --sm-muted: #626d67;
-  --sm-border: #e5e1d8;
-  --sm-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --sm-heading-font: 'Georgia', 'Times New Roman', serif;
+  --sm-soft: #eff3f2;
+  --sm-text: #0e2422;
+  --sm-muted: #435755;
+  --sm-muted-light: #6c7e7b;
+  --sm-border: #e0e7e5;
+  --sm-font: var(--scz-font-sans);
+  --sm-heading-font: var(--scz-font-sans);
   --sm-radius: 16px;
   --sm-radius-sm: 10px;
   --sm-btn-radius: 999px;
-  --sm-shadow-sm: 0 2px 10px rgba(20, 24, 22, 0.05);
-  --sm-shadow-md: 0 10px 30px rgba(20, 24, 22, 0.09);
-  --sm-shadow-lg: 0 20px 50px rgba(20, 24, 22, 0.18);
+  --sm-shadow-sm: var(--scz-shadow-xs);
+  --sm-shadow-md: var(--scz-shadow-md);
+  --sm-shadow-lg: var(--scz-shadow-lg);
 
   position: relative;
   min-height: 100vh;
@@ -102,11 +105,12 @@
   height: 42px;
   border-radius: var(--sm-radius-sm);
   background: var(--sm-primary);
+  border: 1px solid #004842;
   color: #ffffff;
   font-family: var(--sm-heading-font);
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.02em;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -149,13 +153,26 @@
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--sm-primary) 11%, transparent);
-  color: var(--sm-primary);
+  background: var(--sm-accent);
+  border: 1px solid rgba(239, 132, 120, 0.55);
+  color: #0e2422;
+}
+
+.scanza-menu-root .sm-table-select {
+  appearance: none;
+  border: 1px solid var(--sm-border);
+  background: var(--sm-soft);
+  color: var(--sm-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
 }
 
 .scanza-menu-root .sm-status-dot-wrap {
@@ -229,7 +246,8 @@
   padding: 0 5px;
   border-radius: 999px;
   background: var(--sm-accent);
-  color: #ffffff;
+  border: 1px solid var(--sm-text);
+  color: var(--sm-text);
   font-size: 11px;
   font-weight: 700;
   display: flex;
@@ -480,9 +498,10 @@
 }
 
 .scanza-menu-root .sm-filter-pill.active {
-  background: var(--sm-primary);
-  border-color: var(--sm-primary);
-  color: #ffffff;
+  background: var(--sm-accent);
+  border-color: var(--sm-text);
+  color: var(--sm-text);
+  font-weight: 600;
 }
 
 /* Category Navigation */
@@ -522,9 +541,9 @@
 }
 
 .scanza-menu-root .sm-cat-tab.active {
-  color: var(--sm-primary);
-  background: color-mix(in srgb, var(--sm-primary) 12%, transparent);
-  border-color: color-mix(in srgb, var(--sm-primary) 26%, transparent);
+  color: #ffffff;
+  background: var(--sm-primary);
+  border-color: #004842;
 }
 
 .scanza-menu-root .sm-cat-count {
@@ -567,11 +586,12 @@
 .scanza-menu-root .sm-section-badge {
   font-family: var(--sm-font);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 3px 9px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--sm-accent) 16%, transparent);
-  color: var(--sm-accent);
+  background: var(--sm-soft);
+  border: 1px solid var(--sm-border);
+  color: var(--sm-text);
 }
 
 .scanza-menu-root .sm-section-desc {
@@ -763,8 +783,8 @@
 }
 
 .scanza-menu-root .sm-tag-bestseller {
-  background: color-mix(in srgb, var(--sm-accent) 16%, transparent);
-  color: var(--sm-accent);
+  background: var(--sm-accent);
+  color: var(--sm-text);
 }
 
 .scanza-menu-root .sm-tag-vegan {
@@ -895,9 +915,9 @@
   height: 34px;
   padding: 0 14px;
   border-radius: var(--sm-btn-radius);
-  border: 1px solid var(--sm-primary);
+  border: 1px solid var(--sm-text);
   background: var(--sm-surface);
-  color: var(--sm-primary);
+  color: var(--sm-text);
   font-size: 13px;
   font-weight: 700;
   display: inline-flex;
@@ -909,8 +929,9 @@
 }
 
 .scanza-menu-root .sm-add-btn:hover:not(:disabled) {
-  background: var(--sm-primary);
-  color: #ffffff;
+  background: var(--sm-accent);
+  border-color: var(--sm-text);
+  color: var(--sm-text);
 }
 
 .scanza-menu-root .sm-add-btn:disabled {
@@ -926,8 +947,9 @@
   min-width: 96px;
   height: 34px;
   border-radius: var(--sm-btn-radius);
-  background: var(--sm-primary);
-  color: #ffffff;
+  background: var(--sm-accent);
+  border: 1px solid var(--sm-text);
+  color: var(--sm-text);
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -941,7 +963,7 @@
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #ffffff;
+  color: var(--sm-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1016,19 +1038,20 @@
   margin: 0 auto;
   padding: 13px 18px;
   border-radius: var(--sm-btn-radius);
-  border: none;
-  background: var(--sm-primary);
-  color: #ffffff;
+  border: 1.5px solid var(--sm-text);
+  background: var(--sm-accent);
+  color: var(--sm-text);
   box-shadow: var(--sm-shadow-lg);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  transition: transform 0.16s ease, filter 0.16s ease;
+  transition: transform 0.16s ease, background 0.16s ease;
 }
 
 .scanza-menu-root .sm-floating-cart:hover {
-  filter: brightness(1.06);
+  background: var(--sm-accent-hover);
+  transform: translateY(-1px);
 }
 
 .scanza-menu-root .sm-floating-cart-left {
@@ -1043,7 +1066,9 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-text);
+  color: var(--sm-text);
   font-size: 13px;
   font-weight: 700;
   display: flex;
@@ -1407,20 +1432,20 @@
   height: 46px;
   padding: 0 20px;
   border-radius: var(--sm-btn-radius);
-  border: none;
-  background: var(--sm-primary);
-  color: #ffffff;
+  border: 1px solid rgba(239, 132, 120, 0.55);
+  background: var(--sm-accent);
+  color: #0e2422;
   font-size: 14px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: filter 0.16s ease, transform 0.12s ease;
+  transition: background 0.16s ease, transform 0.12s ease;
 }
 
 .scanza-menu-root .sm-primary-btn:hover:not(:disabled) {
-  filter: brightness(1.07);
+  background: var(--sm-accent-hover);
 }
 
 .scanza-menu-root .sm-primary-btn:disabled {
@@ -1573,7 +1598,8 @@
   margin-top: 14px;
   padding: 10px 12px;
   border-radius: var(--sm-radius-sm);
-  background: color-mix(in srgb, var(--sm-accent) 12%, transparent);
+  background: var(--sm-soft);
+  border: 1px solid var(--sm-border);
   color: var(--sm-text);
   font-size: 12px;
   display: flex;
@@ -1654,16 +1680,14 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--sm-primary) 12%, transparent);
-  color: var(--sm-primary);
+  background: var(--sm-accent);
+  border: 1px solid rgba(239, 132, 120, 0.55);
+  color: #0e2422;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* ==========================================================================
-   Toast Notification & Empty/Loading States
-   ========================================================================== */
 .scanza-menu-root .sm-toast {
   position: fixed;
   top: 78px;
@@ -1672,8 +1696,9 @@
   z-index: 75;
   padding: 10px 16px;
   border-radius: 999px;
-  background: #1e2421;
-  color: #ffffff;
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-text);
+  color: var(--sm-text);
   font-size: 13px;
   font-weight: 600;
   box-shadow: var(--sm-shadow-md);

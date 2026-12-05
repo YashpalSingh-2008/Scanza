@@ -1,19 +1,18 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { Link } from "react-router-dom";
+import { buildTableQrPath } from "../services/qrService";
+import { useScanzaStore } from "../store/scanzaStore";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   BarChart3,
-  Building2,
   Check,
   CheckCircle2,
-  ChefHat,
   Clock,
-  CreditCard,
   Globe,
   HelpCircle,
   Layers,
   Minus,
-  Plus,
   QrCode,
   ShieldCheck,
   Sparkles,
@@ -437,6 +436,32 @@ function renderCell(val: string | boolean) {
 
 export default function Pricing() {
   const [billing, setBilling] = useState<BillingCycle>("monthly");
+  const { state } = useScanzaStore();
+  const livePlans = state.subscriptionPlans;
+  const starterCfg = livePlans.find((p) => p.id === "starter");
+  const growthCfg = livePlans.find((p) => p.id === "growth");
+  const entCfg = livePlans.find((p) => p.id === "enterprise");
+
+  const resolvePlanPricing = (plan: PlanSpec) => {
+    const cfg =
+      plan.id === "starter"
+        ? starterCfg
+        : plan.id === "growth"
+          ? growthCfg
+          : plan.id === "enterprise"
+            ? entCfg
+            : null;
+    if (!cfg) {
+      return {
+        monthly: plan.monthlyPrice,
+        yearly: plan.yearlyPrice,
+      };
+    }
+    return {
+      monthly: `₹${cfg.monthlyPriceInr.toLocaleString("en-IN")}`,
+      yearly: `₹${cfg.annualPriceInr.toLocaleString("en-IN")}`,
+    };
+  };
 
   return (
     <div className="pr">
@@ -541,14 +566,9 @@ export default function Pricing() {
             {PLANS.map((plan, idx) => {
               const isYearly = billing === "yearly";
               const isEnterprise = plan.id === "enterprise";
-              const displayedPrice = isYearly ? plan.yearlyPrice : plan.monthlyPrice;
-              const periodLabel = isEnterprise
-                ? isYearly
-                  ? ""
-                  : "/month"
-                : isYearly
-                ? "/year"
-                : "/month";
+              const prices = resolvePlanPricing(plan);
+              const displayedPrice = isYearly ? prices.yearly : prices.monthly;
+              const periodLabel = isYearly ? "/year" : "/month";
 
               return (
                 <motion.article
@@ -639,13 +659,23 @@ export default function Pricing() {
 
                   {/* Aligned CTA Button */}
                   <div className="pr-cta-slot">
-                    <a
-                      className={`pr-card-btn ${plan.popular ? "pop-btn" : isEnterprise ? "ent-btn" : ""}`}
-                      href={`mailto:hello@scanza.in?subject=${plan.ctaSubject}%20(${billing.toUpperCase()})`}
-                    >
-                      <span>{plan.ctaLabel}</span>
-                      <ArrowRight size={15} />
-                    </a>
+                    {isEnterprise ? (
+                      <a
+                        className="pr-card-btn ent-btn"
+                        href={`mailto:hello@scanza.in?subject=${plan.ctaSubject}%20(${billing.toUpperCase()})`}
+                      >
+                        <span>{plan.ctaLabel}</span>
+                        <ArrowRight size={15} />
+                      </a>
+                    ) : (
+                      <Link
+                        className={`pr-card-btn ${plan.popular ? "pop-btn" : ""}`}
+                        to="/signup"
+                      >
+                        <span>{plan.ctaLabel}</span>
+                        <ArrowRight size={15} />
+                      </Link>
+                    )}
                     <small className="pr-trial-micro">
                       {isEnterprise
                         ? "Personalized demo & custom onboarding"
@@ -821,12 +851,20 @@ export default function Pricing() {
                     <th className="pr-th-feat">Platform Capabilities</th>
                     <th>
                       <span>Starter</span>
-                      <small>{billing === "yearly" ? "₹7,990/yr" : "₹799/mo"}</small>
+                      <small>
+                        {billing === "yearly"
+                          ? `₹${(starterCfg?.annualPriceInr ?? 14390).toLocaleString("en-IN")}/yr`
+                          : `₹${(starterCfg?.monthlyPriceInr ?? 1499).toLocaleString("en-IN")}/mo`}
+                      </small>
                     </th>
                     <th className="pop-col">
                       <span className="pop-col-badge">Most Popular</span>
                       <span>Growth</span>
-                      <small>{billing === "yearly" ? "₹14,990/yr" : "₹1,499/mo"}</small>
+                      <small>
+                        {billing === "yearly"
+                          ? `₹${(growthCfg?.annualPriceInr ?? 33590).toLocaleString("en-IN")}/yr`
+                          : `₹${(growthCfg?.monthlyPriceInr ?? 3499).toLocaleString("en-IN")}/mo`}
+                      </small>
                     </th>
                     <th>
                       <span>Pro</span>
@@ -834,14 +872,18 @@ export default function Pricing() {
                     </th>
                     <th>
                       <span>Enterprise</span>
-                      <small>{billing === "yearly" ? "Custom" : "₹4,999+/mo"}</small>
+                      <small>
+                        {billing === "yearly"
+                          ? `₹${(entCfg?.annualPriceInr ?? 67190).toLocaleString("en-IN")}/yr`
+                          : `₹${(entCfg?.monthlyPriceInr ?? 6999).toLocaleString("en-IN")}/mo`}
+                      </small>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {COMPARISON.map((group) => (
-                    <>
-                      <tr key={group.category} className="pr-cat-row">
+                    <Fragment key={group.category}>
+                      <tr className="pr-cat-row">
                         <td colSpan={5}>{group.category}</td>
                       </tr>
                       {group.rows.map((r) => (
@@ -853,7 +895,7 @@ export default function Pricing() {
                           <td>{renderCell(r.enterprise)}</td>
                         </tr>
                       ))}
-                    </>
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
@@ -872,6 +914,12 @@ export default function Pricing() {
           <div className="pr-head">
             <span className="pr-tag">Pricing Questions</span>
             <h2>Everything you need to know before starting.</h2>
+            <p style={{ marginTop: 10 }}>
+              Want full details on roles, multi-tenant security, or KDS workflows?{' '}
+              <Link to="/faq" style={{ color: '#006159', fontWeight: 700, textDecoration: 'underline' }}>
+                Browse all FAQs →
+              </Link>
+            </p>
           </div>
           <div className="pr-faq-grid">
             {FAQS.map((item) => (
@@ -895,18 +943,12 @@ export default function Pricing() {
             through a live demo for your restaurant.
           </p>
           <div className="pr-cta-row">
-            <a
-              className="pr-btn light"
-              href="mailto:hello@scanza.in?subject=Start%2014-Day%20Free%20Trial%20(Growth%20Plan)"
-            >
+            <Link className="pr-btn light" to="/signup">
               Start 14-day free trial <ArrowRight size={16} />
-            </a>
-            <a
-              className="pr-btn line"
-              href="mailto:hello@scanza.in?subject=Book%20a%20SCANZA%20Pricing%20Demo"
-            >
-              Talk to sales
-            </a>
+            </Link>
+            <Link className="pr-btn line" to={buildTableQrPath("the-punjab-house", "T-05")}>
+              Try live QR menu
+            </Link>
           </div>
         </div>
       </section>

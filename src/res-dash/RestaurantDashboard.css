@@ -4,31 +4,35 @@
    ========================================================================== */
 
 .scanza-os-root {
-  --os-accent: #c6ff6b;
-  --os-accent-ink: #111310;
-  --os-accent-soft: rgba(198, 255, 107, 0.16);
-  --os-dark-900: #111310;
-  --os-dark-800: #151713;
-  --os-dark-700: #1b1d19;
-  --os-dark-border: rgba(255, 255, 255, 0.08);
-  --os-bg: #f7f8f5;
+  --os-accent: #ef8478;
+  --os-accent-hover: #e57265;
+  --os-accent-border: rgba(239, 132, 120, 0.55);
+  --os-accent-ink: #0e2422;
+  --os-accent-soft: rgba(239, 132, 120, 0.16);
+  --os-teal: #006159;
+  --os-teal-deep: #004842;
+  --os-dark-900: #004842;
+  --os-dark-800: #eff3f2;
+  --os-dark-700: #e0e7e5;
+  --os-dark-border: #e0e7e5;
+  --os-bg: #f7f9f8;
   --os-surface: #ffffff;
-  --os-surface-2: #f0f2ed;
-  --os-text: #111310;
-  --os-text-soft: #434940;
-  --os-muted: #858b80;
-  --os-border: #e4e7e0;
-  --os-border-strong: #d3d8cd;
-  --os-green: #16a34a;
-  --os-amber: #d97706;
-  --os-red: #dc2626;
-  --os-blue: #2563eb;
+  --os-surface-2: #eff3f2;
+  --os-text: #0e2422;
+  --os-text-soft: #435755;
+  --os-muted: #6c7e7b;
+  --os-border: #e0e7e5;
+  --os-border-strong: #c5d2cf;
+  --os-green: #15803d;
+  --os-amber: #b45309;
+  --os-red: #b91c1c;
+  --os-blue: #1d4ed8;
   --os-radius: 12px;
   --os-radius-sm: 8px;
-  --os-shadow-xs: 0 1px 2px rgba(17, 19, 16, 0.04);
-  --os-shadow-sm: 0 4px 16px rgba(17, 19, 16, 0.05);
-  --os-shadow-md: 0 14px 36px rgba(17, 19, 16, 0.12);
-  --os-shadow-lg: 0 24px 60px rgba(17, 19, 16, 0.24);
+  --os-shadow-xs: 0 1px 2px rgba(14, 36, 34, 0.05);
+  --os-shadow-sm: 0 4px 12px rgba(14, 36, 34, 0.06);
+  --os-shadow-md: 0 12px 28px rgba(0, 97, 89, 0.09);
+  --os-shadow-lg: 0 20px 44px rgba(0, 97, 89, 0.14);
   --os-sidebar-w: 268px;
   --os-sidebar-collapsed: 74px;
   --os-header-h: 64px;
@@ -36,6 +40,8 @@
   display: flex;
   min-height: 100vh;
   width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
   background: var(--os-bg);
   color: var(--os-text);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -72,7 +78,7 @@
 }
 
 /* ==========================================================================
-   Dark Sidebar
+   Deep Teal Sidebar
    ========================================================================== */
 .scanza-os-root .os-sidebar {
   position: sticky;
@@ -80,9 +86,9 @@
   height: 100vh;
   width: var(--os-sidebar-w);
   flex-shrink: 0;
-  background: var(--os-dark-900);
-  color: #f4f6f1;
-  border-right: 1px solid var(--os-dark-border);
+  background: var(--os-teal-deep);
+  color: #ffffff;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
   transition: width 0.22s ease, transform 0.24s ease;
@@ -97,7 +103,28 @@
   display: none;
 }
 
+.scanza-os-root .os-mobile-close-btn {
+  display: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 @media (max-width: 1024px) {
+  .scanza-os-root .os-collapse-btn {
+    display: none !important;
+  }
+
+  .scanza-os-root .os-mobile-close-btn {
+    display: inline-flex;
+  }
+
   .scanza-os-root .os-sidebar {
     position: fixed;
     left: 0;
@@ -115,7 +142,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(17, 19, 16, 0.56);
+    background: rgba(14, 36, 34, 0.56);
     backdrop-filter: blur(3px);
     z-index: 40;
   }
@@ -127,7 +154,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 16px 14px 12px;
-  border-bottom: 1px solid var(--os-dark-border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .scanza-os-root .os-brand-left {
@@ -137,45 +164,13 @@
   min-width: 0;
 }
 
-.scanza-os-root .os-logo-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--os-accent);
-  color: var(--os-dark-900);
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: -0.04em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.scanza-os-root .os-wordmark {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #ffffff;
-  line-height: 1.1;
-}
-
-.scanza-os-root .os-os-label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--os-accent);
-  margin-top: 2px;
-}
-
 .scanza-os-root .os-collapse-btn {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  border: 1px solid var(--os-dark-border);
-  background: var(--os-dark-800);
-  color: #aeb4a8;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -185,10 +180,10 @@
 
 .scanza-os-root .os-collapse-btn:hover {
   color: #ffffff;
-  background: var(--os-dark-700);
+  background: rgba(255, 255, 255, 0.16);
 }
 
-/* Restaurant Switcher */
+/* Tenant Outlet Badge */
 .scanza-os-root .os-switcher-wrap {
   position: relative;
   padding: 12px 12px 8px;
@@ -201,26 +196,21 @@
   gap: 10px;
   padding: 9px 10px;
   border-radius: 10px;
-  border: 1px solid var(--os-dark-border);
-  background: var(--os-dark-800);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
   color: #ffffff;
   text-align: left;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.scanza-os-root .os-switcher-btn:hover {
-  border-color: rgba(198, 255, 107, 0.35);
-  background: var(--os-dark-700);
+  cursor: default;
 }
 
 .scanza-os-root .os-rest-avatar {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--os-dark-700);
-  border: 1px solid rgba(198, 255, 107, 0.25);
-  color: var(--os-accent);
-  font-weight: 700;
+  background: var(--os-accent);
+  border: 1px solid var(--os-accent-border);
+  color: #0e2422;
+  font-weight: 800;
   font-size: 12px;
   display: flex;
   align-items: center;
@@ -235,7 +225,8 @@
 
 .scanza-os-root .os-rest-name {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -243,7 +234,7 @@
 
 .scanza-os-root .os-rest-loc {
   font-size: 11px;
-  color: var(--os-muted);
+  color: rgba(255, 255, 255, 0.72);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -255,11 +246,11 @@
   right: 12px;
   top: calc(100% + 2px);
   z-index: 60;
-  background: var(--os-dark-800);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--os-surface);
+  border: 1px solid var(--os-border);
   border-radius: 12px;
   padding: 6px;
-  box-shadow: var(--os-shadow-lg);
+  box-shadow: var(--os-shadow-md);
 }
 
 .scanza-os-root .os-switcher-item {
@@ -271,14 +262,14 @@
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #eef1ea;
+  color: var(--os-text);
   text-align: left;
   transition: background 0.14s ease;
 }
 
 .scanza-os-root .os-switcher-item:hover,
 .scanza-os-root .os-switcher-item.active {
-  background: var(--os-dark-700);
+  background: var(--os-surface-2);
 }
 
 .scanza-os-root .os-switcher-add {
@@ -286,9 +277,9 @@
   margin-top: 6px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px dashed rgba(198, 255, 107, 0.35);
-  background: transparent;
-  color: var(--os-accent);
+  border: 1px dashed var(--os-border-strong);
+  background: var(--os-bg);
+  color: var(--os-text);
   font-size: 12px;
   font-weight: 600;
   display: flex;
@@ -303,7 +294,7 @@
   overflow-y: auto;
   padding: 6px 10px 14px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-color: var(--os-border-strong) transparent;
 }
 
 .scanza-os-root .os-nav-group {
@@ -316,7 +307,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #6b7266;
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .scanza-os-root .os-nav-item {
@@ -329,7 +320,7 @@
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #b7bdb2;
+  color: rgba(255, 255, 255, 0.84);
   font-size: 13px;
   font-weight: 500;
   text-align: left;
@@ -338,25 +329,18 @@
 }
 
 .scanza-os-root .os-nav-item:hover {
-  background: var(--os-dark-700);
+  background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
 }
 
 .scanza-os-root .os-nav-item.active {
-  background: rgba(198, 255, 107, 0.13);
-  color: var(--os-accent);
-  font-weight: 600;
+  background: var(--os-accent);
+  color: #0e2422;
+  font-weight: 700;
 }
 
 .scanza-os-root .os-nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--os-accent);
+  display: none;
 }
 
 .scanza-os-root .os-nav-badge {
@@ -365,18 +349,18 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.08);
-  color: #d6dcd0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
 .scanza-os-root .os-nav-item.active .os-nav-badge {
-  background: var(--os-accent);
-  color: var(--os-dark-900);
+  background: var(--os-teal-deep);
+  color: #ffffff;
 }
 
 .scanza-os-root .os-sidebar-footer {
   padding: 12px;
-  border-top: 1px solid var(--os-dark-border);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -386,9 +370,9 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #262a23;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--os-accent);
+  background: rgba(239, 132, 120, 0.22);
+  border: 1px solid var(--os-accent);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
   display: flex;
@@ -411,20 +395,27 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  height: var(--os-header-h);
-  background: rgba(255, 255, 255, 0.92);
+  min-height: var(--os-header-h);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--os-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 0 24px;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 24px;
+  max-width: 100%;
 }
 
 @media (max-width: 768px) {
   .scanza-os-root .os-header {
-    padding: 0 14px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .scanza-os-root .os-header-quick-label {
+    display: none;
   }
 }
 
@@ -435,7 +426,7 @@
   min-width: 0;
 }
 
-.scanza-os-root .os-mobile-menu-btn {
+.scanza-os-root .os-icon-btn.os-mobile-menu-btn {
   display: none;
   width: 36px;
   height: 36px;
@@ -448,7 +439,7 @@
 }
 
 @media (max-width: 1024px) {
-  .scanza-os-root .os-mobile-menu-btn {
+  .scanza-os-root .os-icon-btn.os-mobile-menu-btn {
     display: inline-flex;
   }
 }
@@ -671,26 +662,25 @@
 }
 
 .scanza-os-root .os-btn-primary {
-  background: var(--os-dark-900);
-  border-color: var(--os-dark-900);
-  color: var(--os-accent);
+  background: var(--os-accent);
+  border-color: var(--os-accent-border);
+  color: var(--os-text);
 }
 
 .scanza-os-root .os-btn-primary:hover {
-  background: #20241e;
-  border-color: #20241e;
-  color: var(--os-accent);
+  background: var(--os-accent-hover);
+  border-color: var(--os-accent-border);
+  color: var(--os-text);
 }
 
 .scanza-os-root .os-btn-accent {
   background: var(--os-accent);
-  border-color: var(--os-accent);
-  color: var(--os-dark-900);
+  border-color: var(--os-accent-border);
+  color: var(--os-text);
 }
 
 .scanza-os-root .os-btn-accent:hover {
-  filter: brightness(0.95);
-  background: var(--os-accent);
+  background: var(--os-accent-hover);
 }
 
 .scanza-os-root .os-btn-danger {
@@ -719,9 +709,9 @@
 }
 
 .scanza-os-root .os-card-dark {
-  background: var(--os-dark-900);
-  border: 1px solid var(--os-dark-border);
-  color: #f4f6f1;
+  background: var(--os-bg);
+  border: 1px solid var(--os-border);
+  color: var(--os-text);
 }
 
 .scanza-os-root .os-card-head {
@@ -928,7 +918,7 @@
 .scanza-os-root .os-badge.red { background: rgba(220, 38, 38, 0.11); color: #b91c1c; }
 .scanza-os-root .os-badge.blue { background: rgba(37, 99, 235, 0.11); color: #1d4ed8; }
 .scanza-os-root .os-badge.neutral { background: var(--os-surface-2); color: var(--os-text-soft); }
-.scanza-os-root .os-badge.lime { background: var(--os-dark-900); color: var(--os-accent); }
+.scanza-os-root .os-badge.lime { background: var(--os-accent); color: var(--os-text); }
 
 /* Tables */
 .scanza-os-root .os-table-wrap {
@@ -984,16 +974,17 @@
   transition: width 0.3s ease;
 }
 
-.scanza-os-root .os-bar-fill.lime { background: #74b816; }
+.scanza-os-root .os-bar-fill.lime { background: #ef8478; }
 .scanza-os-root .os-bar-fill.amber { background: var(--os-amber); }
 .scanza-os-root .os-bar-fill.red { background: var(--os-red); }
 
 /* ==========================================================================
-   Kitchen Display System (KDS)
+   Kitchen Display System (KDS) — Light Theme
    ========================================================================== */
 .scanza-os-root .os-kds-shell {
-  background: var(--os-dark-900);
-  color: #f4f6f1;
+  background: var(--os-bg);
+  color: var(--os-text);
+  border: 1px solid var(--os-border);
   border-radius: 14px;
   padding: 18px;
 }
@@ -1012,8 +1003,8 @@
 }
 
 .scanza-os-root .os-kds-col {
-  background: var(--os-dark-800);
-  border: 1px solid var(--os-dark-border);
+  background: var(--os-surface);
+  border: 1px solid var(--os-border);
   border-radius: 12px;
   padding: 12px;
   display: flex;
@@ -1022,15 +1013,16 @@
 }
 
 .scanza-os-root .os-kds-ticket {
-  background: var(--os-dark-700);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--os-bg);
+  border: 1px solid var(--os-border);
   border-radius: 10px;
   padding: 14px;
 }
 
 .scanza-os-root .os-kds-ticket.delayed {
   border-color: #ef4444;
-  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35);
+  background: #fef7f7;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25);
 }
 
 .scanza-os-root .os-kds-item-row {
@@ -1040,9 +1032,9 @@
   gap: 8px;
   padding: 7px 0;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--os-border);
   background: transparent;
-  color: #f4f6f1;
+  color: var(--os-text);
   text-align: left;
   font-size: 14px;
 }
@@ -1116,11 +1108,11 @@
 }
 
 .scanza-os-root .os-ai-banner {
-  background: linear-gradient(135deg, #111310 0%, #1c2219 100%);
-  color: #f4f6f1;
+  background: var(--os-surface);
+  color: var(--os-text);
   border-radius: 14px;
   padding: 22px;
-  border: 1px solid rgba(198, 255, 107, 0.24);
+  border: 1px solid var(--os-border);
   margin-bottom: 16px;
 }
 
@@ -1269,9 +1261,10 @@
   bottom: 20px;
   right: 20px;
   z-index: 90;
-  background: var(--os-dark-900);
-  color: #ffffff;
-  border: 1px solid rgba(198, 255, 107, 0.35);
+  background: var(--os-surface);
+  color: var(--os-text);
+  border: 1px solid var(--os-border-strong);
+  border-left: 4px solid var(--os-accent-border);
   border-radius: 10px;
   padding: 11px 16px;
   font-size: 13px;
@@ -1323,13 +1316,14 @@
 }
 
 .scanza-os-root .os-switch.on {
-  background: var(--os-dark-900);
+  background: var(--os-accent);
+  border: 1px solid var(--os-accent-border);
 }
 
 .scanza-os-root .os-switch::after {
   content: '';
   position: absolute;
-  top: 3px;
+  top: 2px;
   left: 3px;
   width: 16px;
   height: 16px;
@@ -1340,5 +1334,207 @@
 
 .scanza-os-root .os-switch.on::after {
   transform: translateX(16px);
-  background: var(--os-accent);
+  background: var(--os-text);
+}
+
+/* ==========================================================================
+   Missing & Refined Layout Primitives (Page Headers, Segmented Tabs, Forms)
+   ========================================================================== */
+.scanza-os-root .os-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.scanza-os-root .os-page-head .os-page-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0;
+  white-space: normal;
+}
+
+.scanza-os-root .os-page-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--os-text-soft);
+}
+
+.scanza-os-root .os-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.scanza-os-root .os-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.scanza-os-root .os-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--os-surface-2);
+  border: 1px solid var(--os-border);
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.scanza-os-root .os-seg-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--os-text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.scanza-os-root .os-seg-btn:hover {
+  color: var(--os-text);
+}
+
+.scanza-os-root .os-seg-btn.active {
+  background: var(--os-surface);
+  color: var(--os-text);
+  box-shadow: var(--os-shadow-xs);
+}
+
+.scanza-os-root .os-search-trigger {
+  height: 36px;
+  min-width: 260px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--os-border);
+  background: var(--os-bg);
+  color: var(--os-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.scanza-os-root .os-search-trigger:hover {
+  border-color: var(--os-border-strong);
+  background: var(--os-surface);
+}
+
+.scanza-os-root .os-search-trigger .os-kbd {
+  margin-left: auto;
+}
+
+@media (max-width: 780px) {
+  .scanza-os-root .os-search-trigger span:not(.os-kbd) {
+    display: none;
+  }
+  .scanza-os-root .os-search-trigger {
+    min-width: auto;
+  }
+}
+
+.scanza-os-root .os-icon-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--os-border);
+  background: var(--os-surface);
+  color: var(--os-text-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.scanza-os-root .os-icon-btn:hover {
+  border-color: var(--os-border-strong);
+  color: var(--os-text);
+  background: var(--os-surface-2);
+}
+
+.scanza-os-root .os-kpi-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--os-surface-2);
+  color: var(--os-text-soft);
+}
+
+.scanza-os-root .os-kpi-delta.up {
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
+}
+
+.scanza-os-root .os-kpi-delta.down {
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+}
+
+.scanza-os-root .os-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .scanza-os-root .os-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.scanza-os-root .os-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1024px) {
+  .scanza-os-root .os-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .scanza-os-root .os-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.scanza-os-root .os-qr-preview {
+  background: var(--os-bg);
+  border: 1px solid var(--os-border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scanza-os-root .os-empty-state {
+  padding: 28px 18px;
+  text-align: center;
+  border: 1px dashed var(--os-border-strong);
+  border-radius: 12px;
+  color: var(--os-text-soft);
+  font-size: 13px;
 }

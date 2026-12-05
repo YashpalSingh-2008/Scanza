@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, Line, RoundedBox } from "@react-three/drei";
+import { Line, RoundedBox } from "@react-three/drei";
+import { ThreePillLabel } from "./ThreePillLabel";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import * as THREE from "three";
 import {
@@ -9,6 +10,7 @@ import {
   QrCode, RotateCcw, ShoppingBag, Smartphone, UtensilsCrossed,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { buildTableQrPath } from "../services/qrService";
 import "./Platform.css";
 
 /* ---------- data ---------- */
@@ -61,9 +63,9 @@ const SPOS = STAGES.map((_, i) => new THREE.Vector3((i - 2.5) * 2.7, 0, Math.sin
 const TPATH = new THREE.CatmullRomCurve3(SPOS.map((p) => new THREE.Vector3(p.x, 0.14, p.z + 1.45)));
 const TPTS = TPATH.getPoints(90);
 const TMP = new THREE.Vector3();
-const C_ON = new THREE.Color("#BFD0BD");
-const C_OFF = new THREE.Color("#F8F8F3");
-const IV = "#F8F8F3", SG = "#526B56", DP = "#354B3A";
+const C_ON = new THREE.Color("#EF8478");
+const C_OFF = new THREE.Color("#FFFFFF");
+const IV = "#FFFFFF", SG = "#435755", DP = "#006159";
 const QR: [number, number][] = [];
 for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
   if ((r * 5 + c) * 7 % 3 === 0 || (r % 4 === 0 && c % 4 === 0)) QR.push([(c - 2) * 0.095, (2 - r) * 0.095]);
@@ -132,7 +134,6 @@ function Prop({ k }: { k: number }) {
 function Station({ i, active, onSelect }: { i: number; active: boolean; onSelect: (i: number) => void }) {
   const base = useRef<THREE.MeshStandardMaterial>(null);
   const grp = useRef<THREE.Group>(null);
-  const Ic = STAGES[i].icon;
   useFrame((_, dt) => {
     base.current?.color.lerp(active ? C_ON : C_OFF, 1 - Math.pow(0.001, dt));
     if (grp.current) grp.current.scale.setScalar(grp.current.scale.x + ((active ? 1.1 : 1) - grp.current.scale.x) * Math.min(1, dt * 6));
@@ -147,13 +148,11 @@ function Station({ i, active, onSelect }: { i: number; active: boolean; onSelect
       >
         <mesh position={[0, -0.02, 0]}>
           <cylinderGeometry args={[1.15, 1.2, 0.14, 48]} />
-          <meshStandardMaterial ref={base} color="#F8F8F3" roughness={0.6} />
+          <meshStandardMaterial ref={base} color="#FFFFFF" roughness={0.6} />
         </mesh>
         <group position={[0, 0.05, 0]}><Prop k={i} /></group>
       </group>
-      <Html center position={[0, 1.95, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-        <div className={"pf-lbl" + (active ? " on" : "")}><Ic size={13} />{STAGES[i].id}</div>
-      </Html>
+      <ThreePillLabel text={STAGES[i].id} active={active} position={[0, 1.95, 0]} />
     </group>
   );
 }
@@ -180,14 +179,14 @@ function Scene({ active, onSelect }: { active: number; onSelect: (i: number) => 
   });
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#b4c4b2", 1.0]} />
-      <directionalLight position={[3, 7, 5]} intensity={1.3} />
-      <mesh position={[0, -0.17, 0.2]}><boxGeometry args={[18, 0.1, 4.8]} /><meshStandardMaterial color="#EEF2EA" roughness={0.9} /></mesh>
-      <Line points={TPTS} color="#526B56" lineWidth={1} transparent opacity={0.45} dashed dashSize={0.18} gapSize={0.14} />
+      <hemisphereLight args={["#ffffff", "#e0e7e5", 1.1]} />
+      <directionalLight position={[3, 7, 5]} intensity={1.25} />
+      <mesh position={[0, -0.17, 0.2]}><boxGeometry args={[18, 0.1, 4.8]} /><meshStandardMaterial color="#EFF3F2" roughness={0.9} /></mesh>
+      <Line points={TPTS} color="#006159" lineWidth={1} transparent opacity={0.45} dashed dashSize={0.18} gapSize={0.14} />
       {STAGES.map((_, i) => <Station key={i} i={i} active={active === i} onSelect={onSelect} />)}
       <group ref={tok}>
-        <mesh><sphereGeometry args={[0.15, 20, 20]} /><meshStandardMaterial color="#354B3A" /></mesh>
-        <mesh ref={halo}><sphereGeometry args={[0.3, 20, 20]} /><meshBasicMaterial color="#7C927C" transparent opacity={0.3} /></mesh>
+        <mesh><sphereGeometry args={[0.15, 20, 20]} /><meshStandardMaterial color="#006159" /></mesh>
+        <mesh ref={halo}><sphereGeometry args={[0.3, 20, 20]} /><meshBasicMaterial color="#EF8478" transparent opacity={0.55} /></mesh>
       </group>
     </>
   );
@@ -303,8 +302,8 @@ function Hero() {
         <motion.h1 variants={rise}>One platform, from the first scan to the final bill.</motion.h1>
         <motion.p variants={rise}>Guests order from their table. Your kitchen, floor team and office see it the moment it happens. SCANZA connects every step in one place.</motion.p>
         <motion.div variants={rise} className="pf-row">
-          <Link className="pf-btn primary" to="/platform#workflow">See how it works <ArrowRight size={16} /></Link>
-          <Link className="pf-btn ghost" to="/platform#cta">Book a demo</Link>
+          <Link className="pf-btn primary" to={buildTableQrPath("the-punjab-house", "T-05")}>Try Customer QR Menu <ArrowRight size={16} /></Link>
+          <Link className="pf-btn ghost" to="/login">Sign in to Workspace</Link>
         </motion.div>
       </motion.div>
       <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.1, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}>
@@ -415,8 +414,10 @@ function Flow() {
   useEffect(() => {
     if (!vis) return;
     let s = 0;
-    setStep(0);
-    const id = setInterval(() => { s += 1; setStep(s); if (s >= LOG.length) clearInterval(id); }, 1300);
+    const id = setInterval(() => {
+      s = s >= LOG.length ? 0 : s + 1;
+      setStep(s);
+    }, 1200);
     return () => clearInterval(id);
   }, [vis, run]);
   const kStatus = step < 3 ? "" : step === 3 ? "New" : step === 4 ? "Cooking" : step === 5 ? "Ready" : "Served";
@@ -449,7 +450,7 @@ function Flow() {
           </div>
         </div>
         <div className="pf-log">
-          <div className="pf-log-h"><b>Order timeline</b><button onClick={() => setRun((r) => r + 1)}><RotateCcw size={13} /> Replay</button></div>
+          <div className="pf-log-h"><b>Order timeline</b><button onClick={() => { setStep(0); setRun((r) => r + 1); }}><RotateCcw size={13} /> Replay</button></div>
           <ol>
             {LOG.map(([t, e], i) => (
               <li key={t} className={(i < step ? "in" : "") + (i === step - 1 ? " now" : "")}><time>{t}</time><span>{e}</span></li>
@@ -470,8 +471,8 @@ function CTA() {
         <h2>Bring your whole restaurant onto one platform.</h2>
         <p>We are onboarding the first restaurants. Tell us how you run service today and we will show you how SCANZA fits.</p>
         <div className="pf-row center">
-          <a className="pf-btn light" href="mailto:hello@scanza.in?subject=Book%20a%20demo">Book a demo</a>
-          <a className="pf-btn line" href="mailto:hello@scanza.in">Talk to us</a>
+          <Link className="pf-btn primary" to="/signup">Create workspace <ArrowRight size={16} /></Link>
+          <Link className="pf-btn ghost" to="/res/the-punjab-house/kds">Open Kitchen Display</Link>
         </div>
       </div>
     </section>

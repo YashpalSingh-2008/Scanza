@@ -4,22 +4,22 @@
    ============================================================ */
 
 .hw-page {
-  --bg: #e8eee5;
-  --bg2: #f3f5ef;
-  --card: #f8f8f3;
-  --sage: #526b56;
-  --deep: #354b3a;
-  --sage2: #7c927c;
-  --mut: #5e6f60;
-  --line: #d2ddd0;
-  --dline: rgba(243, 245, 239, 0.14);
-  --sh: 0 1px 2px rgba(53, 75, 58, 0.06),
-    0 18px 40px -18px rgba(53, 75, 58, 0.28);
+  --bg: var(--scz-bg);
+  --bg2: var(--scz-bg-secondary);
+  --card: var(--scz-bg);
+  --soft: var(--scz-bg-soft);
+  --sage: var(--scz-teal);
+  --deep: var(--scz-text);
+  --sage2: var(--scz-border-strong);
+  --mut: var(--scz-text-secondary);
+  --line: var(--scz-border);
+  --dline: var(--scz-border);
+  --accent: var(--scz-coral);
+  --sh: var(--scz-shadow-sm);
 
   background: var(--bg);
   color: var(--deep);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text",
-    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--scz-font-sans);
   overflow-x: hidden;
 }
 
@@ -64,9 +64,9 @@
 }
 
 .hw-eyebrow-dark {
-  background: transparent;
-  border-color: var(--dline);
-  color: rgba(243, 245, 239, 0.8);
+  background: var(--scz-coral);
+  border-color: var(--scz-coral-border);
+  color: var(--scz-coral-ink);
 }
 
 .hw-actions {
@@ -102,31 +102,36 @@
 }
 
 .hw-btn-solid {
-  background: var(--deep);
-  color: var(--bg2);
+  background: var(--scz-coral);
+  border-color: var(--scz-coral-border);
+  color: var(--scz-coral-ink);
 }
 
 .hw-btn-ghost {
-  color: var(--deep);
-  border-color: var(--sage2);
+  background: var(--scz-teal-tint);
+  color: var(--scz-teal);
+  border-color: var(--scz-teal-border);
 }
 
 .hw-btn-ghost:hover {
-  background: var(--card);
+  background: #ffffff;
+  border-color: var(--scz-teal);
 }
 
 .hw-btn-light {
-  background: var(--bg2);
-  color: var(--deep);
+  background: var(--scz-coral);
+  border-color: var(--scz-coral-border);
+  color: var(--scz-coral-ink);
 }
 
 .hw-btn-outline {
-  color: var(--bg2);
-  border-color: var(--dline);
+  background: var(--bg);
+  color: var(--deep);
+  border-color: var(--line);
 }
 
 .hw-btn-outline:hover {
-  border-color: rgba(243, 245, 239, 0.4);
+  border-color: var(--deep);
 }
 
 /* ---------- Canvas wrapper ---------- */
@@ -490,10 +495,10 @@
   gap: 24px;
   align-items: center;
   padding: 48px;
-  border: 1px solid var(--dline);
-  border-radius: 32px;
-  background: var(--deep);
-  color: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--bg2);
+  color: var(--deep);
 }
 
 .hw-bignum {
@@ -511,7 +516,7 @@
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0;
-  color: rgba(243, 245, 239, 0.7);
+  color: var(--mut);
 }
 
 .hw-list {
@@ -528,13 +533,13 @@
   align-items: flex-start;
   font-size: 15px;
   line-height: 1.5;
-  color: rgba(243, 245, 239, 0.88);
+  color: var(--mut);
 }
 
 .hw-list li svg {
   flex: none;
   margin-top: 3px;
-  color: #cfe0cb;
+  color: var(--deep);
 }
 
 .hw-list-light li {
@@ -745,9 +750,9 @@
 }
 
 .hw-box-deep {
-  background: var(--deep);
-  border-color: var(--dline);
-  color: var(--bg2);
+  background: var(--bg2);
+  border-color: var(--line);
+  color: var(--deep);
 }
 
 /* ---------- CTA ---------- */
@@ -757,10 +762,10 @@
   overflow: hidden;
   text-align: center;
   padding: 72px 28px;
-  border: 1px solid var(--dline);
-  border-radius: 32px;
-  background: var(--deep);
-  color: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--bg2);
+  color: var(--deep);
 }
 
 .hw-cta h2 {
@@ -770,6 +775,7 @@
   line-height: 1.12;
   max-width: 16em;
   margin: 0 auto !important;
+  color: var(--deep);
 }
 
 .hw-cta p {
@@ -778,7 +784,7 @@
   margin: 16px auto 0 !important;
   font-size: 16.5px;
   line-height: 1.6;
-  color: rgba(243, 245, 239, 0.78);
+  color: var(--mut);
 }
 
 .hw-cta .hw-actions {

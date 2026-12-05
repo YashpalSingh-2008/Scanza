@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { buildTableQrPath } from "../services/qrService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Edges, Line } from "@react-three/drei";
@@ -180,11 +181,11 @@ const HERO_MS = 4600;
 const ARCH_MS = 4800;
 
 const C = {
-  ivory: "#F8F8F3",
-  sage: "#526B56",
-  sage2: "#7C927C",
-  deep: "#354B3A",
-  mint: "#CFE0CB",
+  ivory: "#FFFFFF",
+  sage: "#435755",
+  sage2: "#EF8478",
+  deep: "#006159",
+  mint: "#EDF6F5",
 };
 
 /* ================================================================== */
@@ -228,11 +229,24 @@ function SceneFrame({
   className?: string;
   onHover?: (h: boolean) => void;
 }) {
-  const [ref, vis] = useInView<HTMLDivElement>();
+  const ref = useRef<HTMLDivElement>(null);
+  const [vis, setVis] = useState(false);
   const [seen, setSeen] = useState(false);
+
   useEffect(() => {
-    if (vis) setSeen(true);
-  }, [vis]);
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setVis(entry.isIntersecting);
+        if (entry.isIntersecting) setSeen(true);
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <div
       ref={ref}
@@ -1334,14 +1348,13 @@ export default function HowItWorks() {
               show you what your setup would look like.
             </p>
             <div className="hw-actions hw-actions-center">
-              <Link to="/platform" className="hw-btn hw-btn-light">
-                Explore the Platform
+              <Link to={buildTableQrPath("the-punjab-house", "T-05")} className="hw-btn hw-btn-light">
+                Try live QR menu
                 <ArrowRight size={16} />
               </Link>
-              {/* Replace with the /book-demo route once that page exists */}
-              <a href="mailto:hello@scanza.com?subject=Book%20a%20SCANZA%20demo" className="hw-btn hw-btn-outline">
-                Book a demo
-              </a>
+              <Link to="/res/the-punjab-house/res-dash" className="hw-btn hw-btn-outline">
+                Open dashboard
+              </Link>
             </div>
           </div>
         </div>

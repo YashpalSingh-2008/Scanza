@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, Html, Line, RoundedBox } from "@react-three/drei";
+import { Float, Line, RoundedBox } from "@react-three/drei";
+import { ThreePillLabel } from "./components/ThreePillLabel";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import * as THREE from "three";
+import { Link } from "react-router-dom";
+import { buildTableQrPath } from "./services/qrService";
 import {
   Armchair, ArrowRight, BarChart3, Bell, BookOpen, Boxes, ChefHat, CreditCard, QrCode, ShoppingBag, Sparkles as SparkIcon, UserCog, Users,
 } from "lucide-react";
@@ -83,14 +86,13 @@ const POS = MODS.map((_, i) => {
 const CURVE = new THREE.CatmullRomCurve3(POS, true, "catmullrom", 0.5);
 const RING_PTS = CURVE.getPoints(160);
 const EDGES = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.96, 0.96));
-const C_ON = new THREE.Color("#526B56");
-const C_OFF = new THREE.Color("#F8F8F3");
+const C_ON = new THREE.Color("#EF8478");
+const C_OFF = new THREE.Color("#FFFFFF");
 const TMP = new THREE.Vector3();
 
 function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: boolean; interactive: boolean; onSelect: (i: number) => void }) {
   const mat = useRef<THREE.MeshStandardMaterial>(null);
   const grp = useRef<THREE.Group>(null);
-  const Ic = MODS[i].icon;
   useFrame((_, dt) => {
     mat.current?.color.lerp(active ? C_ON : C_OFF, 1 - Math.pow(0.001, dt));
     if (grp.current) {
@@ -101,7 +103,7 @@ function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: b
   const p = POS[i];
   return (
     <group>
-      <Line points={[[0, -0.2, 0], [p.x, p.y, p.z]]} color="#526B56" lineWidth={active ? 1.6 : 0.7} transparent opacity={active ? 0.75 : 0.22} />
+      <Line points={[[0, -0.2, 0], [p.x, p.y, p.z]]} color="#435755" lineWidth={active ? 1.6 : 0.7} transparent opacity={active ? 0.85 : 0.3} />
       <group position={p}>
         <Float speed={1.3} floatIntensity={0.25} rotationIntensity={0.1}>
           <group
@@ -111,15 +113,13 @@ function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: b
             onClick={interactive ? (e) => { e.stopPropagation(); onSelect(i); } : undefined}
           >
             <RoundedBox args={[0.95, 0.95, 0.95]} radius={0.14} smoothness={3}>
-              <meshStandardMaterial ref={mat} color="#F8F8F3" roughness={0.6} metalness={0.05} />
+              <meshStandardMaterial ref={mat} color="#FFFFFF" roughness={0.55} metalness={0.04} />
             </RoundedBox>
             <lineSegments geometry={EDGES}>
-              <lineBasicMaterial color="#7C927C" transparent opacity={0.8} />
+              <lineBasicMaterial color="#006159" transparent opacity={0.55} />
             </lineSegments>
           </group>
-          <Html center position={[0, -0.95, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-            <div className={"node-label" + (active ? " on" : "")}><Ic size={13} />{MODS[i].id}</div>
-          </Html>
+          <ThreePillLabel text={MODS[i].id} active={active} position={[0, -0.95, 0]} />
         </Float>
       </group>
     </group>
@@ -154,50 +154,50 @@ function Scene({ mode, active, onSelect }: { mode: "hero" | "eco"; active: numbe
   });
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#b4c4b2", 1.0]} />
-      <directionalLight position={[3, 7, 4]} intensity={1.3} />
+      <hemisphereLight args={["#ffffff", "#e0e7e5", 1.1]} />
+      <directionalLight position={[3, 7, 4]} intensity={1.25} />
       <group scale={k}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.4, 0]}>
           <circleGeometry args={[5.3, 80]} />
-          <meshBasicMaterial color="#F3F5EF" transparent opacity={0.85} />
+          <meshBasicMaterial color="#F7F9F8" transparent opacity={0.95} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.39, 0]}>
           <ringGeometry args={[5.25, 5.3, 96]} />
-          <meshBasicMaterial color="#7C927C" transparent opacity={0.55} />
+          <meshBasicMaterial color="#006159" transparent opacity={0.35} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.39, 0]}>
           <ringGeometry args={[2.2, 2.23, 96]} />
-          <meshBasicMaterial color="#7C927C" transparent opacity={0.35} />
+          <meshBasicMaterial color="#EF8478" transparent opacity={0.45} />
         </mesh>
         <group ref={rig}>
           <mesh position={[0, -0.45, 0]}>
             <cylinderGeometry args={[1.05, 1.25, 0.32, 48]} />
-            <meshStandardMaterial color="#F8F8F3" roughness={0.6} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.55} />
           </mesh>
           <mesh position={[0, -0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.12, 0.035, 12, 64]} />
-            <meshStandardMaterial color="#526B56" />
+            <meshStandardMaterial color="#EF8478" />
           </mesh>
           <mesh ref={gem} position={[0, 0.45, 0]}>
             <icosahedronGeometry args={[0.6, 0]} />
-            <meshStandardMaterial color="#354B3A" roughness={0.4} metalness={0.15} flatShading />
+            <meshStandardMaterial color="#006159" roughness={0.35} metalness={0.12} flatShading />
           </mesh>
           <mesh ref={wire} position={[0, 0.45, 0]}>
             <icosahedronGeometry args={[0.95, 1]} />
-            <meshBasicMaterial color="#7C927C" wireframe transparent opacity={0.5} />
+            <meshBasicMaterial color="#006159" wireframe transparent opacity={0.35} />
           </mesh>
-          <Line points={RING_PTS} color="#526B56" lineWidth={1} transparent opacity={0.5} />
+          <Line points={RING_PTS} color="#006159" lineWidth={1} transparent opacity={0.4} />
           {MODS.map((_, i) => (
             <ModuleNode key={i} i={i} active={active === i} interactive={mode === "eco"} onSelect={onSelect} />
           ))}
           <group ref={tok}>
             <mesh>
               <sphereGeometry args={[0.13, 20, 20]} />
-              <meshStandardMaterial color="#354B3A" />
+              <meshStandardMaterial color="#006159" />
             </mesh>
             <mesh ref={halo}>
               <sphereGeometry args={[0.26, 20, 20]} />
-              <meshBasicMaterial color="#7C927C" transparent opacity={0.3} />
+              <meshBasicMaterial color="#EF8478" transparent opacity={0.55} />
             </mesh>
           </group>
         </group>
@@ -357,8 +357,8 @@ function Hero() {
           <motion.h1 variants={rise}>Your restaurant.<br /><span>One smarter system.</span></motion.h1>
           <motion.p variants={rise}>From the first scan to the final serve. Connect your customers, kitchen, team and business with one powerful restaurant operating platform.</motion.p>
           <motion.div variants={rise} className="cta-row">
-            <a className="btn primary" href="#ecosystem">Explore SCANZA <ArrowRight size={16} /></a>
-            <a className="btn ghost" href="#cta">Book a demo</a>
+            <Link className="btn primary" to={buildTableQrPath("the-punjab-house", "T-05")}>Try live QR menu <ArrowRight size={16} /></Link>
+            <Link className="btn ghost" to="/login">Sign in to workspace</Link>
           </motion.div>
           <motion.div variants={rise} className="journey">
             <div className="journey-ticks">{MODS.map((m, i) => <i key={m.id} className={i <= stage ? "on" : ""} />)}</div>
@@ -510,9 +510,9 @@ function Dashboard() {
             <div className="panel chart">
               <small>Sales trend, last 12 hours</small>
               <svg viewBox="0 0 400 140" preserveAspectRatio="none">
-                <defs><linearGradient id="sz-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#526B56" stopOpacity="0.28" /><stop offset="1" stopColor="#526B56" stopOpacity="0" /></linearGradient></defs>
+                <defs><linearGradient id="sz-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#EF8478" stopOpacity="0.45" /><stop offset="1" stopColor="#EF8478" stopOpacity="0" /></linearGradient></defs>
                 <path d={line + " L400,140 L0,140 Z"} fill="url(#sz-g)" />
-                <motion.path d={line} fill="none" stroke="#526B56" strokeWidth="2.5" initial={{ pathLength: 0 }} animate={{ pathLength: vis ? 1 : 0 }} transition={{ duration: 1.6 }} />
+                <motion.path d={line} fill="none" stroke="#006159" strokeWidth="2.5" initial={{ pathLength: 0 }} animate={{ pathLength: vis ? 1 : 0 }} transition={{ duration: 1.6 }} />
               </svg>
             </div>
             <div className="panel">
@@ -536,50 +536,24 @@ function CTA() {
       <div className="cta">
         <div className="cta-ring" />
         <h2>Your restaurant deserves a smarter way to operate.</h2>
-        <p>Join the early access list and help shape the first restaurant operating system built around the whole restaurant.</p>
+        <p>Launch your digital QR menu, kitchen display, and floor dashboard in minutes—or test the live connected demo right now.</p>
         <div className="cta-row">
-          <a className="btn primary" href="mailto:hello@scanza.in">Get started</a>
-          <a className="btn ghost" href="mailto:hello@scanza.in?subject=Book%20a%20demo">Book a demo</a>
+          <Link className="btn primary" to="/signup">Start free trial <ArrowRight size={16} /></Link>
+          <Link className="btn ghost" to={buildTableQrPath("the-punjab-house", "T-05")}>Try Customer QR Menu</Link>
         </div>
       </div>
     </section>
   );
 }
 
-// function Footer() {
-//   const cols: [string, string[]][] = [
-//     ["Platform", ["QR ordering", "Digital menu", "Kitchen display", "Table management"]],
-//     ["Product", ["Analytics", "Inventory", "AI insights", "Roadmap"]],
-//     ["Company", ["About", "Careers", "Press", "Privacy"]],
-//   ];
-//   return (
-//     <footer className="footer">
-//       <div className="foot-in">
-//         <div className="foot-brand">
-//           <a href="#top" className="logo"><span className="logo-mark" />SCANZA</a>
-//           <p>A restaurant operating system that connects guests, kitchen, staff and management in one platform.</p>
-//         </div>
-//         {cols.map(([h, items]) => (
-//           <div key={h} className="foot-col"><h4>{h}</h4>{items.map((i) => <a key={i} href="#platform">{i}</a>)}</div>
-//         ))}
-//         <div className="foot-col"><h4>Contact</h4><a href="mailto:hello@scanza.in">hello@scanza.in</a><span className="mut"><Clock size={13} /> Mon to Sat, 10am to 7pm IST</span></div>
-//         <div className="copy">© {new Date().getFullYear()} SCANZA. All rights reserved.</div>
-//       </div>
-//     </footer>
-//   );
-// }
-
 export default function Homepage() {
   return (
     <div className="sz">
-      {/* <Navbar /> */}
       <Hero />
-      <main>
-        <Ecosystem />
-        <Capabilities />
-        <HowItWorks />
-        <Dashboard />
-      </main>
+      <Ecosystem />
+      <Capabilities />
+      <HowItWorks />
+      <Dashboard />
       <CTA />
     </div>
   );

@@ -6,22 +6,22 @@
    ============================================================ */
 
 .sol-page {
-  --bg: #e8eee5;
-  --bg2: #f3f5ef;
-  --card: #f8f8f3;
-  --sage: #526b56;
-  --deep: #354b3a;
-  --sage2: #7c927c;
-  --mut: #5e6f60;
-  --line: #d2ddd0;
-  --dline: rgba(243, 245, 239, 0.14);
-  --sh: 0 1px 2px rgba(53, 75, 58, 0.06),
-    0 18px 40px -18px rgba(53, 75, 58, 0.28);
+  --bg: var(--scz-bg);
+  --bg2: var(--scz-bg-secondary);
+  --card: var(--scz-bg);
+  --soft: var(--scz-bg-soft);
+  --sage: var(--scz-teal);
+  --deep: var(--scz-text);
+  --sage2: var(--scz-border-strong);
+  --mut: var(--scz-text-secondary);
+  --line: var(--scz-border);
+  --dline: var(--scz-border);
+  --accent: var(--scz-coral);
+  --sh: var(--scz-shadow-sm);
 
   background: var(--bg);
   color: var(--deep);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text",
-    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--scz-font-sans);
   overflow-x: hidden;
 }
 
@@ -114,8 +114,8 @@
 }
 
 .sol-toggle button.on {
-  background: var(--deep);
-  color: var(--bg2);
+  background: var(--accent);
+  color: var(--deep);
 }
 
 .sol-actions {
@@ -149,33 +149,36 @@
 }
 
 .sol-btn-solid {
-  background: var(--deep);
-  color: var(--bg2);
+  background: var(--scz-coral);
+  border-color: var(--scz-coral-border);
+  color: var(--scz-coral-ink);
 }
 
 .sol-btn-ghost {
-  background: transparent;
-  color: var(--deep);
-  border-color: var(--sage2);
+  background: var(--scz-teal-tint);
+  color: var(--scz-teal);
+  border-color: var(--scz-teal-border);
 }
 
 .sol-btn-ghost:hover {
-  background: var(--card);
+  background: #ffffff;
+  border-color: var(--scz-teal);
 }
 
 .sol-btn-light {
-  background: var(--bg2);
-  color: var(--deep);
+  background: var(--scz-coral);
+  border-color: var(--scz-coral-border);
+  color: var(--scz-coral-ink);
 }
 
 .sol-btn-outline {
-  background: transparent;
-  color: var(--bg2);
-  border-color: var(--dline);
+  background: var(--bg);
+  color: var(--deep);
+  border-color: var(--line);
 }
 
 .sol-btn-outline:hover {
-  border-color: rgba(243, 245, 239, 0.4);
+  border-color: var(--deep);
 }
 
 /* ---------- Hero stage (3D) ---------- */
@@ -247,8 +250,9 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: var(--deep);
-  color: var(--bg2);
+  background: var(--scz-coral);
+  border: 1px solid var(--scz-coral-border);
+  color: var(--scz-coral-ink);
 }
 
 .sol-caption-body strong {
@@ -626,13 +630,13 @@
 }
 
 .sol-mock-window {
-  border: 1px solid var(--dline);
+  border: 1px solid var(--line);
   border-radius: 18px;
-  background: var(--deep);
-  color: var(--bg2);
-  padding: 14px;
-  box-shadow: 0 24px 50px -20px rgba(53, 75, 58, 0.55);
-  transform: rotateY(-8deg) rotateX(4deg);
+  background: var(--bg);
+  color: var(--deep);
+  padding: 16px;
+  box-shadow: var(--scz-shadow-lg);
+  transform: rotateY(-6deg) rotateX(3deg);
   transition: transform 0.5s ease;
 }
 
@@ -651,14 +655,14 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: rgba(243, 245, 239, 0.28);
+  background: var(--line);
 }
 
 .sol-mock-top span {
   margin-left: 8px;
   font-size: 12.5px;
   font-weight: 600;
-  color: rgba(243, 245, 239, 0.75);
+  color: var(--mut);
 }
 
 .sol-mock-row {
@@ -668,9 +672,9 @@
   gap: 10px;
   padding: 11px 12px;
   margin-bottom: 8px;
-  border: 1px solid var(--dline);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(243, 245, 239, 0.06);
+  background: var(--bg2);
   font-size: 13px;
 }
 
@@ -683,18 +687,18 @@
 }
 
 .tone-new {
-  background: rgba(243, 245, 239, 0.16);
-  color: var(--bg2);
+  background: var(--accent);
+  color: var(--deep);
 }
 
 .tone-wait {
-  background: var(--sage2);
-  color: var(--deep);
+  background: var(--scz-warning-bg);
+  color: var(--scz-warning);
 }
 
 .tone-ok {
-  background: var(--bg);
-  color: var(--deep);
+  background: var(--scz-success-bg);
+  color: var(--scz-success);
 }
 
 .sol-mock-foot {
@@ -703,7 +707,7 @@
   gap: 6px;
   margin-top: 4px;
   font-size: 11.5px;
-  color: rgba(243, 245, 239, 0.6);
+  color: var(--mut);
 }
 
 /* ---------- CTA ---------- */
@@ -713,10 +717,10 @@
   overflow: hidden;
   text-align: center;
   padding: 72px 28px;
-  border: 1px solid var(--dline);
-  border-radius: 32px;
-  background: var(--deep);
-  color: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--bg2);
+  color: var(--deep);
 }
 
 .sol-cta h2 {
@@ -726,6 +730,7 @@
   line-height: 1.12;
   max-width: 16em;
   margin: 0 auto !important;
+  color: var(--deep);
 }
 
 .sol-cta p {
@@ -734,7 +739,7 @@
   margin: 16px auto 0 !important;
   font-size: 16.5px;
   line-height: 1.6;
-  color: rgba(243, 245, 239, 0.78);
+  color: var(--mut);
 }
 
 .sol-cta .sol-actions {

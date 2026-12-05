@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { buildTableQrPath } from "../services/qrService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
@@ -251,10 +252,10 @@ const CHAOS = [
 ];
 
 const C = {
-  ivory: "#F8F8F3",
-  sage: "#526B56",
-  sage2: "#7C927C",
-  deep: "#354B3A",
+  ivory: "#FFFFFF",
+  sage: "#435755",
+  sage2: "#EF8478",
+  deep: "#006159",
 };
 
 function LayerSlab({
@@ -541,9 +542,9 @@ export default function Solution() {
             </div>
 
             <div className="sol-actions">
-              <a href="#problems" className="sol-btn sol-btn-solid">
-                See the problems we solve
-              </a>
+              <Link to={buildTableQrPath("the-punjab-house", "T-05")} className="sol-btn sol-btn-solid">
+                Try live QR menu
+              </Link>
               <Link to="/platform" className="sol-btn sol-btn-ghost">
                 Explore the platform
               </Link>
@@ -855,13 +856,9 @@ export default function Solution() {
                 Explore the Platform
                 <ArrowRight size={16} />
               </Link>
-              {/* Replace with the /book-demo route once that page exists */}
-              <a
-                href="mailto:hello@scanza.com?subject=Book%20a%20SCANZA%20demo"
-                className="sol-btn sol-btn-outline"
-              >
-                Book a demo
-              </a>
+              <Link to="/signup" className="sol-btn sol-btn-outline">
+                Start free trial
+              </Link>
             </div>
           </div>
         </div>
