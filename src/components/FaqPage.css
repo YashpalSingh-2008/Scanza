@@ -15,8 +15,8 @@
 .faq-hero {
   padding: 56px 0 36px;
   background:
-    radial-gradient(circle at 18% 20%, rgba(239, 132, 120, 0.14), transparent 42%),
-    radial-gradient(circle at 84% 15%, rgba(0, 97, 89, 0.10), transparent 40%),
+    radial-gradient(circle at 18% 20%, rgba(236, 103, 69, 0.12), transparent 42%),
+    radial-gradient(circle at 84% 15%, rgba(35, 78, 75, 0.09), transparent 40%),
     var(--scz-bg-secondary);
   border-bottom: 1px solid var(--scz-border);
   text-align: center;
@@ -73,7 +73,7 @@
   padding: 0 18px 0 46px;
   border-radius: 999px;
   border: 1px solid var(--scz-border-strong);
-  background: #ffffff;
+  background: var(--scz-surface-elevated);
   color: var(--scz-text);
   font-size: 14.5px;
   font-family: inherit;
@@ -83,7 +83,7 @@
 .faq-search-box input:focus {
   outline: none;
   border-color: var(--scz-teal);
-  box-shadow: 0 0 0 3px rgba(0, 97, 89, 0.15);
+  box-shadow: 0 0 0 3px rgba(35, 78, 75, 0.15);
 }
 
 .faq-cats {
@@ -97,7 +97,7 @@
   padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--scz-border);
-  background: #ffffff;
+  background: var(--scz-surface-elevated);
   color: var(--scz-text-secondary);
   font-family: inherit;
   font-size: 13px;
@@ -130,7 +130,7 @@
 .faq-item {
   border: 1px solid var(--scz-border);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--scz-surface-elevated);
   overflow: hidden;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -258,7 +258,7 @@
   padding: 12px 20px;
   border-radius: 999px;
   background: var(--scz-coral);
-  color: #0e2422;
+  color: var(--scz-coral-ink);
   font-weight: 700;
   font-size: 14px;
   text-decoration: none;

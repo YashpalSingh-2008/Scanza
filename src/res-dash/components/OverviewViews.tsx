@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import {
   Activity,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { FORECAST_DATA, REVENUE_SERIES_BY_RANGE } from '../../data/seedData';
+import { analyticsService } from '../../services/analyticsService';
 import { buildRestaurantRoute } from '../../services/permissions';
 import { buildTableQrPath } from '../../services/qrService';
 import {
@@ -31,6 +33,7 @@ import type {
   InventoryItem,
   MenuItem,
   NavSectionId,
+  RestaurantAnalyticsData,
   RestaurantProfile,
   RestaurantStatus,
   ReviewRecord,
@@ -54,6 +57,7 @@ export interface OverviewViewsProps {
   staff: StaffMember[];
   rangeMultiplier: number;
   canCreateOrders?: boolean;
+  isLiveSession?: boolean;
   setActiveNav: (nav: NavSectionId) => void;
   onOpenNewOrderModal: () => void;
   onSelectOrder: (orderId: string) => void;
@@ -72,8 +76,10 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
   tables,
   menuItems,
   serviceRequests,
+  reviews,
   rangeMultiplier,
   canCreateOrders = true,
+  isLiveSession = false,
   onOpenNewOrderModal,
   onSelectOrder,
   onUpdateRestaurantStatus,
@@ -81,6 +87,20 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
   onExportSummary,
   setActiveNav,
 }) => {
+  const [liveAnalytics, setLiveAnalytics] = useState<RestaurantAnalyticsData | null>(null);
+
+  useEffect(() => {
+    if (!isLiveSession || !activeRestaurant.id) return;
+    const days = dateRange === 'today' ? 1 : dateRange === '7d' ? 7 : 14;
+    let active = true;
+    void analyticsService.fetchRestaurantAnalytics(activeRestaurant.id, days).then((res) => {
+      if (active && res.ok) setLiveAnalytics(res.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isLiveSession, activeRestaurant.id, dateRange, orders.length]);
+
   const occupiedTables = tables.filter((t) => t.status !== 'available' && t.status !== 'cleaning');
   const activeOrders = orders.filter((o) =>
     ['new', 'accepted', 'preparing', 'ready'].includes(o.status)
@@ -92,23 +112,50 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
     .sort((a, b) => b.ordersThisWeek - a.ordersThisWeek)
     .slice(0, 5);
 
-  const revenueSeries = REVENUE_SERIES_BY_RANGE[dateRange];
-  const hasSeedKpi = activeRestaurant.kpiSnapshot.orders > 0;
+  const revenueSeries = isLiveSession
+    ? (liveAnalytics?.series || []).map((pt) => ({
+        label: pt.label,
+        revenue: Number(pt.revenue || 0),
+        orders: pt.orders || 0,
+        previous: 0,
+      }))
+    : REVENUE_SERIES_BY_RANGE[dateRange];
+  const hasSeedKpi = !isLiveSession && activeRestaurant.kpiSnapshot.orders > 0;
   const dynamicOrdersRevenue = orders
     .filter((o) => o.status !== 'cancelled')
     .reduce((sum, o) => sum + o.total, 0);
   const baseRevenue = hasSeedKpi
     ? Math.round(activeRestaurant.kpiSnapshot.revenue * rangeMultiplier)
     : 0;
-  const revDisplay = Math.max(baseRevenue, dynamicOrdersRevenue);
-  const ordersDisplay = hasSeedKpi
-    ? Math.max(Math.round(activeRestaurant.kpiSnapshot.orders * rangeMultiplier), orders.length)
-    : orders.length;
-  const aovDisplay = hasSeedKpi
-    ? activeRestaurant.kpiSnapshot.aov
-    : orders.length > 0
-    ? Math.round(dynamicOrdersRevenue / orders.length)
-    : 0;
+  const revDisplay = isLiveSession && liveAnalytics
+    ? Math.max(Number(liveAnalytics.summary.grossRevenue || 0), dynamicOrdersRevenue)
+    : Math.max(baseRevenue, dynamicOrdersRevenue);
+  const ordersDisplay = isLiveSession && liveAnalytics
+    ? Math.max(liveAnalytics.summary.totalOrders || 0, orders.length)
+    : hasSeedKpi
+      ? Math.max(Math.round(activeRestaurant.kpiSnapshot.orders * rangeMultiplier), orders.length)
+      : orders.length;
+  const aovDisplay = isLiveSession && liveAnalytics
+    ? Math.round(Number(liveAnalytics.summary.avgOrderValue || 0)) || (orders.length > 0 ? Math.round(dynamicOrdersRevenue / orders.length) : 0)
+    : hasSeedKpi
+      ? activeRestaurant.kpiSnapshot.aov
+      : orders.length > 0
+        ? Math.round(dynamicOrdersRevenue / orders.length)
+        : 0;
+  const defaultQrTable =
+    tables.find((t) => t.number === activeRestaurant.defaultTableNumber) || tables[0];
+  const avgPrepDisplay = hasSeedKpi
+    ? activeRestaurant.kpiSnapshot.prepMins
+    : activeOrders.length > 0
+      ? Math.max(1, Math.round(activeOrders.reduce((sum, o) => sum + o.elapsedMins, 0) / activeOrders.length))
+      : activeRestaurant.avgPrepTargetMins || 15;
+  const ratingDisplay = hasSeedKpi
+    ? activeRestaurant.kpiSnapshot.satisfaction
+    : reviews.length > 0
+      ? Number((reviews.reduce((sum, r) => sum + r.overall, 0) / reviews.length).toFixed(1))
+      : activeRestaurant.rating > 0
+        ? Number(activeRestaurant.rating.toFixed(1))
+        : 0;
 
   return (
     <div>
@@ -150,7 +197,11 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
           </div>
 
           <Link
-            to={buildTableQrPath(activeRestaurant.slug, activeRestaurant.defaultTableNumber)}
+            to={buildTableQrPath(
+              activeRestaurant.slug,
+              defaultQrTable?.number || activeRestaurant.defaultTableNumber,
+              defaultQrTable?.qrToken
+            )}
             target="_blank"
             rel="noopener noreferrer"
             className="os-btn"
@@ -187,7 +238,9 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
             <DollarSign size={14} />
           </div>
           <div className="os-kpi-val">{formatINR(revDisplay)}</div>
-          <span className="os-kpi-delta up">+{activeRestaurant.kpiSnapshot.revenueDelta}%</span>
+          <span className="os-kpi-delta up">
+            {hasSeedKpi ? `+${activeRestaurant.kpiSnapshot.revenueDelta}%` : 'Live total'}
+          </span>
         </div>
 
         <div className="os-kpi-card">
@@ -196,7 +249,9 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
             <ShoppingBag size={14} />
           </div>
           <div className="os-kpi-val">{ordersDisplay}</div>
-          <span className="os-kpi-delta up">+{activeRestaurant.kpiSnapshot.ordersDelta}%</span>
+          <span className="os-kpi-delta up">
+            {hasSeedKpi ? `+${activeRestaurant.kpiSnapshot.ordersDelta}%` : `${activeOrders.length} active`}
+          </span>
         </div>
 
         <div className="os-kpi-card">
@@ -228,7 +283,7 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
             <span>Avg Prep Time</span>
             <Clock size={14} />
           </div>
-          <div className="os-kpi-val">{activeRestaurant.kpiSnapshot.prepMins} min</div>
+          <div className="os-kpi-val">{avgPrepDisplay} min</div>
           <span className="os-kpi-delta up">Target {activeRestaurant.avgPrepTargetMins}m</span>
         </div>
 
@@ -237,8 +292,10 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
             <span>Guest Rating</span>
             <Star size={14} />
           </div>
-          <div className="os-kpi-val">{activeRestaurant.kpiSnapshot.satisfaction}★</div>
-          <span className="os-kpi-delta up">+{activeRestaurant.kpiSnapshot.satisfactionDelta}</span>
+          <div className="os-kpi-val">{ratingDisplay > 0 ? `${ratingDisplay}★` : '—'}</div>
+          <span className="os-kpi-delta up">
+            {hasSeedKpi ? `+${activeRestaurant.kpiSnapshot.satisfactionDelta}` : `${reviews.length} reviews`}
+          </span>
         </div>
       </div>
 
@@ -257,8 +314,12 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
             </button>
           </div>
           <RevenueSvgChart
-            data={revenueSeries}
-            multiplier={activeRestaurant.revenueMultiplier}
+            data={
+              revenueSeries.length > 0
+                ? revenueSeries
+                : [{ label: 'Today', revenue: dynamicOrdersRevenue, orders: orders.length, previous: 0 }]
+            }
+            multiplier={isLiveSession ? 1 : activeRestaurant.revenueMultiplier}
           />
         </div>
 
@@ -284,7 +345,7 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
                   padding: '10px 12px',
                   borderRadius: 10,
                   border: '1px solid var(--os-border)',
-                  background: req.status !== 'completed' ? '#f9fff0' : 'var(--os-bg)',
+                  background: req.status !== 'completed' ? 'var(--color-coral-tint, #F6E4DE)' : 'var(--os-bg)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -605,7 +666,7 @@ export const LiveOperationsView: FC<OverviewViewsProps> = ({
                     padding: 10,
                     borderRadius: 10,
                     border: '1px solid var(--os-border)',
-                    background: t.status === 'available' ? '#ffffff' : 'var(--os-bg)',
+                    background: t.status === 'available' ? 'var(--os-surface)' : 'var(--os-bg)',
                   }}
                 >
                   <div style={{ fontWeight: 700, fontSize: 13 }}>{t.number}</div>
@@ -628,12 +689,45 @@ export const AnalyticsView: FC<{
   setDateRange: (range: DateRangeKey) => void;
   orders: ScanzaOrder[];
   menuItems: MenuItem[];
+  isLiveSession?: boolean;
   onExportSummary: () => void;
-}> = ({ activeRestaurant, dateRange, setDateRange, orders, menuItems, onExportSummary }) => {
+}> = ({
+  activeRestaurant,
+  dateRange,
+  setDateRange,
+  orders,
+  menuItems,
+  isLiveSession = false,
+  onExportSummary,
+}) => {
+  const [liveAnalytics, setLiveAnalytics] = useState<RestaurantAnalyticsData | null>(null);
+
+  useEffect(() => {
+    if (!isLiveSession || !activeRestaurant.id) return;
+    const days = dateRange === 'today' ? 1 : dateRange === '7d' ? 7 : 30;
+    let active = true;
+    void analyticsService.fetchRestaurantAnalytics(activeRestaurant.id, days).then((res) => {
+      if (active && res.ok) setLiveAnalytics(res.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isLiveSession, activeRestaurant.id, dateRange, orders.length]);
+
   const paidOrders = orders.filter((o) => o.paymentStatus === 'Paid');
   const qrOrdersCount = orders.filter((o) => o.orderType === 'QR Order').length;
   const qrShare = Math.round((qrOrdersCount / Math.max(orders.length, 1)) * 100);
-  const hasRealData = activeRestaurant.kpiSnapshot.orders > 0 || orders.length > 0;
+  const hasRealData = isLiveSession
+    ? orders.length > 0 || (liveAnalytics?.summary.totalOrders || 0) > 0
+    : activeRestaurant.kpiSnapshot.orders > 0 || orders.length > 0;
+  const chartSeries = isLiveSession
+    ? (liveAnalytics?.series || []).map((pt) => ({
+        label: pt.label,
+        revenue: Number(pt.revenue || 0),
+        orders: pt.orders || 0,
+        previous: 0,
+      }))
+    : REVENUE_SERIES_BY_RANGE[dateRange];
 
   return (
     <div>
@@ -667,10 +761,10 @@ export const AnalyticsView: FC<{
           <h2 className="os-card-title">Sales Curve Comparison</h2>
           <span className="os-badge lime">QR Adoption {qrShare}%</span>
         </div>
-        {hasRealData ? (
+        {hasRealData && chartSeries.length > 0 ? (
           <RevenueSvgChart
-            data={REVENUE_SERIES_BY_RANGE[dateRange]}
-            multiplier={activeRestaurant.revenueMultiplier}
+            data={chartSeries}
+            multiplier={isLiveSession ? 1 : activeRestaurant.revenueMultiplier}
           />
         ) : (
           <div className="os-empty-state">
@@ -765,7 +859,8 @@ export const ScanzaAiView: FC<{
   reviews: ReviewRecord[];
   orders: ScanzaOrder[];
   onNotify: (msg: string) => void;
-}> = ({ activeRestaurant, inventory, reviews, orders, onNotify }) => {
+  onNavigateSection?: (section: NavSectionId) => void;
+}> = ({ activeRestaurant, inventory, reviews, orders, onNotify, onNavigateSection }) => {
   const lowStock = inventory.filter((i) => i.quantity <= i.minStock);
   const flaggedReviews = reviews.filter((r) => !r.resolved);
   const peakOrders = orders.filter((o) => o.elapsedMins >= 14);
@@ -789,11 +884,14 @@ export const ScanzaAiView: FC<{
           </span>
         </div>
         <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>
-          Dinner rush capacity is healthy, with {lowStock.length} stock alerts and{' '}
-          {peakOrders.length} active kitchen watch items.
+          {orders.length === 0
+            ? `Ready for service: ${lowStock.length} stock alerts and ${flaggedReviews.length} pending review follow-ups.`
+            : `Live shift summary: ${orders.length} active/recent orders, ${lowStock.length} stock alerts, and ${peakOrders.length} kitchen watch items.`}
         </h2>
         <p style={{ margin: 0, color: 'var(--os-text-soft)', fontSize: 13 }}>
-          Enabling automated QR upsell pairings during 7 PM – 10 PM typically lifts AOV by ₹95–₹140 per table.
+          {orders.length === 0
+            ? 'Recommendations update automatically as guests scan table QRs, kitchen tickets move through prep, and inventory changes.'
+            : `${peakOrders.length} active tickets have exceeded 14 minutes elapsed time. Keep kitchen prep and floor pickup aligned.`}
         </p>
       </div>
 
@@ -801,12 +899,17 @@ export const ScanzaAiView: FC<{
         <div className="os-card">
           <h3 className="os-card-title">Prep Bottleneck Guard</h3>
           <p className="os-card-sub" style={{ marginTop: 6, marginBottom: 14 }}>
-            {peakOrders.length} orders exceed 14 minutes elapsed. Consider routing Tandoor starters first.
+            {peakOrders.length > 0
+              ? `${peakOrders.length} orders exceed 14 minutes elapsed. Inspect the Kitchen Display queue to prioritize delayed tickets.`
+              : 'All current kitchen tickets are within target prep time.'}
           </p>
           <button
             type="button"
             className="os-btn os-btn-primary"
-            onClick={() => onNotify('AI prep priority guidance sent to Kitchen Display.')}
+            onClick={() => {
+              onNavigateSection?.('kitchen');
+              onNotify('Opened Kitchen Display queue to inspect elapsed prep tickets.');
+            }}
           >
             Prioritize Kitchen Pass
           </button>
@@ -820,7 +923,10 @@ export const ScanzaAiView: FC<{
           <button
             type="button"
             className="os-btn os-btn-primary"
-            onClick={() => onNotify('Supplier replenishment draft prepared for low-stock items.')}
+            onClick={() => {
+              onNavigateSection?.('suppliers');
+              onNotify('Opened Suppliers & Purchasing to create replenishment orders.');
+            }}
           >
             Generate PO Draft
           </button>
@@ -834,7 +940,10 @@ export const ScanzaAiView: FC<{
           <button
             type="button"
             className="os-btn"
-            onClick={() => onNotify('Suggested AI responses queued under Reviews & Feedback.')}
+            onClick={() => {
+              onNavigateSection?.('reviews');
+              onNotify('Opened Guest Reviews awaiting manager replies.');
+            }}
           >
             Review Draft Replies
           </button>
@@ -847,8 +956,28 @@ export const ScanzaAiView: FC<{
 export const ForecastingView: FC<{
   activeRestaurant: RestaurantProfile;
   orders: ScanzaOrder[];
-}> = ({ activeRestaurant, orders }) => {
-  const hasData = activeRestaurant.kpiSnapshot.orders > 0 || orders.length > 0;
+  isLiveSession?: boolean;
+}> = ({ activeRestaurant, orders, isLiveSession = false }) => {
+  const hasData = isLiveSession
+    ? orders.length > 0
+    : activeRestaurant.kpiSnapshot.orders > 0 || orders.length > 0;
+  const avgOrder =
+    orders.length > 0
+      ? orders.reduce((s, o) => s + o.total, 0) / orders.length
+      : activeRestaurant.kpiSnapshot.aov || 650;
+  const forecastSeries = isLiveSession
+    ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, idx) => {
+        const expectedOrders = Math.max(1, Math.round(orders.length * (0.9 + (idx % 3) * 0.15)));
+        const forecast = Math.round(expectedOrders * avgOrder);
+        return {
+          day,
+          expectedOrders,
+          forecast,
+          low: Math.round(forecast * 0.85),
+          high: Math.round(forecast * 1.15),
+        };
+      })
+    : FORECAST_DATA;
   return (
     <div>
       <div className="os-page-head">
@@ -874,7 +1003,7 @@ export const ForecastingView: FC<{
               <h2 className="os-card-title">Projected Daily Revenue Range</h2>
               <span className="os-badge lime">91% Confidence Band</span>
             </div>
-            <ForecastSvgChart data={FORECAST_DATA} />
+            <ForecastSvgChart data={forecastSeries} />
           </div>
 
           <div className="os-card">
@@ -892,7 +1021,7 @@ export const ForecastingView: FC<{
                   </tr>
                 </thead>
                 <tbody>
-                  {FORECAST_DATA.map((pt) => (
+                  {forecastSeries.map((pt) => (
                     <tr key={pt.day}>
                       <td>
                         <strong>{pt.day}</strong>

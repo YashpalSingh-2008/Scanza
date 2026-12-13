@@ -1,27 +1,88 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Info, MailCheck } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, CheckCircle2, Info, MailCheck, RefreshCw } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
 import { scanzaAuthService } from '../services/authService';
+import { getDefaultHomeRoute } from '../services/permissions';
 import { useScanzaStore } from '../store/scanzaStore';
 import './AuthPages.css';
 
 export default function VerifyEmailPage() {
   const navigate = useNavigate();
-  const { state, updateAuthSession } = useScanzaStore();
+  const [searchParams] = useSearchParams();
+  const { state, hydrateSupabaseUser } = useScanzaStore();
   const session = state.authSession;
-  const [resent, setResent] = useState(false);
+  const email = (searchParams.get('email') || session.email || '').trim();
+
+  const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [notice, setNotice] = useState<{ kind: 'info' | 'error' | 'success'; text: string } | null>(
+    null
+  );
 
   useEffect(() => {
     document.title = 'Verify Email · SCANZA';
   }, []);
 
-  const handleConfirmDevVerification = () => {
-    if (session.email) {
-      scanzaAuthService.markDevEmailVerified(session.email);
-      updateAuthSession({ emailVerified: true });
+  // Automatically continue into onboarding or workspace if user returns from Supabase email confirmation callback
+  useEffect(() => {
+    if (session.signedIn && session.emailVerified) {
+      if (session.role === 'Platform Admin') {
+        navigate('/platform-admin', { replace: true });
+        return;
+      }
+      navigate(
+        session.restaurantId
+          ? getDefaultHomeRoute(session.role, session.restaurantSlug)
+          : '/onboarding',
+        { replace: true }
+      );
     }
-    navigate('/onboarding');
+  }, [session.signedIn, session.emailVerified, session.restaurantId, session.role, session.restaurantSlug, navigate]);
+
+  const handleResendVerification = async () => {
+    if (!email || loading) return;
+    setLoading(true);
+    setNotice(null);
+    const res = await scanzaAuthService.resendVerificationEmail(email);
+    setLoading(false);
+    if (!res.ok) {
+      setNotice({ kind: 'error', text: res.error });
+      return;
+    }
+    setNotice({
+      kind: 'success',
+      text:
+        res.info ||
+        'Verification email requested. Open the confirmation link from Supabase in your inbox.',
+    });
+  };
+
+  const handleCheckVerificationStatus = async () => {
+    if (checking) return;
+    setChecking(true);
+    setNotice(null);
+    const user = await scanzaAuthService.getCurrentUser();
+    setChecking(false);
+
+    if (user && user.email_confirmed_at) {
+      const synced = await hydrateSupabaseUser(user, true);
+      if (synced?.role === 'Platform Admin') {
+        navigate('/platform-admin', { replace: true });
+        return;
+      }
+      if (synced?.restaurantId) {
+        navigate(getDefaultHomeRoute(synced.role, synced.restaurantSlug), { replace: true });
+        return;
+      }
+      navigate('/onboarding', { replace: true });
+      return;
+    }
+
+    setNotice({
+      kind: 'info',
+      text: 'Your email is not confirmed yet. Click the verification link sent by Supabase to your inbox, or resend it below.',
+    });
   };
 
   return (
@@ -56,35 +117,39 @@ export default function VerifyEmailPage() {
 
           <h1 className="auth-card-title">Verify your email address</h1>
           <p className="auth-card-sub">
-            {session.signedIn
-              ? `We prepared verification for ${session.email}. Confirm below to continue into Restaurant Onboarding.`
-              : 'Sign up or sign in first to verify your workspace email address.'}
+            {email
+              ? `Supabase Auth sent a confirmation email to ${email}. Click the verification link inside that email to activate your workspace and continue into Restaurant Onboarding.`
+              : 'Sign up first or open your confirmation link from Supabase Auth to verify your email address.'}
           </p>
 
-          {resent && (
-            <div className="auth-notice is-info" role="status">
+          {notice && (
+            <div className={`auth-notice is-${notice.kind}`} role="status">
               <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                Verification ping logged in local development mode. Live email delivery requires a
-                backend mailer integration.
-              </span>
+              <span>{notice.text}</span>
             </div>
           )}
 
-          {session.signedIn ? (
+          {email ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <button type="button" className="auth-btn" onClick={handleConfirmDevVerification}>
+              <button
+                type="button"
+                className="auth-btn"
+                disabled={checking}
+                onClick={() => void handleCheckVerificationStatus()}
+              >
                 <CheckCircle2 size={16} />
-                Confirm Email &amp; Start Onboarding
+                {checking ? 'Checking status...' : 'I Confirmed My Email — Continue'}
                 <ArrowRight size={16} />
               </button>
 
               <button
                 type="button"
                 className="auth-btn auth-btn-secondary"
-                onClick={() => setResent(true)}
+                disabled={loading}
+                onClick={() => void handleResendVerification()}
               >
-                Resend verification link
+                <RefreshCw size={15} />
+                {loading ? 'Sending verification email...' : 'Resend verification email'}
               </button>
             </div>
           ) : (

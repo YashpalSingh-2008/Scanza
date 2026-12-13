@@ -5,12 +5,21 @@ import { ArrowLeft, CheckCircle2, Info, KeyRound, LogOut, Shield, User } from 'l
 import { ScanzaLogo } from '../components/ScanzaLogo';
 import { scanzaAuthService } from '../services/authService';
 import { getDefaultHomeRoute } from '../services/permissions';
+import { profileService } from '../services/profileService';
 import { useScanzaStore } from '../store/scanzaStore';
 import './AuthPages.css';
 
 export default function AccountPage() {
   const navigate = useNavigate();
-  const { state, activeRestaurant, updateAuthSession, signOutDemo } = useScanzaStore();
+  const {
+    state,
+    activeRestaurant,
+    pendingInvitations,
+    acceptPendingInvitation,
+    rejectPendingInvitation,
+    updateAuthSession,
+    signOutDemo,
+  } = useScanzaStore();
   const session = state.authSession;
   const sessionSlug =
     session.restaurantSlug ||
@@ -20,9 +29,10 @@ export default function AccountPage() {
 
   const [name, setName] = useState(session.name);
   const [phone, setPhone] = useState(session.phone || '');
-  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(
     null
   );
@@ -31,14 +41,28 @@ export default function AccountPage() {
     document.title = 'Account & Session · SCANZA';
   }, []);
 
-  const handleSaveProfile = (e: FormEvent) => {
+  const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setNotice({ kind: 'error', text: 'Display name cannot be empty.' });
       return;
     }
+
+    if (!session.isDemoSession && session.userId) {
+      setSavingProfile(true);
+      const res = await profileService.updateProfile(session.userId, {
+        full_name: name.trim(),
+        phone: phone.trim(),
+      });
+      setSavingProfile(false);
+      if (!res.ok) {
+        setNotice({ kind: 'error', text: res.error });
+        return;
+      }
+    }
+
     updateAuthSession({ name: name.trim(), phone: phone.trim() });
-    setNotice({ kind: 'success', text: 'Profile details updated for current session.' });
+    setNotice({ kind: 'success', text: 'Profile details updated.' });
   };
 
   const handleChangePassword = async (e: FormEvent) => {
@@ -52,19 +76,24 @@ export default function AccountPage() {
       return;
     }
 
-    const res = await scanzaAuthService.changePasswordForSession({
-      email: session.email,
-      currentPassword,
-      newPassword,
-    });
+    if (session.isDemoSession) {
+      setNotice({
+        kind: 'error',
+        text: 'Password updates require a real authenticated Supabase session.',
+      });
+      return;
+    }
+
+    setUpdatingPassword(true);
+    const res = await scanzaAuthService.updatePassword(newPassword);
+    setUpdatingPassword(false);
     if (!res.ok) {
       setNotice({ kind: 'error', text: res.error || 'Password change unavailable.' });
       return;
     }
-    setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
-    setNotice({ kind: 'success', text: 'Password updated successfully.' });
+    setNotice({ kind: 'success', text: 'Password updated via Supabase Auth.' });
   };
 
   return (
@@ -109,6 +138,60 @@ export default function AccountPage() {
             </div>
           )}
 
+          {!session.isDemoSession && pendingInvitations.length > 0 && (
+            <div className="auth-notice is-info" style={{ flexDirection: 'column', gap: 10 }}>
+              <div style={{ fontWeight: 700 }}>
+                Pending Workspace Invitations ({pendingInvitations.length})
+              </div>
+              {pendingInvitations.map((inv) => (
+                <div
+                  key={inv.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
+                  }}
+                >
+                  <div>
+                    <strong>{inv.restaurantName}</strong> · Role: <strong>{inv.role}</strong>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="auth-btn auth-btn-teal"
+                      style={{ width: 'auto', height: 32, padding: '0 12px', fontSize: 12.5 }}
+                      onClick={async () => {
+                        const res = await acceptPendingInvitation(inv.id);
+                        if (!res.ok) {
+                          setNotice({ kind: 'error', text: res.error || 'Could not accept invite.' });
+                        } else {
+                          navigate(getDefaultHomeRoute(inv.role, inv.restaurantSlug), { replace: true });
+                        }
+                      }}
+                    >
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      className="auth-btn auth-btn-secondary"
+                      style={{ width: 'auto', height: 32, padding: '0 10px', fontSize: 12.5 }}
+                      onClick={() => void rejectPendingInvitation(inv.id)}
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="auth-grid-2" style={{ gap: 22 }}>
             <form onSubmit={handleSaveProfile}>
               <h2 style={{ fontSize: 16, margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -135,8 +218,8 @@ export default function AccountPage() {
                   placeholder="+91 98000 00000"
                 />
               </div>
-              <button type="submit" className="auth-btn">
-                <CheckCircle2 size={16} /> Save Profile
+              <button type="submit" className="auth-btn" disabled={savingProfile}>
+                <CheckCircle2 size={16} /> {savingProfile ? 'Saving...' : 'Save Profile'}
               </button>
             </form>
 
@@ -145,19 +228,11 @@ export default function AccountPage() {
                 <KeyRound size={16} /> Password Management
               </h2>
               <div className="auth-field">
-                <label>Current Password</label>
-                <input
-                  type="password"
-                  className="auth-input"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                />
-              </div>
-              <div className="auth-field">
                 <label>New Password</label>
                 <input
                   type="password"
                   className="auth-input"
+                  placeholder="Minimum 8 characters"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                 />
@@ -171,8 +246,12 @@ export default function AccountPage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
               </div>
-              <button type="submit" className="auth-btn auth-btn-secondary">
-                Update Password
+              <button
+                type="submit"
+                className="auth-btn auth-btn-secondary"
+                disabled={updatingPassword}
+              >
+                {updatingPassword ? 'Updating...' : 'Update Password'}
               </button>
             </form>
           </div>

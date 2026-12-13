@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { FC } from 'react';
-import { Download, Plus } from 'lucide-react';
+import type { FC, FormEvent } from 'react';
+import { Download, PackageCheck, Plus } from 'lucide-react';
 import {
   formatINR,
   getInventoryStatus,
@@ -11,6 +11,7 @@ import type {
   CustomerRecord,
   InventoryItem,
   PaymentMethod,
+  PurchaseOrderRecord,
   ScanzaOrder,
   SupplierRecord,
   TransactionRecord,
@@ -286,57 +287,227 @@ export const InventoryView: FC<{
 
 export const SuppliersView: FC<{
   suppliers: SupplierRecord[];
+  inventory?: InventoryItem[];
+  purchaseOrders?: PurchaseOrderRecord[];
   onOpenAddSupplier: () => void;
-}> = ({ suppliers, onOpenAddSupplier }) => (
-  <div>
-    <div className="os-page-head">
-      <div>
-        <h1 className="os-page-title">Suppliers & Vendors</h1>
-        <p className="os-page-sub">Manage food distributors, payment status, and purchase history</p>
-      </div>
-      <button type="button" className="os-btn os-btn-primary" onClick={onOpenAddSupplier}>
-        <Plus size={15} />
-        Add Supplier
-      </button>
-    </div>
+  onCreatePurchaseOrder?: (input: {
+    supplierName: string;
+    inventoryItemId?: string;
+    itemName: string;
+    quantity: number;
+    unit: string;
+    unitCost: number;
+    notes?: string;
+  }) => void;
+  onReceivePurchaseOrder?: (poId: string) => void;
+}> = ({
+  suppliers,
+  inventory = [],
+  purchaseOrders = [],
+  onOpenAddSupplier,
+  onCreatePurchaseOrder,
+  onReceivePurchaseOrder,
+}) => {
+  const [showPoForm, setShowPoForm] = useState(false);
+  const [poSupplier, setPoSupplier] = useState(suppliers[0]?.company || '');
+  const [poInvId, setPoInvId] = useState(inventory[0]?.id || '');
+  const [poQty, setPoQty] = useState('10');
+  const [poUnitCost, setPoUnitCost] = useState('120');
 
-    {suppliers.length === 0 ? (
-      <div className="os-card">
-        <div className="os-empty-state">No suppliers added yet.</div>
-      </div>
-    ) : (
-    <div className="os-grid-2">
-      {suppliers.map((sup) => (
-        <div key={sup.id} className="os-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong>{sup.company}</strong>
-            <span
-              className={`os-badge ${
-                sup.paymentStatus === 'Settled'
-                  ? 'green'
-                  : sup.paymentStatus === 'Due Soon'
-                  ? 'amber'
-                  : 'red'
-              }`}
-            >
-              {sup.paymentStatus}
-            </span>
-          </div>
-          <div style={{ fontSize: 13, color: 'var(--os-text-soft)', marginTop: 6 }}>
-            Contact: {sup.name} · {sup.phone}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--os-muted)', marginTop: 4 }}>
-            Supplies: {sup.products.join(', ')}
-          </div>
-          <div style={{ marginTop: 10, fontSize: 13 }}>
-            Last Order: <strong>{formatINR(sup.lastOrderAmount)}</strong> on {sup.lastOrderDate}
-          </div>
+  const handlePoSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!onCreatePurchaseOrder) return;
+    const inv = inventory.find((i) => i.id === poInvId) || inventory[0];
+    onCreatePurchaseOrder({
+      supplierName: poSupplier || suppliers[0]?.company || 'Primary Vendor',
+      inventoryItemId: inv?.id,
+      itemName: inv?.name || 'Kitchen Stock Replenishment',
+      quantity: Math.max(1, Number(poQty) || 10),
+      unit: inv?.unit || 'kg',
+      unitCost: Math.max(0, Number(poUnitCost) || inv?.unitCost || 100),
+    });
+    setShowPoForm(false);
+  };
+
+  return (
+    <div>
+      <div className="os-page-head">
+        <div>
+          <h1 className="os-page-title">Suppliers &amp; Purchase Orders</h1>
+          <p className="os-page-sub">Manage food distributors, payment status, and inventory PO receipts</p>
         </div>
-      ))}
+        <div className="os-head-actions">
+          {onCreatePurchaseOrder && (
+            <button type="button" className="os-btn" onClick={() => setShowPoForm((v) => !v)}>
+              <Plus size={15} />
+              Create Purchase Order
+            </button>
+          )}
+          <button type="button" className="os-btn os-btn-primary" onClick={onOpenAddSupplier}>
+            <Plus size={15} />
+            Add Supplier
+          </button>
+        </div>
+      </div>
+
+      {showPoForm && (
+        <form className="os-card" onSubmit={handlePoSubmit} style={{ marginBottom: 16 }}>
+          <h2 className="os-card-title" style={{ marginBottom: 10 }}>
+            New Purchase Order
+          </h2>
+          <div className="os-form-grid">
+            <div className="os-field">
+              <label>Supplier</label>
+              <input
+                className="os-input"
+                required
+                value={poSupplier}
+                onChange={(e) => setPoSupplier(e.target.value)}
+                placeholder="Supplier company name"
+              />
+            </div>
+            <div className="os-field">
+              <label>Inventory Item</label>
+              <select
+                className="os-select"
+                value={poInvId}
+                onChange={(e) => setPoInvId(e.target.value)}
+              >
+                {inventory.length === 0 ? (
+                  <option value="">General Stock Item</option>
+                ) : (
+                  inventory.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} ({item.unit})
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            <div className="os-field">
+              <label>Quantity</label>
+              <input
+                type="number"
+                min={1}
+                className="os-input"
+                value={poQty}
+                onChange={(e) => setPoQty(e.target.value)}
+              />
+            </div>
+            <div className="os-field">
+              <label>Unit Cost (INR)</label>
+              <input
+                type="number"
+                min={0}
+                className="os-input"
+                value={poUnitCost}
+                onChange={(e) => setPoUnitCost(e.target.value)}
+              />
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button type="submit" className="os-btn os-btn-primary">
+              Submit Purchase Order
+            </button>
+            <button type="button" className="os-btn" onClick={() => setShowPoForm(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {suppliers.length === 0 ? (
+        <div className="os-card" style={{ marginBottom: 16 }}>
+          <div className="os-empty-state">No suppliers added yet.</div>
+        </div>
+      ) : (
+        <div className="os-grid-2" style={{ marginBottom: 16 }}>
+          {suppliers.map((sup) => (
+            <div key={sup.id} className="os-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong>{sup.company}</strong>
+                <span
+                  className={`os-badge ${
+                    sup.paymentStatus === 'Settled'
+                      ? 'green'
+                      : sup.paymentStatus === 'Due Soon'
+                        ? 'amber'
+                        : 'red'
+                  }`}
+                >
+                  {sup.paymentStatus}
+                </span>
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--os-text-soft)', marginTop: 6 }}>
+                Contact: {sup.name} · {sup.phone}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--os-muted)', marginTop: 4 }}>
+                Supplies: {sup.products.join(', ')}
+              </div>
+              <div style={{ marginTop: 10, fontSize: 13 }}>
+                Last Order: <strong>{formatINR(sup.lastOrderAmount)}</strong> on {sup.lastOrderDate}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="os-card">
+        <h2 className="os-card-title" style={{ marginBottom: 10 }}>
+          Purchase Orders ({purchaseOrders.length})
+        </h2>
+        {purchaseOrders.length === 0 ? (
+          <div className="os-empty-state">
+            No purchase orders issued yet. Click &ldquo;Create Purchase Order&rdquo; to restock inventory automatically on receipt.
+          </div>
+        ) : (
+          <div className="os-table-wrap">
+            <table className="os-table">
+              <thead>
+                <tr>
+                  <th>PO #</th>
+                  <th>Supplier</th>
+                  <th>Total Cost</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {purchaseOrders.map((po) => (
+                  <tr key={po.id}>
+                    <td><strong>{po.poNumber}</strong></td>
+                    <td>{po.supplierName}</td>
+                    <td><strong>{formatINR(po.totalCost)}</strong></td>
+                    <td>
+                      <span className={`os-badge ${po.status === 'received' ? 'green' : 'amber'}`}>
+                        {po.status.toUpperCase()}
+                      </span>
+                    </td>
+                    <td>
+                      {po.status === 'ordered' && onReceivePurchaseOrder ? (
+                        <button
+                          type="button"
+                          className="os-btn os-btn-sm os-btn-primary"
+                          onClick={() => onReceivePurchaseOrder(po.id)}
+                        >
+                          <PackageCheck size={13} /> Receive Stock
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: 12, color: 'var(--os-muted)' }}>
+                          {po.receivedAt ? `Received ${po.receivedAt.slice(0, 10)}` : 'Settled'}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
-    )}
-  </div>
-);
+  );
+};
 
 export const MarketingView: FC<{
   campaigns: CampaignRecord[];

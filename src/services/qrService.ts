@@ -1,15 +1,34 @@
-import type { DiningTable, RestaurantProfile, RestaurantSubscription } from '../types/scanza';
+import { getSupabaseClient } from '../lib/supabase';
+import type { Database } from '../lib/supabaseTypes';
+import type {
+  DiningTable,
+  MenuCategory,
+  MenuItem,
+  RestaurantProfile,
+  RestaurantSubscription,
+  ReviewRecord,
+  ScanzaOrder,
+  ServiceRequestRecord,
+} from '../types/scanza';
 import { normalizeTableNumber } from '../utils/scanzaFormatters';
 import { isSubscriptionActiveOrTrial } from './plansService';
+import {
+  formatBackendError,
+  mapCategoryRow,
+  mapMenuItemRow,
+  mapOrderRow,
+  mapRestaurantRowToProfile,
+  mapReviewRow,
+  mapServiceRequestRow,
+  type BackendResult,
+} from './serviceUtils';
 
 /**
  * QR Entry Token & Customer Session Isolation Helper
  *
- * SECURITY NOTE:
- * A QR code is a locator, not an authentication secret. On a frontend-only prototype,
- * deterministic client tokens prevent accidental route typos and malformed links,
- * while real production security requires a backend-issued HMAC-signed or rotating
- * short-lived QR session token verified server-side on every menu/order API request.
+ * Production mode verifies table QR links via Supabase `validate_table_qr` RPC (backed by
+ * random server-rotated `dining_tables.qr_token` values that are never exposed to `anon` reads).
+ * Local Dev QA Preset fixtures retain deterministic tokens solely for unconnected sandbox tables.
  */
 
 const DEV_QR_SALT = 'scanza-qr-v2-locator';
@@ -31,10 +50,204 @@ function computeClientToken(slug: string, tableNumber: string): string {
   return `${partA}${partB}`;
 }
 
-export function buildTableQrPath(slug: string, tableNumber: string): string {
+export function buildTableQrPath(
+  slug: string,
+  tableNumber: string,
+  serverQrToken?: string
+): string {
   const normalizedTable = normalizeTableNumber(tableNumber);
-  const token = computeClientToken(slug, normalizedTable);
+  const token = serverQrToken || computeClientToken(slug, normalizedTable);
   return `/res/${encodeURIComponent(slug)}/menu/${encodeURIComponent(normalizedTable)}?tkn=${encodeURIComponent(token)}`;
+}
+
+export interface RemoteQrValidationPayload {
+  valid: boolean;
+  reason?: string;
+  title?: string;
+  message?: string;
+  tokenVerified?: boolean;
+  guestSessionToken?: string;
+  restaurant?: RestaurantProfile;
+  table?: DiningTable;
+  categories?: MenuCategory[];
+  menuItems?: MenuItem[];
+  reviews?: ReviewRecord[];
+}
+
+function getGuestSessionStorageKey(slug: string, tableNumber: string): string {
+  return `scanza_qr_guest_session::${slug.toLowerCase()}::${normalizeTableNumber(tableNumber)}`;
+}
+
+export function getStoredGuestSessionToken(slug: string, tableNumber: string): string | null {
+  try {
+    return window.sessionStorage.getItem(getGuestSessionStorageKey(slug, tableNumber));
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredGuestSessionToken(slug: string, tableNumber: string, token: string): void {
+  try {
+    window.sessionStorage.setItem(getGuestSessionStorageKey(slug, tableNumber), token);
+  } catch {
+    // Ignore storage quota / privacy mode failures
+  }
+}
+
+export async function validateTableQrRemote(params: {
+  slug: string;
+  tableNumber: string;
+  token: string | null;
+  guestSessionToken?: string | null;
+}): Promise<BackendResult<RemoteQrValidationPayload>> {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client.rpc('validate_table_qr', {
+      p_restaurant_slug: params.slug,
+      p_table_number: params.tableNumber,
+      p_qr_token: params.token,
+      p_guest_session_token: params.guestSessionToken ?? null,
+    });
+    if (error) {
+      return { ok: false, error: formatBackendError(error, 'Unable to verify table QR code.') };
+    }
+    const raw = data as {
+      valid: boolean;
+      reason?: string;
+      title?: string;
+      message?: string;
+      tokenVerified?: boolean;
+      guestSessionToken?: string;
+      restaurant?: Database['public']['Tables']['restaurants']['Row'];
+      table?: {
+        id: string;
+        restaurant_id: string;
+        table_number: string;
+        zone: DiningTable['zone'];
+        capacity: number;
+        status: DiningTable['status'];
+        is_active: boolean;
+      };
+      categories?: Database['public']['Tables']['menu_categories']['Row'][];
+      menuItems?: Database['public']['Tables']['menu_items']['Row'][];
+      reviews?: Database['public']['Tables']['reviews']['Row'][];
+    };
+
+    if (!raw.valid || !raw.restaurant || !raw.table) {
+      return {
+        ok: true,
+        data: {
+          valid: false,
+          reason: raw.reason || 'invalid-token',
+          title: raw.title || 'Invalid QR Code',
+          message: raw.message || 'Please scan the physical QR standee on your table.',
+        },
+      };
+    }
+
+    return {
+      ok: true,
+      data: {
+        valid: true,
+        tokenVerified: Boolean(raw.tokenVerified),
+        guestSessionToken: raw.guestSessionToken,
+        restaurant: mapRestaurantRowToProfile(raw.restaurant),
+        table: {
+          id: raw.table.id,
+          restaurantId: raw.table.restaurant_id,
+          number: raw.table.table_number,
+          zone: raw.table.zone,
+          seats: raw.table.capacity,
+          status: raw.table.status || 'available',
+          assignedWaiterId: '',
+          guestCount: 0,
+          occupiedMins: 0,
+          currentAmount: 0,
+          isActive: raw.table.is_active,
+          qrActive: true,
+          qrCreatedAt: new Date().toISOString().slice(0, 10),
+        },
+        categories: (raw.categories || []).map(mapCategoryRow),
+        menuItems: (raw.menuItems || []).map(mapMenuItemRow),
+        reviews: (raw.reviews || []).map(mapReviewRow),
+      },
+    };
+  } catch (err) {
+    return { ok: false, error: formatBackendError(err, 'Unable to verify table QR code.') };
+  }
+}
+
+export async function fetchQrTableSessionStateRemote(params: {
+  slug: string;
+  tableNumber: string;
+  token: string;
+  qrSessionId: string;
+}): Promise<BackendResult<{ orders: ScanzaOrder[]; serviceRequests: ServiceRequestRecord[] }>> {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client.rpc('get_qr_table_session_state', {
+      p_restaurant_slug: params.slug,
+      p_table_number: params.tableNumber,
+      p_qr_token: params.token,
+      p_qr_session_id: params.qrSessionId,
+    });
+    if (error) {
+      return { ok: false, error: formatBackendError(error, 'Failed to sync order tracker.') };
+    }
+    const raw = data as {
+      orders?: (Database['public']['Tables']['orders']['Row'] & {
+        items?: Database['public']['Tables']['order_items']['Row'][];
+      })[];
+      serviceRequests?: Database['public']['Tables']['service_requests']['Row'][];
+    };
+
+    return {
+      ok: true,
+      data: {
+        orders: (raw?.orders || []).map((o) => mapOrderRow(o, params.slug, o.items || [])),
+        serviceRequests: (raw?.serviceRequests || []).map(mapServiceRequestRow),
+      },
+    };
+  } catch (err) {
+    return { ok: false, error: formatBackendError(err, 'Failed to sync order tracker.') };
+  }
+}
+
+export async function submitVerifiedReviewRemote(params: {
+  slug: string;
+  tableNumber: string;
+  token: string;
+  qrSessionId: string;
+  orderId: string;
+  customerName: string;
+  overall: number;
+  food: number;
+  service: number;
+  ambience: number;
+  comment: string;
+}): Promise<BackendResult<ReviewRecord>> {
+  try {
+    const client = getSupabaseClient();
+    const { data, error } = await client.rpc('submit_verified_order_review', {
+      p_restaurant_slug: params.slug,
+      p_table_number: params.tableNumber,
+      p_qr_token: params.token,
+      p_qr_session_id: params.qrSessionId,
+      p_order_id: params.orderId,
+      p_customer_name: params.customerName,
+      p_overall: params.overall,
+      p_food: params.food,
+      p_service: params.service,
+      p_ambience: params.ambience,
+      p_comment: params.comment,
+    });
+    if (error) {
+      return { ok: false, error: formatBackendError(error, 'Unable to submit review.') };
+    }
+    return { ok: true, data: mapReviewRow(data) };
+  } catch (err) {
+    return { ok: false, error: formatBackendError(err, 'Unable to submit review.') };
+  }
 }
 
 export function validateQrToken(slug: string, tableNumber: string, token: string | null): boolean {

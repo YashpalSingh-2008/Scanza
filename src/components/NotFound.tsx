@@ -1,8 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Compass, Home } from 'lucide-react';
 import { ScanzaLogo } from './ScanzaLogo';
-import { buildRestaurantRoute } from '../services/permissions';
-import { buildTableQrPath } from '../services/qrService';
 import './NotFound.css';
 
 export default function NotFound() {
@@ -61,16 +59,16 @@ export default function NotFound() {
           <div className="sc-404-code">404</div>
           <p className="sc-404-card-sub">Quick destinations</p>
           <div className="sc-404-links">
-            <Link to={buildTableQrPath('the-punjab-house', 'T-05')}>
-              <span>Customer QR Menu</span>
+            <Link to="/platform">
+              <span>Platform Overview</span>
               <ArrowRight size={14} />
             </Link>
-            <Link to={buildRestaurantRoute('the-punjab-house', 'res-dash')}>
-              <span>Restaurant Dashboard</span>
+            <Link to="/pricing">
+              <span>Pricing &amp; Plans</span>
               <ArrowRight size={14} />
             </Link>
-            <Link to={buildRestaurantRoute('the-punjab-house', 'kds')}>
-              <span>Kitchen Display System</span>
+            <Link to="/menu">
+              <span>QR Table Lookup</span>
               <ArrowRight size={14} />
             </Link>
             <Link to="/faq">

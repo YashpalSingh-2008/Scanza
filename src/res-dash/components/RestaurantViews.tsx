@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { buildTableQrPath } from '../../services/qrService';
+import { storageService } from '../../services/storageService';
 import {
   buildQrMatrix,
   buildQrSvgMarkup,
@@ -35,6 +36,7 @@ import type {
 
 export const MenuManagementView: FC<{
   activeRestaurant: RestaurantProfile;
+  defaultTableQrToken?: string;
   categories: MenuCategory[];
   menuItems: MenuItem[];
   onToggleAvailability: (id: string) => void;
@@ -47,6 +49,7 @@ export const MenuManagementView: FC<{
   onOpenAddMenuItem: () => void;
 }> = ({
   activeRestaurant,
+  defaultTableQrToken,
   categories,
   menuItems,
   onToggleAvailability,
@@ -70,6 +73,9 @@ export const MenuManagementView: FC<{
   const [editSchedEnabled, setEditSchedEnabled] = useState(false);
   const [editSchedStart, setEditSchedStart] = useState('11:00');
   const [editSchedEnd, setEditSchedEnd] = useState('23:00');
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [showCategoriesPanel, setShowCategoriesPanel] = useState(false);
 
   const openEditor = (item: MenuItem) => {
@@ -80,6 +86,8 @@ export const MenuManagementView: FC<{
     setEditPrep(String(item.prepTimeMins));
     setEditCategoryId(item.categoryId);
     setEditDietary(item.dietary);
+    setEditImageUrl(item.image || '');
+    setPhotoError(null);
     setEditSchedEnabled(Boolean(item.availabilitySchedule?.enabled));
     setEditSchedStart(item.availabilitySchedule?.startTime || '11:00');
     setEditSchedEnd(item.availabilitySchedule?.endTime || '23:00');
@@ -106,7 +114,11 @@ export const MenuManagementView: FC<{
         </div>
         <div className="os-head-actions">
           <Link
-            to={buildTableQrPath(activeRestaurant.slug, activeRestaurant.defaultTableNumber)}
+            to={buildTableQrPath(
+              activeRestaurant.slug,
+              activeRestaurant.defaultTableNumber,
+              defaultTableQrToken
+            )}
             target="_blank"
             rel="noopener noreferrer"
             className="os-btn"
@@ -181,7 +193,7 @@ export const MenuManagementView: FC<{
       )}
 
       {editingItem && (
-        <div className="os-card" style={{ marginBottom: 14, borderColor: '#006159' }}>
+        <div className="os-card" style={{ marginBottom: 14, borderColor: 'var(--os-teal, #234E4B)' }}>
           <h2 className="os-card-title" style={{ marginBottom: 10 }}>
             Edit Dish: {editingItem.name}
           </h2>
@@ -240,6 +252,47 @@ export const MenuManagementView: FC<{
               <label>Description</label>
               <input className="os-input" value={editDesc} onChange={(e) => setEditDesc(e.target.value)} />
             </div>
+            <div className="os-field" style={{ gridColumn: '1 / -1' }}>
+              <label>Dish Photo (URL or Upload to Supabase Storage)</label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  className="os-input"
+                  style={{ flex: 1, minWidth: 200 }}
+                  value={editImageUrl}
+                  onChange={(e) => setEditImageUrl(e.target.value)}
+                  placeholder="https://..."
+                />
+                <label className="os-btn os-btn-sm" style={{ cursor: 'pointer' }}>
+                  {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                    style={{ display: 'none' }}
+                    disabled={uploadingPhoto}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadingPhoto(true);
+                      setPhotoError(null);
+                      const res = await storageService.uploadRestaurantMedia({
+                        restaurantId: activeRestaurant.id,
+                        folder: 'menu',
+                        file,
+                      });
+                      setUploadingPhoto(false);
+                      if (!res.ok) {
+                        setPhotoError(res.error);
+                      } else {
+                        setEditImageUrl(res.data.publicUrl);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+              {photoError && (
+                <div style={{ fontSize: 12, color: 'var(--os-red)', marginTop: 4 }}>{photoError}</div>
+              )}
+            </div>
             <div className="os-field">
               <label>Availability Schedule</label>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -285,6 +338,7 @@ export const MenuManagementView: FC<{
                   description: editDesc.trim(),
                   categoryId: editCategoryId || editingItem.categoryId,
                   dietary: editDietary,
+                  image: editImageUrl.trim() || editingItem.image,
                   availabilitySchedule: {
                     enabled: editSchedEnabled,
                     days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
@@ -450,8 +504,8 @@ export const QrManagementView: FC<{
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://scanza.app';
 
-  const getRelativeUrl = (tableNumber: string) =>
-    buildTableQrPath(activeRestaurant.slug, tableNumber);
+  const getRelativeUrl = (tableNumber: string, qrToken?: string) =>
+    buildTableQrPath(activeRestaurant.slug, tableNumber, qrToken);
 
   return (
     <div>
@@ -484,7 +538,7 @@ export const QrManagementView: FC<{
       ) : (
       <div className="os-grid-3">
         {tables.map((t) => {
-          const relUrl = getRelativeUrl(t.number);
+          const relUrl = getRelativeUrl(t.number, t.qrToken);
           const fullUrl = `${origin}${relUrl}`;
           const matrix = buildQrMatrix(fullUrl);
           const svgMarkup = buildQrSvgMarkup(fullUrl, activeRestaurant.name, t.number);
@@ -516,11 +570,11 @@ export const QrManagementView: FC<{
 
               <div className="os-qr-preview">
                 <svg width="112" height="112" viewBox={`0 0 ${matrix.length} ${matrix.length}`}>
-                  <rect width="100%" height="100%" fill="#ffffff" />
+                  <rect width="100%" height="100%" fill="#FAF7F5" />
                   {matrix.map((row, r) =>
                     row.map((filled, c) =>
                       filled ? (
-                        <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#006159" />
+                        <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#234E4B" />
                       ) : null
                     )
                   )}

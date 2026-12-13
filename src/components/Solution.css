@@ -8,14 +8,14 @@
 .sol-page {
   --bg: var(--scz-bg);
   --bg2: var(--scz-bg-secondary);
-  --card: var(--scz-bg);
+  --card: var(--scz-surface-elevated);
   --soft: var(--scz-bg-soft);
   --sage: var(--scz-teal);
   --deep: var(--scz-text);
   --sage2: var(--scz-border-strong);
   --mut: var(--scz-text-secondary);
   --line: var(--scz-border);
-  --dline: var(--scz-border);
+  --dline: rgba(233, 223, 218, 0.22);
   --accent: var(--scz-coral);
   --sh: var(--scz-shadow-sm);
 
@@ -115,7 +115,7 @@
 
 .sol-toggle button.on {
   background: var(--accent);
-  color: var(--deep);
+  color: var(--scz-coral-ink);
 }
 
 .sol-actions {
@@ -161,7 +161,7 @@
 }
 
 .sol-btn-ghost:hover {
-  background: #ffffff;
+  background: var(--card);
   border-color: var(--scz-teal);
 }
 
@@ -227,7 +227,7 @@
 .sol-layer-chip.on {
   border-color: var(--sage2);
   color: var(--deep);
-  background: #fff;
+  background: var(--card);
 }
 
 .sol-caption {
@@ -456,7 +456,7 @@
 }
 
 .sol-side-good .sol-side-head span {
-  color: rgba(243, 245, 239, 0.7);
+  color: rgba(233, 223, 218, 0.78);
 }
 
 .sol-side-head b {
@@ -486,7 +486,7 @@
 }
 
 .sol-step-chip.good {
-  background: rgba(243, 245, 239, 0.08);
+  background: rgba(233, 223, 218, 0.12);
   border: 1px solid var(--dline);
   color: var(--bg2);
 }
@@ -688,7 +688,7 @@
 
 .tone-new {
   background: var(--accent);
-  color: var(--deep);
+  color: var(--scz-coral-ink);
 }
 
 .tone-wait {

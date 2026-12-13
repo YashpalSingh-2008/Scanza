@@ -1,40 +1,39 @@
 /* ==========================================================================
-   SCANZA Restaurant Operating System — Isolated Design System & Stylesheet
-   Scoped strictly under .scanza-os-root to protect existing site routes.
+   SCANZA Restaurant Operating System — Unified Warm Ivory, Deep Teal & Coral
    ========================================================================== */
 
 .scanza-os-root {
-  --os-accent: #ef8478;
-  --os-accent-hover: #e57265;
-  --os-accent-border: rgba(239, 132, 120, 0.55);
-  --os-accent-ink: #0e2422;
-  --os-accent-soft: rgba(239, 132, 120, 0.16);
-  --os-teal: #006159;
-  --os-teal-deep: #004842;
-  --os-dark-900: #004842;
-  --os-dark-800: #eff3f2;
-  --os-dark-700: #e0e7e5;
-  --os-dark-border: #e0e7e5;
-  --os-bg: #f7f9f8;
-  --os-surface: #ffffff;
-  --os-surface-2: #eff3f2;
-  --os-text: #0e2422;
-  --os-text-soft: #435755;
-  --os-muted: #6c7e7b;
-  --os-border: #e0e7e5;
-  --os-border-strong: #c5d2cf;
-  --os-green: #15803d;
-  --os-amber: #b45309;
-  --os-red: #b91c1c;
-  --os-blue: #1d4ed8;
+  --os-accent: var(--color-coral, #ec6745);
+  --os-accent-hover: var(--color-coral-hover, #df5634);
+  --os-accent-border: var(--color-coral-border, rgba(236, 103, 69, 0.52));
+  --os-accent-ink: var(--color-coral-ink, #faf7f5);
+  --os-accent-soft: var(--color-coral-soft, rgba(236, 103, 69, 0.14));
+  --os-teal: var(--color-teal, #234e4b);
+  --os-teal-deep: var(--color-teal-deep, #163331);
+  --os-dark-900: var(--color-teal, #234e4b);
+  --os-dark-800: var(--color-ivory-light, #f3ece8);
+  --os-dark-700: var(--color-ivory-muted, #ded1cb);
+  --os-dark-border: var(--color-border, #cbbdb6);
+  --os-bg: var(--color-ivory, #e9dfda);
+  --os-surface: var(--color-surface, #faf7f5);
+  --os-surface-2: var(--color-ivory-light, #f3ece8);
+  --os-text: var(--color-teal, #234e4b);
+  --os-text-soft: var(--color-text-secondary, #355d5a);
+  --os-muted: var(--color-text-muted, #527370);
+  --os-border: var(--color-border, #cbbdb6);
+  --os-border-strong: var(--color-border-strong, rgba(35, 78, 75, 0.3));
+  --os-green: var(--scz-green, #1e6b4b);
+  --os-amber: var(--scz-amber, #a65314);
+  --os-red: var(--scz-red, #b23322);
+  --os-blue: var(--scz-blue, #234e4b);
   --os-radius: 12px;
   --os-radius-sm: 8px;
-  --os-shadow-xs: 0 1px 2px rgba(14, 36, 34, 0.05);
-  --os-shadow-sm: 0 4px 12px rgba(14, 36, 34, 0.06);
-  --os-shadow-md: 0 12px 28px rgba(0, 97, 89, 0.09);
-  --os-shadow-lg: 0 20px 44px rgba(0, 97, 89, 0.14);
-  --os-sidebar-w: 268px;
-  --os-sidebar-collapsed: 74px;
+  --os-shadow-xs: var(--scz-shadow-xs);
+  --os-shadow-sm: var(--scz-shadow-sm);
+  --os-shadow-md: var(--scz-shadow-md);
+  --os-shadow-lg: var(--scz-shadow-lg);
+  --os-sidebar-w: 272px;
+  --os-sidebar-collapsed: 76px;
   --os-header-h: 64px;
 
   display: flex;
@@ -44,7 +43,7 @@
   overflow-x: clip;
   background: var(--os-bg);
   color: var(--os-text);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--scz-font-sans);
   font-size: 14px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
@@ -78,19 +77,21 @@
 }
 
 /* ==========================================================================
-   Deep Teal Sidebar
+   Deep Teal Sidebar — Zero-Overlap Flex Architecture
    ========================================================================== */
 .scanza-os-root .os-sidebar {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
   width: var(--os-sidebar-w);
   flex-shrink: 0;
-  background: var(--os-teal-deep);
-  color: #ffffff;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--os-teal);
+  color: var(--color-ivory-surface);
+  border-right: 1px solid rgba(233, 223, 218, 0.14);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   transition: width 0.22s ease, transform 0.24s ease;
   z-index: 45;
 }
@@ -105,12 +106,12 @@
 
 .scanza-os-root .os-mobile-close-btn {
   display: none;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  border: 1px solid rgba(233, 223, 218, 0.24);
+  background: rgba(233, 223, 218, 0.1);
+  color: var(--color-ivory-surface);
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
@@ -130,31 +131,42 @@
     left: 0;
     top: 0;
     bottom: 0;
-    width: 280px;
+    width: min(288px, 86vw);
     transform: translateX(-100%);
+    z-index: 55;
   }
 
   .scanza-os-root .os-sidebar.mobile-open {
     transform: translateX(0);
+    box-shadow: var(--os-shadow-lg);
   }
 
   .scanza-os-root .os-sidebar-mobile-backdrop {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(14, 36, 34, 0.56);
+    background: rgba(22, 51, 49, 0.56);
     backdrop-filter: blur(3px);
-    z-index: 40;
+    z-index: 50;
   }
 }
 
 .scanza-os-root .os-brand-row {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 16px 14px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 16px 14px 14px;
+  border-bottom: 1px solid rgba(233, 223, 218, 0.14);
+}
+
+.scanza-os-root .os-sidebar.collapsed .os-brand-row {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 8px;
 }
 
 .scanza-os-root .os-brand-left {
@@ -164,13 +176,14 @@
   min-width: 0;
 }
 
-.scanza-os-root .os-collapse-btn {
+.scanza-os-root .os-collapse-btn,
+.scanza-os-root .os-signout-icon-btn {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(233, 223, 218, 0.24);
+  background: rgba(233, 223, 218, 0.1);
+  color: rgba(250, 247, 245, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -178,15 +191,24 @@
   transition: color 0.15s ease, background 0.15s ease;
 }
 
-.scanza-os-root .os-collapse-btn:hover {
+.scanza-os-root .os-collapse-btn:hover,
+.scanza-os-root .os-signout-icon-btn:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(233, 223, 218, 0.2);
 }
 
 /* Tenant Outlet Badge */
 .scanza-os-root .os-switcher-wrap {
+  flex-shrink: 0;
   position: relative;
-  padding: 12px 12px 8px;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid rgba(233, 223, 218, 0.1);
+}
+
+.scanza-os-root .os-sidebar.collapsed .os-switcher-wrap {
+  padding: 10px 8px;
+  display: flex;
+  justify-content: center;
 }
 
 .scanza-os-root .os-switcher-btn {
@@ -196,20 +218,26 @@
   gap: 10px;
   padding: 9px 10px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.07);
-  color: #ffffff;
+  border: 1px solid rgba(233, 223, 218, 0.16);
+  background: rgba(22, 51, 49, 0.45);
+  color: var(--color-ivory-surface);
   text-align: left;
   cursor: default;
 }
 
+.scanza-os-root .os-sidebar.collapsed .os-switcher-btn {
+  width: auto;
+  padding: 6px;
+  justify-content: center;
+}
+
 .scanza-os-root .os-rest-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   background: var(--os-accent);
-  border: 1px solid var(--os-accent-border);
-  color: #0e2422;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
   font-weight: 800;
   font-size: 12px;
   display: flex;
@@ -226,7 +254,7 @@
 .scanza-os-root .os-rest-name {
   font-size: 13px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--color-ivory-surface);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -234,7 +262,7 @@
 
 .scanza-os-root .os-rest-loc {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(233, 223, 218, 0.78);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -290,53 +318,96 @@
 
 /* Sidebar Navigation */
 .scanza-os-root .os-nav-scroll {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 6px 10px 14px;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 12px 18px;
   scrollbar-width: thin;
-  scrollbar-color: var(--os-border-strong) transparent;
+  scrollbar-color: rgba(233, 223, 218, 0.3) transparent;
+}
+
+.scanza-os-root .os-sidebar.collapsed .os-nav-scroll {
+  padding: 10px 8px 16px;
+  gap: 10px;
 }
 
 .scanza-os-root .os-nav-group {
-  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.scanza-os-root .os-nav-group:not(:last-child) {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(233, 223, 218, 0.1);
 }
 
 .scanza-os-root .os-nav-group-label {
-  padding: 6px 10px 4px;
-  font-size: 10px;
+  padding: 4px 10px 4px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(233, 223, 218, 0.62);
+  flex-shrink: 0;
 }
 
 .scanza-os-root .os-nav-item {
   width: 100%;
+  min-height: 38px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  margin-bottom: 2px;
-  border-radius: 8px;
-  border: none;
+  padding: 8px 11px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid transparent;
   background: transparent;
-  color: rgba(255, 255, 255, 0.84);
-  font-size: 13px;
+  color: rgba(233, 223, 218, 0.88);
+  font-size: 13.5px;
   font-weight: 500;
+  line-height: 1.3;
   text-align: left;
   position: relative;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.scanza-os-root .os-nav-item svg {
+  flex-shrink: 0;
+}
+
+.scanza-os-root .os-nav-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scanza-os-root .os-sidebar.collapsed .os-nav-item {
+  justify-content: center;
+  padding: 10px;
+  min-height: 40px;
 }
 
 .scanza-os-root .os-nav-item:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(233, 223, 218, 0.11);
   color: #ffffff;
 }
 
 .scanza-os-root .os-nav-item.active {
   background: var(--os-accent);
-  color: #0e2422;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--os-accent-ink);
   font-weight: 700;
+  box-shadow: 0 4px 12px rgba(22, 51, 49, 0.25);
 }
 
 .scanza-os-root .os-nav-item.active::before {
@@ -344,12 +415,13 @@
 }
 
 .scanza-os-root .os-nav-badge {
+  flex-shrink: 0;
   margin-left: auto;
-  padding: 1px 6px;
-  border-radius: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(233, 223, 218, 0.18);
   color: #ffffff;
 }
 
@@ -359,18 +431,28 @@
 }
 
 .scanza-os-root .os-sidebar-footer {
-  padding: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+  padding: 12px 14px;
+  border-top: 1px solid rgba(233, 223, 218, 0.14);
+  background: rgba(22, 51, 49, 0.35);
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.scanza-os-root .os-sidebar.collapsed .os-sidebar-footer {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 8px;
 }
 
 .scanza-os-root .os-user-avatar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(239, 132, 120, 0.22);
+  background: rgba(236, 103, 69, 0.22);
   border: 1px solid var(--os-accent);
   color: #ffffff;
   font-size: 12px;
@@ -379,6 +461,30 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.scanza-os-root .os-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ivory-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scanza-os-root .os-user-role {
+  font-size: 11px;
+  color: rgba(233, 223, 218, 0.8);
+}
+
+.scanza-os-root .os-signout-link {
+  border: none;
+  background: transparent;
+  color: var(--os-accent);
+  text-decoration: underline;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0;
 }
 
 /* ==========================================================================
@@ -396,7 +502,7 @@
   top: 0;
   z-index: 30;
   min-height: var(--os-header-h);
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(250, 247, 245, 0.94);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--os-border);
   display: flex;
@@ -664,33 +770,34 @@
 .scanza-os-root .os-btn-primary {
   background: var(--os-accent);
   border-color: var(--os-accent-border);
-  color: var(--os-text);
+  color: var(--os-accent-ink);
 }
 
 .scanza-os-root .os-btn-primary:hover {
   background: var(--os-accent-hover);
   border-color: var(--os-accent-border);
-  color: var(--os-text);
+  color: var(--os-accent-ink);
 }
 
 .scanza-os-root .os-btn-accent {
   background: var(--os-accent);
   border-color: var(--os-accent-border);
-  color: var(--os-text);
+  color: var(--os-accent-ink);
 }
 
 .scanza-os-root .os-btn-accent:hover {
   background: var(--os-accent-hover);
+  color: var(--os-accent-ink);
 }
 
 .scanza-os-root .os-btn-danger {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: var(--scz-red-bg);
+  border-color: rgba(178, 51, 34, 0.28);
   color: var(--os-red);
 }
 
 .scanza-os-root .os-btn-danger:hover {
-  background: #fee2e2;
+  background: #f0cfc9;
 }
 
 .scanza-os-root .os-btn-sm {
@@ -805,13 +912,13 @@
 }
 
 .scanza-os-root .os-trend.up {
-  background: rgba(22, 163, 74, 0.1);
-  color: #15803d;
+  background: var(--scz-green-bg);
+  color: var(--os-green);
 }
 
 .scanza-os-root .os-trend.down {
-  background: rgba(220, 38, 38, 0.1);
-  color: #b91c1c;
+  background: var(--scz-red-bg);
+  color: var(--os-red);
 }
 
 .scanza-os-root .os-grid-2 {
@@ -913,12 +1020,12 @@
   white-space: nowrap;
 }
 
-.scanza-os-root .os-badge.green { background: rgba(22, 163, 74, 0.11); color: #15803d; }
-.scanza-os-root .os-badge.amber { background: rgba(217, 119, 6, 0.13); color: #b45309; }
-.scanza-os-root .os-badge.red { background: rgba(220, 38, 38, 0.11); color: #b91c1c; }
-.scanza-os-root .os-badge.blue { background: rgba(37, 99, 235, 0.11); color: #1d4ed8; }
+.scanza-os-root .os-badge.green { background: var(--scz-green-bg); color: var(--os-green); }
+.scanza-os-root .os-badge.amber { background: var(--scz-amber-bg); color: var(--os-amber); }
+.scanza-os-root .os-badge.red { background: var(--scz-red-bg); color: var(--os-red); }
+.scanza-os-root .os-badge.blue { background: var(--scz-blue-bg); color: var(--os-teal); }
 .scanza-os-root .os-badge.neutral { background: var(--os-surface-2); color: var(--os-text-soft); }
-.scanza-os-root .os-badge.lime { background: var(--os-accent); color: var(--os-text); }
+.scanza-os-root .os-badge.lime { background: var(--scz-coral-tint); color: var(--scz-coral-deep); border: 1px solid var(--scz-coral-border); }
 
 /* Tables */
 .scanza-os-root .os-table-wrap {
@@ -974,7 +1081,7 @@
   transition: width 0.3s ease;
 }
 
-.scanza-os-root .os-bar-fill.lime { background: #ef8478; }
+.scanza-os-root .os-bar-fill.lime { background: var(--os-accent); }
 .scanza-os-root .os-bar-fill.amber { background: var(--os-amber); }
 .scanza-os-root .os-bar-fill.red { background: var(--os-red); }
 
@@ -1020,9 +1127,9 @@
 }
 
 .scanza-os-root .os-kds-ticket.delayed {
-  border-color: #ef4444;
-  background: #fef7f7;
-  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25);
+  border-color: var(--os-red);
+  background: var(--scz-red-bg);
+  box-shadow: 0 0 0 1px rgba(178, 51, 34, 0.25);
 }
 
 .scanza-os-root .os-kds-item-row {
@@ -1070,13 +1177,13 @@
   box-shadow: var(--os-shadow-sm);
 }
 
-.scanza-os-root .os-table-tile.status-available { border-color: #bbf7d0; background: #f8fff9; }
+.scanza-os-root .os-table-tile.status-available { border-color: rgba(30, 107, 75, 0.35); background: #f2f7f4; }
 .scanza-os-root .os-table-tile.status-preparing,
-.scanza-os-root .os-table-tile.status-ordering { border-color: #fde68a; background: #fffdf5; }
-.scanza-os-root .os-table-tile.status-bill-requested { border-color: #fca5a5; background: #fff7f7; }
+.scanza-os-root .os-table-tile.status-ordering { border-color: rgba(166, 83, 20, 0.38); background: #faf4ec; }
+.scanza-os-root .os-table-tile.status-bill-requested { border-color: var(--os-accent-border); background: var(--scz-coral-tint); }
 .scanza-os-root .os-table-tile.status-serving,
-.scanza-os-root .os-table-tile.status-occupied { border-color: #bfdbfe; background: #f7faff; }
-.scanza-os-root .os-table-tile.status-reserved { border-color: #d8b4fe; background: #fbf8ff; }
+.scanza-os-root .os-table-tile.status-occupied { border-color: var(--color-teal-border); background: #f1f4f3; }
+.scanza-os-root .os-table-tile.status-reserved { border-color: rgba(35, 78, 75, 0.42); background: var(--os-surface-2); }
 
 /* ==========================================================================
    QR Grid & AI Cards
@@ -1123,7 +1230,7 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(17, 19, 16, 0.56);
+  background: rgba(22, 51, 49, 0.56);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -1308,8 +1415,8 @@
   width: 38px;
   height: 22px;
   border-radius: 999px;
-  border: none;
-  background: #d3d8cd;
+  border: 1px solid var(--os-border-strong);
+  background: var(--color-ivory-muted);
   position: relative;
   transition: background 0.16s ease;
   flex-shrink: 0;
@@ -1317,7 +1424,7 @@
 
 .scanza-os-root .os-switch.on {
   background: var(--os-accent);
-  border: 1px solid var(--os-accent-border);
+  border-color: var(--os-accent-border);
 }
 
 .scanza-os-root .os-switch::after {
@@ -1334,7 +1441,7 @@
 
 .scanza-os-root .os-switch.on::after {
   transform: translateX(16px);
-  background: var(--os-text);
+  background: #ffffff;
 }
 
 /* ==========================================================================
@@ -1481,13 +1588,13 @@
 }
 
 .scanza-os-root .os-kpi-delta.up {
-  background: rgba(22, 163, 74, 0.1);
-  color: #15803d;
+  background: var(--scz-green-bg);
+  color: var(--os-green);
 }
 
 .scanza-os-root .os-kpi-delta.down {
-  background: rgba(220, 38, 38, 0.1);
-  color: #b91c1c;
+  background: var(--scz-red-bg);
+  color: var(--os-red);
 }
 
 .scanza-os-root .os-form-grid {

@@ -30,5 +30,8 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
+    env: {
+      VITE_ENABLE_LOCAL_DEV_PRESETS: 'true',
+    },
   },
 });

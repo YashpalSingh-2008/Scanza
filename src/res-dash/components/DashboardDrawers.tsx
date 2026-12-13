@@ -195,7 +195,7 @@ export const TableDetailDrawer: FC<{
   onUpdateTable: (tableId: string, patch: Partial<DiningTable>) => void;
 }> = ({ table, activeRestaurant, staff, onClose, onUpdateTable }) => {
   const waiters = staff.filter((s) => s.role === 'Waiter');
-  const menuPath = buildTableQrPath(activeRestaurant.slug, table.number);
+  const menuPath = buildTableQrPath(activeRestaurant.slug, table.number, table.qrToken);
 
   return (
     <motion.div
@@ -265,6 +265,7 @@ export const TableDetailDrawer: FC<{
                 onUpdateTable(table.id, { assignedWaiterId: e.target.value })
               }
             >
+              <option value="">Unassigned</option>
               {waiters.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name} ({w.zone})
@@ -339,7 +340,7 @@ export const NotificationsDrawer: FC<{
                 padding: 12,
                 borderRadius: 10,
                 border: '1px solid var(--os-border)',
-                background: n.read ? 'var(--os-surface)' : '#edf6f5',
+                background: n.read ? 'var(--os-surface)' : 'var(--color-coral-tint, #F6E4DE)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>

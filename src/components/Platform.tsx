@@ -10,7 +10,6 @@ import {
   QrCode, RotateCcw, ShoppingBag, Smartphone, UtensilsCrossed,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { buildTableQrPath } from "../services/qrService";
 import "./Platform.css";
 
 /* ---------- data ---------- */
@@ -63,9 +62,9 @@ const SPOS = STAGES.map((_, i) => new THREE.Vector3((i - 2.5) * 2.7, 0, Math.sin
 const TPATH = new THREE.CatmullRomCurve3(SPOS.map((p) => new THREE.Vector3(p.x, 0.14, p.z + 1.45)));
 const TPTS = TPATH.getPoints(90);
 const TMP = new THREE.Vector3();
-const C_ON = new THREE.Color("#EF8478");
-const C_OFF = new THREE.Color("#FFFFFF");
-const IV = "#FFFFFF", SG = "#435755", DP = "#006159";
+const C_ON = new THREE.Color("#EC6745");
+const C_OFF = new THREE.Color("#FAF7F5");
+const IV = "#FAF7F5", SG = "#355D5A", DP = "#234E4B";
 const QR: [number, number][] = [];
 for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
   if ((r * 5 + c) * 7 % 3 === 0 || (r % 4 === 0 && c % 4 === 0)) QR.push([(c - 2) * 0.095, (2 - r) * 0.095]);
@@ -179,14 +178,14 @@ function Scene({ active, onSelect }: { active: number; onSelect: (i: number) => 
   });
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#e0e7e5", 1.1]} />
+      <hemisphereLight args={["#FAF7F5", "#CBBDB6", 1.1]} />
       <directionalLight position={[3, 7, 5]} intensity={1.25} />
-      <mesh position={[0, -0.17, 0.2]}><boxGeometry args={[18, 0.1, 4.8]} /><meshStandardMaterial color="#EFF3F2" roughness={0.9} /></mesh>
-      <Line points={TPTS} color="#006159" lineWidth={1} transparent opacity={0.45} dashed dashSize={0.18} gapSize={0.14} />
+      <mesh position={[0, -0.17, 0.2]}><boxGeometry args={[18, 0.1, 4.8]} /><meshStandardMaterial color="#E9DFDA" roughness={0.9} /></mesh>
+      <Line points={TPTS} color="#234E4B" lineWidth={1} transparent opacity={0.45} dashed dashSize={0.18} gapSize={0.14} />
       {STAGES.map((_, i) => <Station key={i} i={i} active={active === i} onSelect={onSelect} />)}
       <group ref={tok}>
-        <mesh><sphereGeometry args={[0.15, 20, 20]} /><meshStandardMaterial color="#006159" /></mesh>
-        <mesh ref={halo}><sphereGeometry args={[0.3, 20, 20]} /><meshBasicMaterial color="#EF8478" transparent opacity={0.55} /></mesh>
+        <mesh><sphereGeometry args={[0.15, 20, 20]} /><meshStandardMaterial color="#234E4B" /></mesh>
+        <mesh ref={halo}><sphereGeometry args={[0.3, 20, 20]} /><meshBasicMaterial color="#EC6745" transparent opacity={0.55} /></mesh>
       </group>
     </>
   );
@@ -302,7 +301,7 @@ function Hero() {
         <motion.h1 variants={rise}>One platform, from the first scan to the final bill.</motion.h1>
         <motion.p variants={rise}>Guests order from their table. Your kitchen, floor team and office see it the moment it happens. SCANZA connects every step in one place.</motion.p>
         <motion.div variants={rise} className="pf-row">
-          <Link className="pf-btn primary" to={buildTableQrPath("the-punjab-house", "T-05")}>Try Customer QR Menu <ArrowRight size={16} /></Link>
+          <Link className="pf-btn primary" to="/signup">Create workspace <ArrowRight size={16} /></Link>
           <Link className="pf-btn ghost" to="/login">Sign in to Workspace</Link>
         </motion.div>
       </motion.div>
@@ -472,7 +471,7 @@ function CTA() {
         <p>We are onboarding the first restaurants. Tell us how you run service today and we will show you how SCANZA fits.</p>
         <div className="pf-row center">
           <Link className="pf-btn primary" to="/signup">Create workspace <ArrowRight size={16} /></Link>
-          <Link className="pf-btn ghost" to="/res/the-punjab-house/kds">Open Kitchen Display</Link>
+          <Link className="pf-btn ghost" to="/pricing">View Plans &amp; Pricing</Link>
         </div>
       </div>
     </section>

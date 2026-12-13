@@ -19,6 +19,13 @@ export const RevenueSvgChart: FC<{ data: RevenuePoint[]; multiplier: number }> =
   data,
   multiplier,
 }) => {
+  if (!data || data.length === 0) {
+    return (
+      <div className="os-empty-state">
+        No revenue series available yet. Orders will appear here once recorded.
+      </div>
+    );
+  }
   const w = 680;
   const h = 230;
   const padL = 48;
@@ -54,8 +61,8 @@ export const RevenueSvgChart: FC<{ data: RevenuePoint[]; multiplier: number }> =
     <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 230, display: 'block' }}>
       <defs>
         <linearGradient id="osRevFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ef8478" stopOpacity="0.42" />
-          <stop offset="100%" stopColor="#ef8478" stopOpacity="0.02" />
+          <stop offset="0%" stopColor="#EC6745" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="#EC6745" stopOpacity="0.02" />
         </linearGradient>
       </defs>
       {[0, 0.25, 0.5, 0.75, 1].map((t) => {
@@ -63,20 +70,20 @@ export const RevenueSvgChart: FC<{ data: RevenuePoint[]; multiplier: number }> =
         const val = maxVal * t;
         return (
           <g key={t}>
-            <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="#e0e7e5" strokeDasharray="3 3" />
-            <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#6c7e7b">
+            <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="#CBBDB6" strokeDasharray="3 3" />
+            <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#527370">
               {formatINR(Math.round(val), true)}
             </text>
           </g>
         );
       })}
       <path d={areaPath} fill="url(#osRevFill)" />
-      <path d={prevPath} fill="none" stroke="#c5d2cf" strokeWidth="1.6" strokeDasharray="4 4" />
-      <path d={linePath} fill="none" stroke="#006159" strokeWidth="2.4" strokeLinecap="round" />
+      <path d={prevPath} fill="none" stroke="#B6A8A1" strokeWidth="1.6" strokeDasharray="4 4" />
+      <path d={linePath} fill="none" stroke="#234E4B" strokeWidth="2.4" strokeLinecap="round" />
       {pts.map((p) => (
         <g key={p.label}>
-          <circle cx={p.x} cy={p.y} r="4" fill="#ef8478" stroke="#006159" strokeWidth="1.8" />
-          <text x={p.x} y={h - 10} textAnchor="middle" fontSize="10.5" fill="#435755">
+          <circle cx={p.x} cy={p.y} r="4" fill="#EC6745" stroke="#234E4B" strokeWidth="1.8" />
+          <text x={p.x} y={h - 10} textAnchor="middle" fontSize="10.5" fill="#355D5A">
             {p.label}
           </text>
         </g>
@@ -86,6 +93,13 @@ export const RevenueSvgChart: FC<{ data: RevenuePoint[]; multiplier: number }> =
 };
 
 export const ForecastSvgChart: FC<{ data: ForecastPoint[] }> = ({ data }) => {
+  if (!data || data.length === 0) {
+    return (
+      <div className="os-empty-state">
+        No forecast series available yet.
+      </div>
+    );
+  }
   const w = 680;
   const h = 220;
   const padL = 52;
@@ -123,28 +137,28 @@ export const ForecastSvgChart: FC<{ data: ForecastPoint[] }> = ({ data }) => {
         const y = padT + innerH * (1 - t);
         return (
           <g key={t}>
-            <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="#e0e7e5" strokeDasharray="3 3" />
-            <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#6c7e7b">
+            <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="#CBBDB6" strokeDasharray="3 3" />
+            <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#527370">
               {formatINR(Math.round(maxVal * t), true)}
             </text>
           </g>
         );
       })}
-      <path d={bandPath} fill="rgba(239, 132, 120, 0.22)" />
+      <path d={bandPath} fill="rgba(236, 103, 69, 0.20)" />
       <path
         d={forecastLine}
         fill="none"
-        stroke="#006159"
+        stroke="#234E4B"
         strokeWidth="2.2"
         strokeDasharray="5 4"
       />
       {pts.map((p) => (
         <g key={p.day}>
-          <circle cx={p.x} cy={p.y} r="4" fill="#ffffff" stroke="#006159" strokeWidth="2" />
+          <circle cx={p.x} cy={p.y} r="4" fill="#FAF7F5" stroke="#234E4B" strokeWidth="2" />
           {p.yActual !== null && (
-            <circle cx={p.x} cy={p.yActual} r="4.5" fill="#ef8478" stroke="#006159" strokeWidth="1.5" />
+            <circle cx={p.x} cy={p.yActual} r="4.5" fill="#EC6745" stroke="#234E4B" strokeWidth="1.5" />
           )}
-          <text x={p.x} y={h - 10} textAnchor="middle" fontSize="11" fill="#435755">
+          <text x={p.x} y={h - 10} textAnchor="middle" fontSize="11" fill="#355D5A">
             {p.day}
           </text>
         </g>

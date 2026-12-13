@@ -16,14 +16,14 @@
 .scz-brand__text {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  line-height: 1.15;
   min-width: 0;
 }
 
 .scz-brand__wordmark {
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #006159;
+  color: var(--color-teal);
   font-size: 15px;
 }
 
@@ -37,13 +37,13 @@
 
 .scz-brand--dark .scz-brand__wordmark,
 .scz-brand--teal .scz-brand__wordmark {
-  color: #ffffff;
+  color: var(--color-ivory-surface);
 }
 
 .scz-brand__subtitle {
   font-size: 11px;
   font-weight: 500;
-  color: #435755;
+  color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -51,5 +51,5 @@
 
 .scz-brand--dark .scz-brand__subtitle,
 .scz-brand--teal .scz-brand__subtitle {
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(233, 223, 218, 0.82);
 }

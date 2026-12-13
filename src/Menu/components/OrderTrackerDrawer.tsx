@@ -110,7 +110,7 @@ export const OrderTrackerDrawer: React.FC<OrderTrackerDrawerProps> = ({
                             {completed ? (
                               <CheckCircle2 size={16} color="#15803d" />
                             ) : (
-                              <Circle size={16} color="#6C7E7B" />
+                              <Circle size={16} color="var(--sm-muted-light, #527370)" />
                             )}
                             <span>{step.label}</span>
                           </div>

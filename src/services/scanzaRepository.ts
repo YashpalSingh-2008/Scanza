@@ -97,14 +97,14 @@ export function createEmptyAuthSession(): ScanzaAuthSession {
     name: '',
     email: '',
     role: 'Waiter',
-    restaurantId: INITIAL_RESTAURANTS[0].id,
-    restaurantSlug: INITIAL_RESTAURANTS[0].slug,
-    restaurantName: INITIAL_RESTAURANTS[0].name,
+    restaurantId: '',
+    restaurantSlug: '',
+    restaurantName: '',
     emailVerified: false,
     rememberMe: false,
     issuedAt: 0,
     expiresAt: 0,
-    isDemoSession: true,
+    isDemoSession: false,
   };
 }
 

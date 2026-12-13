@@ -1,10 +1,10 @@
 .footer {
   font-family: var(--scz-font-sans);
   line-height: 1.55;
-  color: #ffffff;
+  color: var(--color-ivory-surface);
   margin-top: 88px;
-  background: var(--scz-teal-deep, #004842);
-  border-top: 3px solid var(--scz-coral, #ef8478);
+  background: var(--scz-teal);
+  border-top: 3px solid var(--scz-coral);
 }
 .footer *,
 .footer *::before,
@@ -72,7 +72,7 @@
   color: rgba(255, 255, 255, 0.78);
 }
 .foot-col h4 {
-  color: #ef8478;
+  color: var(--scz-coral);
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -83,7 +83,7 @@
   transition: color 0.18s;
 }
 .foot-col a:hover {
-  color: #ef8478;
+  color: var(--scz-coral);
 }
 .foot-col .mut {
   display: flex;

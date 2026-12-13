@@ -1,20 +1,20 @@
 /* ==========================================================================
-   SCANZA Kitchen Display System (KDS) — Unified Dusty Coral & Deep Teal
+   SCANZA Kitchen Display System (KDS) — Warm Ivory, Deep Teal & Coral Orange
    ========================================================================== */
 
 .kds-page {
   min-height: 100vh;
   max-width: 100vw;
   overflow-x: clip;
-  background: var(--scz-bg-secondary);
-  color: var(--scz-text);
+  background: var(--color-background, #E9DFDA);
+  color: var(--color-text-primary, #234E4B);
   font-family: var(--scz-font-sans);
   padding: 20px 24px 36px;
 }
 
 .kds-topbar {
-  background: var(--scz-teal-deep);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--color-teal, #234E4B);
+  border: 1px solid rgba(250, 247, 245, 0.16);
   border-radius: var(--scz-radius-lg);
   padding: 16px 20px;
   display: flex;
@@ -23,7 +23,7 @@
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 18px;
-  color: #ffffff;
+  color: #FAF7F5;
 }
 
 .kds-brand {
@@ -36,9 +36,9 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--scz-coral);
-  border: 1px solid var(--scz-coral-border);
-  color: #0e2422;
+  background: var(--color-coral, #EC6745);
+  border: 1px solid var(--color-coral-border);
+  color: var(--color-coral-ink, #FAF7F5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -49,13 +49,13 @@
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: #FAF7F5;
   margin: 0;
 }
 
 .kds-brand p {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(250, 247, 245, 0.8);
   margin: 2px 0 0;
 }
 
@@ -154,8 +154,8 @@
 }
 
 .kds-stat-card {
-  background: var(--scz-bg);
-  border: 1px solid var(--scz-border);
+  background: var(--color-surface, #FAF7F5);
+  border: 1px solid var(--color-border);
   border-radius: var(--scz-radius-md);
   padding: 14px 16px;
   display: flex;
@@ -200,8 +200,8 @@
 }
 
 .kds-col {
-  background: var(--scz-bg);
-  border: 1px solid var(--scz-border);
+  background: var(--color-surface, #FAF7F5);
+  border: 1px solid var(--color-border);
   border-radius: var(--scz-radius-lg);
   padding: 14px;
   min-height: 480px;
@@ -241,25 +241,25 @@
 }
 
 .kds-ticket {
-  background: var(--scz-bg-secondary);
-  border: 1px solid var(--scz-border);
+  background: var(--color-ivory-light, #F3ECE8);
+  border: 1px solid var(--color-border);
   border-radius: var(--scz-radius-md);
   padding: 14px;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .kds-ticket:hover {
-  border-color: #d6dcd0;
+  border-color: var(--color-teal-border);
 }
 
 .kds-ticket.rush {
-  border-color: #e5b8b8;
-  background: #fdf9f9;
+  border-color: var(--color-coral-border);
+  background: var(--color-coral-tint, #F6E4DE);
 }
 
 .kds-ticket.ready {
-  border-color: var(--scz-accent-border);
-  background: #f9fff0;
+  border-color: var(--color-teal-border);
+  background: var(--color-surface, #FAF7F5);
 }
 
 .kds-ticket-top {

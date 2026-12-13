@@ -59,8 +59,8 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
         marginTop: 32,
         padding: 20,
         borderRadius: 18,
-        background: '#FFFFFF',
-        border: '1px solid #E0E7E5',
+        background: 'var(--sm-surface, #FAF7F5)',
+        border: '1px solid var(--sm-border, #CBBDB6)',
       }}
     >
       <div
@@ -75,7 +75,7 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
       >
         <div>
           <h2 className="sm-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <MessageSquare size={19} color="#006159" />
+            <MessageSquare size={19} color="var(--sm-primary, #234E4B)" />
             Verified Guest Reviews
           </h2>
           <p className="sm-section-desc" style={{ marginTop: 2 }}>
@@ -91,13 +91,13 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
               gap: 6,
               padding: '6px 12px',
               borderRadius: 999,
-              background: '#EDF6F5',
-              color: '#006159',
+              background: 'var(--sm-soft, #F3ECE8)',
+              color: 'var(--sm-primary, #234E4B)',
               fontWeight: 700,
               fontSize: 13,
             }}
           >
-            <Star size={14} fill="#EF8478" color="#EF8478" />
+            <Star size={14} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" />
             {restaurant.rating > 0 ? restaurant.rating.toFixed(1) : '—'} ({visibleReviews.length}{' '}
             reviews)
           </div>
@@ -111,15 +111,15 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
           style={{
             padding: 16,
             borderRadius: 14,
-            background: '#EDF6F5',
-            border: '1px solid rgba(0, 97, 89, 0.2)',
+            background: 'var(--sm-soft, #F3ECE8)',
+            border: '1px solid var(--color-teal-border, rgba(35, 78, 75, 0.24))',
             marginBottom: 18,
             display: 'flex',
             flexDirection: 'column',
             gap: 10,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, color: '#006159', fontSize: 13.5 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, color: 'var(--sm-primary, #234E4B)', fontSize: 13.5 }}>
             <ShieldCheck size={16} /> Leave a Verified Review for Served Order
           </div>
 
@@ -131,9 +131,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                 height: 38,
                 padding: '0 10px',
                 borderRadius: 9,
-                border: '1px solid #C5D2CF',
-                background: '#FFFFFF',
-                color: '#0E2422',
+                border: '1px solid var(--color-border-strong)',
+                background: 'var(--sm-surface, #FAF7F5)',
+                color: 'var(--sm-text, #234E4B)',
               }}
               aria-label="Select served order"
             >
@@ -153,9 +153,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                 height: 38,
                 padding: '0 12px',
                 borderRadius: 9,
-                border: '1px solid #C5D2CF',
-                background: '#FFFFFF',
-                color: '#0E2422',
+                border: '1px solid var(--color-border-strong)',
+                background: 'var(--sm-surface, #FAF7F5)',
+                color: 'var(--sm-text, #234E4B)',
               }}
             />
 
@@ -175,8 +175,8 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                 >
                   <Star
                     size={20}
-                    fill={star <= rating ? '#EF8478' : 'none'}
-                    color={star <= rating ? '#EF8478' : '#6C7E7B'}
+                    fill={star <= rating ? 'var(--sm-accent, #EC6745)' : 'none'}
+                    color={star <= rating ? 'var(--sm-accent, #EC6745)' : 'var(--sm-muted-light, #527370)'}
                   />
                 </button>
               ))}
@@ -193,9 +193,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
               width: '100%',
               padding: 10,
               borderRadius: 10,
-              border: '1px solid #C5D2CF',
-              background: '#FFFFFF',
-              color: '#0E2422',
+              border: '1px solid var(--color-border-strong)',
+              background: 'var(--sm-surface, #FAF7F5)',
+              color: 'var(--sm-text, #234E4B)',
               resize: 'vertical',
             }}
           />
@@ -213,10 +213,10 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
           style={{
             padding: '10px 14px',
             borderRadius: 12,
-            background: '#F7F9F8',
-            border: '1px solid #E0E7E5',
+            background: 'var(--sm-bg, #E9DFDA)',
+            border: '1px solid var(--sm-border, #CBBDB6)',
             fontSize: 12.5,
-            color: '#435755',
+            color: 'var(--sm-muted, #355D5A)',
             marginBottom: 14,
           }}
         >
@@ -230,9 +230,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
           style={{
             padding: 20,
             borderRadius: 12,
-            border: '1px dashed #C5D2CF',
+            border: '1px dashed var(--color-border-strong)',
             textAlign: 'center',
-            color: '#6C7E7B',
+            color: 'var(--sm-muted-light, #527370)',
             fontSize: 13,
           }}
         >
@@ -246,8 +246,8 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
               style={{
                 padding: 14,
                 borderRadius: 14,
-                background: '#F7F9F8',
-                border: '1px solid #E0E7E5',
+                background: 'var(--sm-soft, #F3ECE8)',
+                border: '1px solid var(--sm-border, #CBBDB6)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -259,19 +259,19 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                     gap: 4,
                     padding: '2px 8px',
                     borderRadius: 999,
-                    background: '#FDF2F0',
-                    color: '#B84539',
+                    background: 'var(--color-coral-tint, #F6E4DE)',
+                    color: 'var(--color-coral-deep, #9E3419)',
                     fontSize: 11.5,
                     fontWeight: 700,
                   }}
                 >
-                  <Star size={11} fill="#EF8478" color="#EF8478" /> {rev.overall.toFixed(1)}
+                  <Star size={11} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" /> {rev.overall.toFixed(1)}
                 </span>
               </div>
-              <div style={{ fontSize: 11.5, color: '#6C7E7B', marginTop: 2 }}>
+              <div style={{ fontSize: 11.5, color: 'var(--sm-muted-light, #527370)', marginTop: 2 }}>
                 Order {rev.orderNumber} · {rev.date}
               </div>
-              <p style={{ margin: '8px 0 0', fontSize: 13, color: '#0E2422', lineHeight: 1.5 }}>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--sm-text, #234E4B)', lineHeight: 1.5 }}>
                 {rev.comment}
               </p>
               {rev.reply && (
@@ -280,8 +280,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                     marginTop: 8,
                     padding: 8,
                     borderRadius: 8,
-                    background: '#EDF6F5',
-                    color: '#004842',
+                    background: 'var(--sm-surface, #FAF7F5)',
+                    border: '1px solid var(--sm-border)',
+                    color: 'var(--sm-primary, #234E4B)',
                     fontSize: 12,
                   }}
                 >

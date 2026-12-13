@@ -45,14 +45,14 @@ export function ThreePillLabel({
       ctx.arcTo(1, height - 1, 1, 1, r);
       ctx.closePath();
 
-      ctx.fillStyle = active ? '#EF8478' : '#FFFFFF';
+      ctx.fillStyle = active ? '#EC6745' : '#FAF7F5';
       ctx.fill();
       ctx.lineWidth = 1.6;
-      ctx.strokeStyle = active ? '#006159' : '#C5D2CF';
+      ctx.strokeStyle = active ? '#234E4B' : '#CBBDB6';
       ctx.stroke();
 
       ctx.font = font;
-      ctx.fillStyle = active ? '#0E2422' : '#006159';
+      ctx.fillStyle = active ? '#FAF7F5' : '#234E4B';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, width / 2, height / 2 + 0.5);

@@ -21,6 +21,8 @@ import {
   HelpCircle,
   LayoutDashboard,
   LifeBuoy,
+  Lock,
+  LogOut,
   Megaphone,
   Menu as MenuIcon,
   MessageSquare,
@@ -38,11 +40,13 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ScanzaLogo } from '../components/ScanzaLogo';
 import { SubscriptionGate } from '../components/SubscriptionGate';
+import { BackendStatusBanner } from '../components/BackendStatusBanner';
 import { buildTableQrPath } from '../services/qrService';
 import { buildRestaurantRoute, canAccessDashboardSection, canAccessRoute } from '../services/permissions';
+import { entitlementService } from '../services/entitlementService';
 import { checkSubscriptionEntitlement } from '../services/plansService';
 import { useScanzaStore } from '../store/scanzaStore';
 import { downloadCSV, formatINR, getInitials } from '../utils/scanzaFormatters';
@@ -50,6 +54,7 @@ import type {
   DateRangeKey,
   NavSectionId,
   OrderStatus,
+  SubscriptionFeatureKey,
   TableZone,
 } from '../types/scanza';
 import {
@@ -176,9 +181,12 @@ const RANGE_MULTIPLIER: Record<DateRangeKey, number> = {
 
 export const RestaurantDashboard: FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const {
     state,
+    platformAnnouncements,
     activeRestaurant,
+    activeEntitlements,
     getCategoriesForRestaurant,
     getMenuItemsForRestaurant,
     getTablesForRestaurant,
@@ -196,6 +204,9 @@ export const RestaurantDashboard: FC = () => {
     getActivityLogsForRestaurant,
     getIntegrationsForRestaurant,
     getSubscriptionForRestaurant,
+    getInvitationsForRestaurant,
+    getPurchaseOrdersForRestaurant,
+    refreshWorkspace,
     createManualOrder,
     updateOrderStatus,
     toggleOrderItemKitchenDone,
@@ -217,9 +228,12 @@ export const RestaurantDashboard: FC = () => {
     toggleAllTableQrs,
     updateRestaurant,
     updateRestaurantStatus,
+    setActiveRestaurantId,
     addRestaurant,
     addStaffMember,
     toggleStaffShift,
+    removeStaffMember,
+    revokeStaffInvitation,
     addReservation,
     updateReservationStatus,
     addCustomer,
@@ -235,6 +249,8 @@ export const RestaurantDashboard: FC = () => {
     addInventoryItem,
     adjustInventoryQuantity,
     addSupplier,
+    createPurchaseOrder,
+    receivePurchaseOrder,
     addCampaign,
     toggleCampaignStatus,
     toggleIntegration,
@@ -244,7 +260,10 @@ export const RestaurantDashboard: FC = () => {
     signOutDemo,
   } = useScanzaStore();
 
-  const [activeNav, setActiveNav] = useState<NavSectionId>('command-center');
+  const initialSectionParam = searchParams.get('section') as NavSectionId | null;
+  const [activeNav, setActiveNav] = useState<NavSectionId>(
+    initialSectionParam || 'command-center'
+  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dateRange, setDateRange] = useState<DateRangeKey>('today');
@@ -268,32 +287,92 @@ export const RestaurantDashboard: FC = () => {
   }, []);
 
   const currentSubscription = getSubscriptionForRestaurant(activeRestaurant.id);
+  const entitlements =
+    activeEntitlements.restaurantId === activeRestaurant.id ? activeEntitlements : undefined;
   const subscriptionEntitlement = useMemo(
     () =>
       checkSubscriptionEntitlement({
         restaurant: activeRestaurant,
         subscription: currentSubscription,
+        entitlements,
         feature: 'general',
         plans: state.subscriptionPlans,
       }),
-    [activeRestaurant, currentSubscription, state.subscriptionPlans]
+    [activeRestaurant, currentSubscription, entitlements, state.subscriptionPlans]
   );
   const canCreateOperationalResources = subscriptionEntitlement.allowed;
 
+  const sectionFeatureMap: Partial<Record<NavSectionId, SubscriptionFeatureKey>> = {
+    analytics: 'basic_analytics',
+    orders: 'order_management',
+    kitchen: 'kitchen_display',
+    tables: 'table_management',
+    reservations: 'reservations',
+    waiters: 'waiter_display',
+    staff: 'staff_management',
+    menu: 'menu_management',
+    qr: 'qr_menu',
+    customers: 'customer_crm',
+    reviews: 'verified_reviews',
+    payments: 'billing_pos',
+    billing: 'billing_pos',
+    inventory: 'inventory_management',
+    suppliers: 'suppliers_purchasing',
+    marketing: 'marketing_campaigns',
+    loyalty: 'loyalty_program',
+    forecasting: 'advanced_analytics',
+    integrations: 'custom_integrations',
+    reports: 'csv_exports',
+  };
+
   const openModalGuarded = useCallback(
     (kind: ModalKind) => {
-      if (
-        kind &&
-        ['add-order', 'add-menu-item', 'add-category', 'add-table'].includes(kind) &&
-        !canCreateOperationalResources
-      ) {
+      if (!kind) {
+        setActiveModal(null);
+        return;
+      }
+      if (!canCreateOperationalResources) {
         setActiveNav('subscription');
         showToast('Active subscription required to create or manage operational resources.');
         return;
       }
+      const modalQuotaMap: Record<
+        string,
+        { resource: 'max_tables' | 'max_menu_items' | 'max_staff' | 'max_monthly_orders' | 'max_reservations' | 'max_outlets'; feat: SubscriptionFeatureKey }
+      > = {
+        'add-table': { resource: 'max_tables', feat: 'table_management' },
+        'add-menu-item': { resource: 'max_menu_items', feat: 'menu_management' },
+        'add-staff': { resource: 'max_staff', feat: 'staff_invitations' },
+        'add-order': { resource: 'max_monthly_orders', feat: 'manual_orders' },
+        'add-reservation': { resource: 'max_reservations', feat: 'reservations' },
+        'add-restaurant': { resource: 'max_outlets', feat: 'multi_outlet' },
+      };
+      const checkSpec = modalQuotaMap[kind];
+      if (checkSpec) {
+        const resCheck = checkSubscriptionEntitlement({
+          restaurant: activeRestaurant,
+          subscription: currentSubscription,
+          entitlements,
+          requiredFeature: checkSpec.feat,
+          resource: checkSpec.resource,
+          plans: state.subscriptionPlans,
+        });
+        if (!resCheck.allowed) {
+          setActiveNav('subscription');
+          showToast(resCheck.reason || 'Plan limit reached or upgrade required.');
+          return;
+        }
+      }
       setActiveModal(kind);
     },
-    [canCreateOperationalResources, showToast]
+    [
+      canCreateOperationalResources,
+      activeRestaurant,
+      currentSubscription,
+      entitlements,
+      state.subscriptionPlans,
+      showToast,
+    ]
   );
 
   useEffect(() => {
@@ -336,6 +415,14 @@ export const RestaurantDashboard: FC = () => {
   const restaurantStaff = useMemo(
     () => getStaffForRestaurant(activeRestaurant.id),
     [getStaffForRestaurant, activeRestaurant.id]
+  );
+  const restaurantInvitations = useMemo(
+    () => getInvitationsForRestaurant(activeRestaurant.id),
+    [getInvitationsForRestaurant, activeRestaurant.id]
+  );
+  const restaurantPurchaseOrders = useMemo(
+    () => getPurchaseOrdersForRestaurant(activeRestaurant.id),
+    [getPurchaseOrdersForRestaurant, activeRestaurant.id]
   );
   const restaurantReservations = useMemo(
     () => getReservationsForRestaurant(activeRestaurant.id),
@@ -421,6 +508,9 @@ export const RestaurantDashboard: FC = () => {
     () => restaurantTables.find((t) => t.id === selectedTableId) || null,
     [restaurantTables, selectedTableId]
   );
+  const defaultQrTable =
+    restaurantTables.find((t) => t.number === activeRestaurant.defaultTableNumber) ||
+    restaurantTables[0];
 
   const navBadges: Partial<Record<NavSectionId, number>> = {
     orders: activeOrdersCount,
@@ -470,6 +560,7 @@ export const RestaurantDashboard: FC = () => {
             staff={restaurantStaff}
             rangeMultiplier={RANGE_MULTIPLIER[dateRange]}
             canCreateOrders={canCreateOperationalResources}
+            isLiveSession={!state.authSession.isDemoSession}
             setActiveNav={setActiveNav}
             onOpenNewOrderModal={() => openModalGuarded('add-order')}
             onSelectOrder={setSelectedOrderId}
@@ -505,6 +596,7 @@ export const RestaurantDashboard: FC = () => {
             staff={restaurantStaff}
             rangeMultiplier={RANGE_MULTIPLIER[dateRange]}
             canCreateOrders={canCreateOperationalResources}
+            isLiveSession={!state.authSession.isDemoSession}
             setActiveNav={setActiveNav}
             onOpenNewOrderModal={() => openModalGuarded('add-order')}
             onSelectOrder={setSelectedOrderId}
@@ -523,14 +615,21 @@ export const RestaurantDashboard: FC = () => {
         );
       case 'analytics':
         return (
-          <AnalyticsView
-            activeRestaurant={activeRestaurant}
-            dateRange={dateRange}
-            setDateRange={setDateRange}
-            orders={restaurantOrders}
-            menuItems={restaurantMenuItems}
-            onExportSummary={handleExportSummary}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="basic_analytics"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <AnalyticsView
+              activeRestaurant={activeRestaurant}
+              dateRange={dateRange}
+              setDateRange={setDateRange}
+              orders={restaurantOrders}
+              menuItems={restaurantMenuItems}
+              isLiveSession={!state.authSession.isDemoSession}
+              onExportSummary={handleExportSummary}
+            />
+          </SubscriptionGate>
         );
       case 'orders':
         return (
@@ -551,7 +650,8 @@ export const RestaurantDashboard: FC = () => {
             subscriptionGateNode={
               <SubscriptionGate
                 restaurantId={activeRestaurant.id}
-                feature="ordering"
+                feature="orders"
+                requiredFeature="order_management"
                 compact
                 onOpenBilling={() => setActiveNav('subscription')}
               >
@@ -562,25 +662,32 @@ export const RestaurantDashboard: FC = () => {
         );
       case 'kitchen':
         return (
-          <KitchenDisplayView
-            restaurantSlug={activeRestaurant.slug}
-            orders={restaurantOrders}
-            onUpdateStatus={(id, st) => {
-              updateOrderStatus(id, st, 'Kitchen Display');
-              showToast(`Ticket updated to ${st}.`);
-            }}
-            onToggleLineDone={toggleOrderItemKitchenDone}
-            onTickTimer={() => {
-              tickOrderElapsedTimes();
-              showToast('Ticket timers +1m.');
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="kitchen_display"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <KitchenDisplayView
+              restaurantSlug={activeRestaurant.slug}
+              orders={restaurantOrders}
+              onUpdateStatus={(id, st) => {
+                updateOrderStatus(id, st, 'Kitchen Display');
+                showToast(`Ticket updated to ${st}.`);
+              }}
+              onToggleLineDone={toggleOrderItemKitchenDone}
+              onTickTimer={() => {
+                tickOrderElapsedTimes();
+                showToast('Ticket timers +1m.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'tables':
         return (
           <SubscriptionGate
             restaurantId={activeRestaurant.id}
             feature="tables"
+            requiredFeature="table_management"
             onOpenBilling={() => setActiveNav('subscription')}
           >
             <TablesView
@@ -590,7 +697,7 @@ export const RestaurantDashboard: FC = () => {
               zoneFilter={zoneFilter}
               setZoneFilter={setZoneFilter}
               onSelectTable={setSelectedTableId}
-              onOpenAddTable={() => setActiveModal('add-table')}
+              onOpenAddTable={() => openModalGuarded('add-table')}
               onToggleTableActive={(id, nextActive) => {
                 updateTable(id, { isActive: nextActive, qrActive: nextActive });
                 showToast(`Table marked ${nextActive ? 'active' : 'inactive (QR disabled)'}.`);
@@ -604,49 +711,78 @@ export const RestaurantDashboard: FC = () => {
         );
       case 'reservations':
         return (
-          <ReservationsView
-            reservations={restaurantReservations}
-            onOpenAddReservation={() => setActiveModal('add-reservation')}
-            onUpdateStatus={(id, st) => {
-              updateReservationStatus(id, st);
-              showToast(`Reservation marked ${st}.`);
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="reservations"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <ReservationsView
+              reservations={restaurantReservations}
+              onOpenAddReservation={() => openModalGuarded('add-reservation')}
+              onUpdateStatus={(id, st) => {
+                updateReservationStatus(id, st);
+                showToast(`Reservation marked ${st}.`);
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'waiters':
         return (
-          <WaitersView
-            restaurantSlug={activeRestaurant.slug}
-            staff={restaurantStaff}
-            tables={restaurantTables}
-            serviceRequests={restaurantServiceRequests}
-            onAcknowledgeRequest={(id) => {
-              acknowledgeServiceRequest(id);
-              showToast('Table call marked handled.');
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="waiter_display"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <WaitersView
+              restaurantSlug={activeRestaurant.slug}
+              staff={restaurantStaff}
+              tables={restaurantTables}
+              serviceRequests={restaurantServiceRequests}
+              onAcknowledgeRequest={(id) => {
+                acknowledgeServiceRequest(id);
+                showToast('Table call marked handled.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'staff':
         return (
-          <StaffView
-            restaurantSlug={activeRestaurant.slug}
-            staff={restaurantStaff}
-            onOpenAddStaff={() => setActiveModal('add-staff')}
-            onToggleShift={(id) => {
-              toggleStaffShift(id);
-              showToast('Staff duty status updated.');
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="staff_management"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <StaffView
+              restaurantSlug={activeRestaurant.slug}
+              staff={restaurantStaff}
+              invitations={restaurantInvitations}
+              onOpenAddStaff={() => openModalGuarded('add-staff')}
+              onToggleShift={(id) => {
+                toggleStaffShift(id);
+                showToast('Staff duty status updated.');
+              }}
+              onRemoveStaff={(id) => {
+                removeStaffMember(id);
+                showToast('Staff member removed from workspace.');
+              }}
+              onRevokeInvitation={(invId) => {
+                revokeStaffInvitation(invId);
+                showToast('Staff invitation revoked.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'menu':
         return (
           <SubscriptionGate
             restaurantId={activeRestaurant.id}
             feature="menu"
+            requiredFeature="menu_management"
             onOpenBilling={() => setActiveNav('subscription')}
           >
             <MenuManagementView
               activeRestaurant={activeRestaurant}
+              defaultTableQrToken={defaultQrTable?.qrToken}
               categories={restaurantCategories}
               menuItems={restaurantMenuItems}
               onToggleAvailability={(id) => {
@@ -673,8 +809,8 @@ export const RestaurantDashboard: FC = () => {
                 deleteCategory(id);
                 showToast('Category removed.');
               }}
-              onOpenAddCategory={() => setActiveModal('add-category')}
-              onOpenAddMenuItem={() => setActiveModal('add-menu-item')}
+              onOpenAddCategory={() => openModalGuarded('add-category')}
+              onOpenAddMenuItem={() => openModalGuarded('add-menu-item')}
             />
           </SubscriptionGate>
         );
@@ -683,6 +819,7 @@ export const RestaurantDashboard: FC = () => {
           <SubscriptionGate
             restaurantId={activeRestaurant.id}
             feature="qr"
+            requiredFeature="qr_menu"
             onOpenBilling={() => setActiveNav('subscription')}
           >
             <QrManagementView
@@ -705,14 +842,20 @@ export const RestaurantDashboard: FC = () => {
         );
       case 'customers':
         return (
-          <CustomersView
-            customers={restaurantCustomers}
-            onOpenAddCustomer={() => setActiveModal('add-customer')}
-            onAwardPoints={(id, pts) => {
-              awardCustomerPoints(id, pts);
-              showToast(`Awarded +${pts} loyalty points.`);
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="customer_crm"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <CustomersView
+              customers={restaurantCustomers}
+              onOpenAddCustomer={() => setActiveModal('add-customer')}
+              onAwardPoints={(id, pts) => {
+                awardCustomerPoints(id, pts);
+                showToast(`Awarded +${pts} loyalty points.`);
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'reviews':
         return (
@@ -728,78 +871,124 @@ export const RestaurantDashboard: FC = () => {
         );
       case 'payments':
         return (
-          <PaymentsView
-            transactions={restaurantTransactions}
-            onRefund={(id) => {
-              refundTransaction(id);
-              showToast('Transaction marked refunded.');
-            }}
-            onExportPayments={() => {
-              downloadCSV(
-                `${activeRestaurant.slug}-payments.csv`,
-                ['Reference', 'Order #', 'Customer', 'Table', 'Method', 'Amount', 'Status'],
-                restaurantTransactions.map((t) => [
-                  t.reference,
-                  t.orderNumber,
-                  t.customerName,
-                  t.tableNumber,
-                  t.method,
-                  t.amount,
-                  t.status,
-                ])
-              );
-              showToast('Exported payment ledger.');
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="billing_pos"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <PaymentsView
+              transactions={restaurantTransactions}
+              onRefund={(id) => {
+                refundTransaction(id);
+                showToast('Transaction marked refunded.');
+              }}
+              onExportPayments={() => {
+                downloadCSV(
+                  `${activeRestaurant.slug}-payments.csv`,
+                  ['Reference', 'Order #', 'Customer', 'Table', 'Method', 'Amount', 'Status'],
+                  restaurantTransactions.map((t) => [
+                    t.reference,
+                    t.orderNumber,
+                    t.customerName,
+                    t.tableNumber,
+                    t.method,
+                    t.amount,
+                    t.status,
+                  ])
+                );
+                showToast('Exported payment ledger.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'billing':
         return (
-          <BillingView
-            orders={restaurantOrders}
-            onSettleBill={(id, disc, method) => {
-              settleOrderBill(id, disc, method);
-              showToast('Check settled and ledger updated.');
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="billing_pos"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <BillingView
+              orders={restaurantOrders}
+              onSettleBill={(id, disc, method) => {
+                settleOrderBill(id, disc, method);
+                showToast('Check settled and ledger updated.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'inventory':
         return (
-          <InventoryView
-            inventory={restaurantInventory}
-            onOpenAddInventory={() => setActiveModal('add-inventory')}
-            onAdjustQuantity={(id, delta) => {
-              adjustInventoryQuantity(id, delta);
-              showToast('Inventory adjusted.');
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="inventory_management"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <InventoryView
+              inventory={restaurantInventory}
+              onOpenAddInventory={() => setActiveModal('add-inventory')}
+              onAdjustQuantity={(id, delta) => {
+                adjustInventoryQuantity(id, delta);
+                showToast('Inventory adjusted.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'suppliers':
         return (
-          <SuppliersView
-            suppliers={restaurantSuppliers}
-            onOpenAddSupplier={() => setActiveModal('add-supplier')}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="suppliers_purchasing"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <SuppliersView
+              suppliers={restaurantSuppliers}
+              inventory={restaurantInventory}
+              purchaseOrders={restaurantPurchaseOrders}
+              onOpenAddSupplier={() => setActiveModal('add-supplier')}
+              onCreatePurchaseOrder={(input) => {
+                createPurchaseOrder(input);
+                showToast('Purchase order created.');
+              }}
+              onReceivePurchaseOrder={(poId) => {
+                receivePurchaseOrder(poId);
+                showToast('Purchase order received and inventory replenished.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'marketing':
         return (
-          <MarketingView
-            campaigns={restaurantCampaigns}
-            onOpenAddCampaign={() => setActiveModal('add-campaign')}
-            onToggleCampaign={(id) => {
-              toggleCampaignStatus(id);
-              showToast('Campaign status toggled.');
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="marketing_campaigns"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <MarketingView
+              campaigns={restaurantCampaigns}
+              onOpenAddCampaign={() => setActiveModal('add-campaign')}
+              onToggleCampaign={(id) => {
+                toggleCampaignStatus(id);
+                showToast('Campaign status toggled.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'loyalty':
         return (
-          <LoyaltyView
-            customers={restaurantCustomers}
-            onAwardPoints={(id, pts) => {
-              awardCustomerPoints(id, pts);
-              showToast(`Gifted +${pts} loyalty points.`);
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="loyalty_program"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <LoyaltyView
+              customers={restaurantCustomers}
+              onAwardPoints={(id, pts) => {
+                awardCustomerPoints(id, pts);
+                showToast(`Gifted +${pts} loyalty points.`);
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'scanza-ai':
         return (
@@ -809,19 +998,38 @@ export const RestaurantDashboard: FC = () => {
             reviews={restaurantReviews}
             orders={restaurantOrders}
             onNotify={showToast}
+            onNavigateSection={setActiveNav}
           />
         );
       case 'forecasting':
-        return <ForecastingView activeRestaurant={activeRestaurant} orders={restaurantOrders} />;
+        return (
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="advanced_analytics"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <ForecastingView
+              activeRestaurant={activeRestaurant}
+              orders={restaurantOrders}
+              isLiveSession={!state.authSession.isDemoSession}
+            />
+          </SubscriptionGate>
+        );
       case 'integrations':
         return (
-          <IntegrationsView
-            integrations={restaurantIntegrations}
-            onToggleIntegration={(id) => {
-              toggleIntegration(id);
-              showToast('Integration status updated.');
-            }}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="custom_integrations"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <IntegrationsView
+              integrations={restaurantIntegrations}
+              onToggleIntegration={(id) => {
+                toggleIntegration(id);
+                showToast('Integration status updated.');
+              }}
+            />
+          </SubscriptionGate>
         );
       case 'activity-logs':
         return <ActivityLogsView logs={restaurantActivityLogs} />;
@@ -832,6 +1040,8 @@ export const RestaurantDashboard: FC = () => {
             subscription={getSubscriptionForRestaurant(activeRestaurant.id)}
             plans={state.subscriptionPlans}
             invoices={state.subscriptionInvoices}
+            isLiveSession={!state.authSession.isDemoSession}
+            onRefreshWorkspace={refreshWorkspace}
             onActivatePlan={(planId, cycle, trial) => {
               activateSubscription(activeRestaurant.id, planId, cycle, trial);
               showToast(`${planId.toUpperCase()} subscription updated.`);
@@ -848,13 +1058,19 @@ export const RestaurantDashboard: FC = () => {
         );
       case 'reports':
         return (
-          <ReportsExportsView
-            activeRestaurant={activeRestaurant}
-            orders={restaurantOrders}
-            menuItems={restaurantMenuItems}
-            transactions={restaurantTransactions}
-            onNotify={showToast}
-          />
+          <SubscriptionGate
+            restaurantId={activeRestaurant.id}
+            requiredFeature="csv_exports"
+            onOpenBilling={() => setActiveNav('subscription')}
+          >
+            <ReportsExportsView
+              activeRestaurant={activeRestaurant}
+              orders={restaurantOrders}
+              menuItems={restaurantMenuItems}
+              transactions={restaurantTransactions}
+              onNotify={showToast}
+            />
+          </SubscriptionGate>
         );
       case 'support':
         return (
@@ -871,6 +1087,8 @@ export const RestaurantDashboard: FC = () => {
         return (
           <SettingsView
             activeRestaurant={activeRestaurant}
+            defaultTableQrToken={defaultQrTable?.qrToken}
+            isLiveSession={!state.authSession.isDemoSession}
             onUpdateRestaurant={updateRestaurant}
             onResetWorkspace={() => {
               resetDemoWorkspace();
@@ -942,6 +1160,53 @@ export const RestaurantDashboard: FC = () => {
               </div>
             )}
           </div>
+          {!sidebarCollapsed && state.authSession.role === 'Owner' && (
+            <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {!state.authSession.isDemoSession && state.restaurants.length > 1 && (
+                <select
+                  className="os-select"
+                  aria-label="Switch active restaurant outlet"
+                  style={{
+                    height: 30,
+                    fontSize: 12,
+                    background: 'rgba(255,255,255,0.1)',
+                    color: '#FAF7F5',
+                    borderColor: 'rgba(255,255,255,0.2)',
+                  }}
+                  value={activeRestaurant.id}
+                  onChange={(e) => {
+                    const target = state.restaurants.find((r) => r.id === e.target.value);
+                    if (target) {
+                      setActiveRestaurantId(target.id);
+                      navigate(buildRestaurantRoute(target.slug, 'res-dash'));
+                    }
+                  }}
+                >
+                  {state.restaurants.map((r) => (
+                    <option key={r.id} value={r.id} style={{ color: '#234E4B' }}>
+                      {r.name} ({r.location})
+                    </option>
+                  ))}
+                </select>
+              )}
+              {entitlements && entitlementService.hasFeature(entitlements, 'multi_outlet') && (
+                <button
+                  type="button"
+                  className="os-btn os-btn-sm"
+                  style={{
+                    width: '100%',
+                    justifyContent: 'center',
+                    background: 'rgba(255,255,255,0.1)',
+                    color: '#FAF7F5',
+                    borderColor: 'rgba(255,255,255,0.2)',
+                  }}
+                  onClick={() => openModalGuarded('add-restaurant')}
+                >
+                  + Add Outlet
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <nav className="os-nav-scroll" aria-label="Dashboard sections">
@@ -950,6 +1215,11 @@ export const RestaurantDashboard: FC = () => {
               {!sidebarCollapsed && <div className="os-nav-group-label">{group.label}</div>}
               {group.items.map((item) => {
                 const badge = navBadges[item.id];
+                const reqFeature = sectionFeatureMap[item.id];
+                const isLocked =
+                  Boolean(reqFeature) &&
+                  Boolean(entitlements) &&
+                  !entitlementService.hasFeature(entitlements, reqFeature!);
                 return (
                   <button
                     key={item.id}
@@ -957,11 +1227,16 @@ export const RestaurantDashboard: FC = () => {
                     className={`os-nav-item ${activeNav === item.id ? 'active' : ''}`}
                     onClick={() => handleNavClick(item.id)}
                     title={sidebarCollapsed ? item.label : undefined}
+                    aria-current={activeNav === item.id ? 'page' : undefined}
                   >
                     {item.icon}
-                    {!sidebarCollapsed && <span>{item.label}</span>}
-                    {!sidebarCollapsed && badge !== undefined && badge > 0 && (
-                      <span className="os-nav-badge">{badge}</span>
+                    {!sidebarCollapsed && <span className="os-nav-label">{item.label}</span>}
+                    {!sidebarCollapsed && isLocked ? (
+                      <Lock size={12} style={{ opacity: 0.72, color: 'var(--color-coral)' }} />
+                    ) : (
+                      !sidebarCollapsed &&
+                      badge !== undefined &&
+                      badge > 0 && <span className="os-nav-badge">{badge}</span>
                     )}
                   </button>
                 );
@@ -971,43 +1246,39 @@ export const RestaurantDashboard: FC = () => {
         </nav>
 
         <div className="os-sidebar-footer">
-          <div className="os-user-avatar">{getInitials(state.authSession.name)}</div>
-          {!sidebarCollapsed && (
+          <div className="os-user-avatar" title={state.authSession.name}>
+            {getInitials(state.authSession.name)}
+          </div>
+          {!sidebarCollapsed ? (
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div
-                style={{
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: '#ffffff',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {state.authSession.name}
-              </div>
-              <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.78)' }}>
-                {state.authSession.role} ·{' '}
+              <div className="os-user-name">{state.authSession.name}</div>
+              <div className="os-user-role">
+                <span>{state.authSession.role} · </span>
                 <button
                   type="button"
+                  className="os-signout-link"
                   onClick={() => {
                     signOutDemo();
                     navigate('/login', { replace: true });
-                  }}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#ef8478',
-                    textDecoration: 'underline',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    padding: 0,
                   }}
                 >
                   Sign out
                 </button>
               </div>
             </div>
+          ) : (
+            <button
+              type="button"
+              className="os-signout-icon-btn"
+              title="Sign out"
+              aria-label="Sign out"
+              onClick={() => {
+                signOutDemo();
+                navigate('/login', { replace: true });
+              }}
+            >
+              <LogOut size={14} />
+            </button>
           )}
         </div>
       </aside>
@@ -1037,7 +1308,11 @@ export const RestaurantDashboard: FC = () => {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <Link
-              to={buildTableQrPath(activeRestaurant.slug, activeRestaurant.defaultTableNumber)}
+              to={buildTableQrPath(
+                activeRestaurant.slug,
+                defaultQrTable?.number || activeRestaurant.defaultTableNumber,
+                defaultQrTable?.qrToken
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="os-btn os-btn-sm"
@@ -1100,7 +1375,7 @@ export const RestaurantDashboard: FC = () => {
               <Bell size={16} />
               {unreadCount > 0 && (
                 <span
-                  style={{
+                    style={{
                     position: 'absolute',
                     top: -4,
                     right: -4,
@@ -1109,7 +1384,7 @@ export const RestaurantDashboard: FC = () => {
                     borderRadius: 99,
                     background: 'var(--os-accent)',
                     border: '1px solid var(--os-accent-border)',
-                    color: 'var(--os-text)',
+                    color: 'var(--os-accent-ink)',
                     fontSize: 10,
                     fontWeight: 800,
                     display: 'inline-flex',
@@ -1133,7 +1408,63 @@ export const RestaurantDashboard: FC = () => {
           </div>
         </header>
 
-        <main className="os-content">{renderActiveView()}</main>
+        <main className="os-content">
+          <BackendStatusBanner />
+          {state.platformSettings.maintenanceMode && (
+            <div
+              role="status"
+              style={{
+                marginBottom: 12,
+                padding: '10px 14px',
+                borderRadius: 12,
+                background: 'rgba(236, 103, 69, 0.14)',
+                border: '1px solid rgba(236, 103, 69, 0.35)',
+                color: '#9E3419',
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              Platform Maintenance Advisory: Maintenance mode is enabled by SCANZA Operations.
+            </div>
+          )}
+          {platformAnnouncements
+            .filter((ann) => {
+              if (!ann.isActive) return false;
+              if (ann.targetAudience === 'owners_only' && state.authSession.role !== 'Owner') {
+                return false;
+              }
+              if (
+                ann.targetAudience === 'trial_restaurants' &&
+                currentSubscription?.status !== 'trial'
+              ) {
+                return false;
+              }
+              return true;
+            })
+            .map((ann) => (
+              <div
+                key={ann.id}
+                role="status"
+                style={{
+                  marginBottom: 12,
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  background:
+                    ann.severity === 'critical'
+                      ? 'rgba(236, 103, 69, 0.14)'
+                      : ann.severity === 'warning' || ann.severity === 'maintenance'
+                        ? 'rgba(236, 165, 69, 0.16)'
+                        : 'rgba(35, 78, 75, 0.09)',
+                  border: '1px solid var(--color-border)',
+                  fontSize: 13,
+                }}
+              >
+                <strong style={{ marginRight: 8 }}>{ann.title}:</strong>
+                <span>{ann.message}</span>
+              </div>
+            ))}
+          {renderActiveView()}
+        </main>
       </div>
 
       <AnimatePresence>
@@ -1288,7 +1619,11 @@ export const RestaurantDashboard: FC = () => {
             }}
             onSubmitRestaurant={(name, location, cuisine, managerName) => {
               const created = addRestaurant({ name, location, cuisine, managerName });
-              showToast(`Outlet "${created.name}" created & activated.`);
+              showToast(
+                state.authSession.isDemoSession
+                  ? `Outlet "${created.name}" created & activated.`
+                  : `Creating outlet "${created.name}"...`
+              );
             }}
           />
         )}

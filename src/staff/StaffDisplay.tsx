@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
+import { BackendStatusBanner } from '../components/BackendStatusBanner';
 import { useScanzaStore } from '../store/scanzaStore';
 import { CORE_ROLE_MATRIX, buildRestaurantRoute, canAccessRoute, hasPermission } from '../services/permissions';
 import { getServiceRequestStatusLabel, getTableStatusLabel } from '../utils/scanzaFormatters';
@@ -216,7 +217,7 @@ export default function StaffDisplay() {
     });
     setInviteForm({ name: '', email: '', phone: '', role: 'Waiter', zone: 'Main Dining' });
     setInviteModalOpen(false);
-    showToast('Invitation recorded (email delivery requires backend service).');
+    showToast('Staff invitation created and queued for email delivery.');
   };
 
   const handleCreateShift = () => {
@@ -286,6 +287,7 @@ export default function StaffDisplay() {
       </header>
 
       <main className="st-container">
+        <BackendStatusBanner />
         {/* A. Staff Overview Strip */}
         <section className="st-kpis" aria-label="Staff overview">
           <div className="st-kpi">
@@ -739,7 +741,7 @@ export default function StaffDisplay() {
                         padding: 12,
                         borderRadius: 10,
                         border: '1px solid var(--st-border)',
-                        background: req.status === 'completed' ? 'var(--st-surface)' : '#fafff0',
+                        background: req.status === 'completed' ? 'var(--st-surface)' : 'var(--color-coral-tint, #F6E4DE)',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',

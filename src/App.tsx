@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import {
   BrowserRouter,
   Routes,
@@ -8,35 +8,59 @@ import {
 } from 'react-router-dom';
 import { ScanzaStoreProvider, useScanzaStore } from './store/scanzaStore';
 import { buildRestaurantRoute, isSessionValid, type RestaurantWorkspaceLeaf } from './services/permissions';
-
-// Public Marketing Pages
-import Homepage from './Homepage';
-import Platform from './components/Platform';
-import Solution from './components/Solution';
-import HowItWorks from './components/Howitworks';
-import Pricing from './components/Pricing';
-import FaqPage from './components/FaqPage';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { SupabaseConfigError } from './components/SupabaseConfigError';
 import NotFound from './components/NotFound';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-
-// Authentication & Onboarding
-import LoginPage from './auth/LoginPage';
-import SignupPage from './auth/SignupPage';
-import ForgotPasswordPage from './auth/ForgotPasswordPage';
-import ResetPasswordPage from './auth/ResetPasswordPage';
-import VerifyEmailPage from './auth/VerifyEmailPage';
-import OnboardingPage from './auth/OnboardingPage';
-import AccountPage from './auth/AccountPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
+// Public Marketing Pages (lazy-loaded route chunks; keeps Three.js 3D scenes isolated)
+const Homepage = lazy(() => import('./Homepage'));
+const Platform = lazy(() => import('./components/Platform'));
+const Solution = lazy(() => import('./components/Solution'));
+const HowItWorks = lazy(() => import('./components/Howitworks'));
+const Pricing = lazy(() => import('./components/Pricing'));
+const FaqPage = lazy(() => import('./components/FaqPage'));
+
+// Authentication & Onboarding
+const LoginPage = lazy(() => import('./auth/LoginPage'));
+const SignupPage = lazy(() => import('./auth/SignupPage'));
+const ForgotPasswordPage = lazy(() => import('./auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./auth/ResetPasswordPage'));
+const VerifyEmailPage = lazy(() => import('./auth/VerifyEmailPage'));
+const OnboardingPage = lazy(() => import('./auth/OnboardingPage'));
+const AccountPage = lazy(() => import('./auth/AccountPage'));
+
 // Platform Admin & Tenant Operational Interfaces
-import PlatformAdminDashboard from './platform-admin/PlatformAdminDashboard';
-import CustomerMenuPage from './Menu/Menu';
-import RestaurantDashboard from './res-dash/RestaurantDashboard';
-import KDS from './res-dash/kds';
-import WaiterDisplay from './waiter/WaiterDisplay';
-import StaffDisplay from './staff/StaffDisplay';
+const PlatformAdminDashboard = lazy(() => import('./platform-admin/PlatformAdminDashboard'));
+const CustomerMenuPage = lazy(() => import('./Menu/Menu'));
+const RestaurantDashboard = lazy(() => import('./res-dash/RestaurantDashboard'));
+const PaymentResultPage = lazy(() => import('./res-dash/PaymentResultPage'));
+const KDS = lazy(() => import('./res-dash/kds'));
+const WaiterDisplay = lazy(() => import('./waiter/WaiterDisplay'));
+const StaffDisplay = lazy(() => import('./staff/StaffDisplay'));
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      style={{
+        minHeight: '60vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'var(--color-background, #E9DFDA)',
+        color: 'var(--color-teal, #234E4B)',
+        fontFamily: 'var(--scz-font, sans-serif)',
+        fontSize: 14,
+        fontWeight: 600,
+        padding: 24,
+      }}
+    >
+      Loading SCANZA workspace...
+    </div>
+  );
+}
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -80,7 +104,11 @@ function MainLayout({ children }: { children: React.ReactNode }) {
 }
 
 function LegacyWorkspaceRedirect({ leaf }: { leaf: RestaurantWorkspaceLeaf }) {
-  const { state, activeRestaurant } = useScanzaStore();
+  const location = useLocation();
+  const { state, activeRestaurant, authLoading } = useScanzaStore();
+  if (authLoading) {
+    return <RouteLoadingFallback />;
+  }
   const session = state.authSession;
   if (!isSessionValid(session)) {
     return <Navigate to="/login" replace />;
@@ -88,20 +116,27 @@ function LegacyWorkspaceRedirect({ leaf }: { leaf: RestaurantWorkspaceLeaf }) {
   if (session.role === 'Platform Admin') {
     return <Navigate to="/platform-admin" replace />;
   }
+  if (!session.isDemoSession && !session.restaurantId) {
+    return <Navigate to="/onboarding" replace />;
+  }
   const slug =
     session.restaurantSlug ||
     state.restaurants.find((r) => r.id === session.restaurantId)?.slug ||
     activeRestaurant.slug;
-  return <Navigate to={buildRestaurantRoute(slug, leaf)} replace />;
+  return <Navigate to={`${buildRestaurantRoute(slug, leaf)}${location.search}`} replace />;
 }
 
 function App() {
   return (
-    <ScanzaStoreProvider>
-      <BrowserRouter>
-        <ScrollManager />
+    <AppErrorBoundary>
+      <ScanzaStoreProvider>
+        <SupabaseConfigError />
+        <BrowserRouter>
+          <ScrollManager />
 
-        <Routes>
+          <AppErrorBoundary>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <Routes>
           {/* Public Marketing Website */}
           <Route
             path="/"
@@ -221,6 +256,14 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/res/:restaurantSlug/payment-result"
+            element={
+              <ProtectedRoute route="/restaurant" requireTenantSlugMatch>
+                <PaymentResultPage />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Customer QR Menu Routes (QR + table + active subscription validated inside CustomerMenuPage) */}
           <Route path="/res/:restaurantSlug/menu/:tableNumber" element={<CustomerMenuPage />} />
@@ -231,17 +274,21 @@ function App() {
 
           {/* Tenant-aware legacy redirects for backwards compatibility */}
           <Route path="/account" element={<LegacyWorkspaceRedirect leaf="account" />} />
+          <Route path="/billing/result" element={<LegacyWorkspaceRedirect leaf="payment-result" />} />
           <Route path="/restaurant" element={<LegacyWorkspaceRedirect leaf="res-dash" />} />
           <Route path="/dashboard" element={<LegacyWorkspaceRedirect leaf="res-dash" />} />
           <Route path="/restaurant/kds" element={<LegacyWorkspaceRedirect leaf="kds" />} />
           <Route path="/waiter" element={<LegacyWorkspaceRedirect leaf="waiter" />} />
           <Route path="/staff" element={<LegacyWorkspaceRedirect leaf="staff" />} />
 
-          {/* 404 Catch-All */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </ScanzaStoreProvider>
+              {/* 404 Catch-All */}
+              <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </AppErrorBoundary>
+        </BrowserRouter>
+      </ScanzaStoreProvider>
+    </AppErrorBoundary>
   );
 }
 

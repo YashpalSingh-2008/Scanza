@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, LogIn, Menu, X } from 'lucide-react';
 import { ScanzaLogo } from './ScanzaLogo';
 import { getDefaultHomeRoute, isSessionValid } from '../services/permissions';
 import { useScanzaStore } from '../store/scanzaStore';
@@ -18,25 +18,48 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const navRef = useRef<HTMLElement>(null);
   const { state, activeRestaurant } = useScanzaStore();
+
   const isSignedIn = isSessionValid(state.authSession);
   const sessionSlug =
     state.authSession.restaurantSlug ||
     state.restaurants.find((r) => r.id === state.authSession.restaurantId)?.slug ||
     activeRestaurant.slug;
+
   const workspaceRoute = isSignedIn
     ? getDefaultHomeRoute(state.authSession.role, sessionSlug)
     : '/signup';
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 32);
+    const handleScroll = () => setScrolled(window.scrollY > 24);
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Close mobile menu on Escape or outside click
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [open]);
+
   return (
     <nav
+      ref={navRef}
       className={`nav ${scrolled ? 'scrolled' : ''} ${open ? 'menu-open' : ''}`}
       aria-label="Primary navigation"
     >
@@ -45,7 +68,7 @@ export default function Navbar() {
           <ScanzaLogo size="sm" />
         </Link>
 
-        <div className={`nav-links ${open ? 'open' : ''}`}>
+        <div id="primary-nav-links" className={`nav-links ${open ? 'open' : ''}`}>
           {LINKS.map(({ label, to }) => (
             <Link
               key={label}
@@ -56,26 +79,33 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
-
-          <Link to="/login" className="nav-login" onClick={() => setOpen(false)}>
-            {isSignedIn ? 'Switch Role' : 'Login'}
+          <Link to="/login" className="nav-login nav-login-mobile" onClick={() => setOpen(false)}>
+            <LogIn size={15} />
+            <span>{isSignedIn ? 'Switch Role' : 'Login'}</span>
           </Link>
         </div>
 
-        <Link to={workspaceRoute} className="nav-demo" onClick={() => setOpen(false)}>
-          {isSignedIn ? 'Open Workspace' : 'Get Started'}
-          <ArrowUpRight size={15} />
-        </Link>
+        <div className="nav-actions">
+          <Link to="/login" className="nav-login-btn" onClick={() => setOpen(false)}>
+            {isSignedIn ? 'Switch Role' : 'Login'}
+          </Link>
 
-        <button
-          type="button"
-          className="nav-toggle"
-          aria-label="Toggle navigation"
-          aria-expanded={open}
-          onClick={() => setOpen((prev) => !prev)}
-        >
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
+          <Link to={workspaceRoute} className="nav-demo" onClick={() => setOpen(false)}>
+            <span>{isSignedIn ? 'Open Workspace' : 'Get Started'}</span>
+            <ArrowUpRight size={15} className="arrow-icon" />
+          </Link>
+
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-label="Toggle navigation"
+            aria-expanded={open}
+            aria-controls="primary-nav-links"
+            onClick={() => setOpen((prev) => !prev)}
+          >
+            {open ? <X size={19} /> : <Menu size={19} />}
+          </button>
+        </div>
       </div>
     </nav>
   );

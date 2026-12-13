@@ -6,7 +6,7 @@
 .hw-page {
   --bg: var(--scz-bg);
   --bg2: var(--scz-bg-secondary);
-  --card: var(--scz-bg);
+  --card: var(--scz-surface-elevated);
   --soft: var(--scz-bg-soft);
   --sage: var(--scz-teal);
   --deep: var(--scz-text);
@@ -114,7 +114,7 @@
 }
 
 .hw-btn-ghost:hover {
-  background: #ffffff;
+  background: var(--card);
   border-color: var(--scz-teal);
 }
 
@@ -370,7 +370,7 @@
 
 .hw-presets button:hover {
   border-color: var(--sage2);
-  background: #fff;
+  background: var(--card);
 }
 
 .hw-slider {
@@ -601,7 +601,7 @@
 
 .hw-arch-tab.on {
   color: var(--deep);
-  background: #fff;
+  background: var(--card);
 }
 
 .hw-tab-fill {

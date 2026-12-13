@@ -32,7 +32,13 @@ export type ProtectedAppRoute =
   | '/onboarding'
   | '/account';
 
-export type RestaurantWorkspaceLeaf = 'res-dash' | 'kds' | 'waiter' | 'staff' | 'account';
+export type RestaurantWorkspaceLeaf =
+  | 'res-dash'
+  | 'kds'
+  | 'waiter'
+  | 'staff'
+  | 'account'
+  | 'payment-result';
 
 const ALL_RESTAURANT_OWNER_PERMISSIONS: PermissionKey[] = [
   'view:dashboard',
@@ -154,7 +160,15 @@ export function buildRestaurantRoute(
   restaurantSlug: string | undefined,
   leaf: RestaurantWorkspaceLeaf
 ): string {
-  const safeSlug = encodeURIComponent((restaurantSlug || 'the-punjab-house').trim());
+  const clean = (restaurantSlug || '').trim();
+  if (!clean) {
+    if (leaf === 'kds') return '/restaurant/kds';
+    if (leaf === 'waiter') return '/waiter';
+    if (leaf === 'staff') return '/staff';
+    if (leaf === 'account') return '/account';
+    return '/restaurant';
+  }
+  const safeSlug = encodeURIComponent(clean);
   return `/res/${safeSlug}/${leaf}`;
 }
 
@@ -198,7 +212,7 @@ export function canAccessDashboardSection(
 
 export function getDefaultHomeRoute(
   role: StaffRole,
-  restaurantSlug = 'the-punjab-house'
+  restaurantSlug = ''
 ): string {
   switch (role) {
     case 'Platform Admin':

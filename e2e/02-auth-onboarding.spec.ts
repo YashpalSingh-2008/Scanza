@@ -1,98 +1,60 @@
 import { expect, test } from '@playwright/test';
-import { attachErrorAudit, assertNoCriticalErrors } from './helpers';
+import { attachErrorAudit, assertNoCriticalErrors, signInWithRolePreset } from './helpers';
 
-test.describe('2, 3 & 4. Signup, Auth Security, Verification, Simplified Onboarding, Logout & Reset', () => {
-  test('completes signup -> email verification -> simplified onboarding -> plan trial -> clean logout -> login -> password reset', async ({
+test.describe('2, 3 & 4. Auth Validation, No Local Password Storage, Recovery Guards & Onboarding', () => {
+  test('validates signup/login/recovery forms cleanly without localStorage passwordHashes or fake verification bypass', async ({
     page,
   }) => {
     const audit = attachErrorAudit(page);
-    const uniqueId = Date.now().toString(36);
-    const testEmail = `e2e.owner.${uniqueId}@example.test`;
-    const testPass = 'TestScanza!2026';
-    const newPass = 'TestScanza!9999';
-    const testRestaurant = `Bistro ${uniqueId}`;
-    const testLocation = 'Koregaon Park, Pune';
 
-    // 1. Signup validation on empty submit
+    // 1. Signup validation on empty submit + password mismatch
     await page.goto('/signup');
     await page.getByRole('button', { name: /Create Account & Continue/i }).click();
     await expect(page.locator('.auth-notice.is-error')).toBeVisible();
 
-    // 2. Fill owner registration fields
-    await page.getByLabel('Owner full name').fill('E2E Test Owner');
-    await page.getByLabel('Work email').fill(testEmail);
+    await page.getByLabel('Owner full name').fill('Test Owner');
+    await page.getByLabel('Work email').fill('owner.test@scanza.app');
     await page.getByLabel('Phone number').fill('+91 90000 12345');
-    await page.getByLabel('Password', { exact: true }).fill(testPass);
-    await page.getByLabel('Confirm password').fill(testPass);
-    await page.locator('.auth-check input[type="checkbox"]').check();
+    await page.getByLabel('Password', { exact: true }).fill('TestScanza!2026');
+    await page.getByLabel('Confirm password').fill('Mismatch!9999');
     await page.getByRole('button', { name: /Create Account & Continue/i }).click();
+    await expect(page.getByText('Passwords do not match.')).toBeVisible();
 
-    // 3. Verify no plaintext password in localStorage
-    await page.waitForURL('**/verify-email');
+    // Ensure no legacy passwordHash or plaintext secrets exist in localStorage
     const storageDump = await page.evaluate(() => JSON.stringify(window.localStorage));
-    expect(storageDump).not.toContain(testPass);
-    expect(storageDump).toContain('passwordHash');
+    expect(storageDump).not.toContain('passwordHash');
+    expect(storageDump).not.toContain('TestScanza!2026');
 
-    // 4. Email verification -> Simplified Onboarding
-    await page.getByRole('button', { name: /Confirm Email & Start Onboarding/i }).click();
-    await page.waitForURL('**/onboarding');
+    // 2. Verify-email page no longer exposes any fake verification bypass button
+    await page.goto('/verify-email?email=owner.test@scanza.app');
+    await expect(page.getByRole('button', { name: /I Confirmed My Email/i })).toHaveCount(1);
+    await expect(page.getByText(/Confirm Email & Start Onboarding/i)).toHaveCount(0);
 
-    // Stage 1: Restaurant Name + Location ONLY
-    await page.locator('#onb-rest-name').fill(testRestaurant);
-    await page.locator('#onb-rest-loc').fill(testLocation);
-    await expect(page.locator('.onb-slug-preview')).toContainText(`/res/bistro-${uniqueId}/res-dash`);
-    await page.getByRole('button', { name: /Continue to Plan Selection/i }).click();
+    // 3. Forgot password validation & Reset Password recovery-session guard
+    await page.goto('/forgot-password');
+    await page.getByRole('button', { name: /Send password reset email/i }).click();
+    await expect(page.locator('.auth-notice.is-error')).toBeVisible();
 
-    // Stage 2: Select & activate 14-day free trial
-    await page.getByTestId('onb-plan-growth').click();
-    await page.getByTestId('start-trial-btn').click();
+    await page.goto('/reset-password');
+    await expect(page.getByText(/No valid Supabase recovery session detected/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Update password/i })).toBeDisabled();
 
-    // 5. Lands on restaurant-specific clean URL with 0 seed contamination
-    await page.waitForURL(new RegExp(`/res/bistro-${uniqueId}/res-dash$`));
-    await expect(page.locator('.os-rest-name')).toHaveText(testRestaurant);
-    await expect(page.locator('.os-kpi-card', { hasText: 'Total Orders' }).locator('.os-kpi-val')).toHaveText('0');
+    // 4. Unauthenticated protected route redirect check
+    await page.goto('/onboarding');
+    await expect(page).toHaveURL(/\/login\?redirect=/);
 
-    // 6. Explicit Logout lands cleanly on /login WITHOUT ?redirect= race
+    // 5. Login form validation
+    await page.goto('/login');
+    await page.getByRole('button', { name: /^Sign In$/i }).click();
+    await expect(page.locator('.auth-notice.is-error')).toBeVisible();
+
+    // 6. Offline QA Preset login + clean logout removes session without ?redirect= race
+    await signInWithRolePreset(page, 'Owner');
+    await page.waitForURL('**/res/the-punjab-house/res-dash');
     await page.getByRole('button', { name: /Sign out/i }).click();
     await page.waitForURL(/\/login$/);
     expect(page.url()).not.toContain('?redirect=');
 
-    // 7. Attempting protected URL when logged out redirects with ?redirect=
-    await page.goto(`/res/bistro-${uniqueId}/res-dash`);
-    await page.waitForURL(/\/login\?redirect=/);
-
-    // 8. Login with newly registered account credentials
-    await page.getByLabel('Work email').fill(testEmail);
-    await page.getByLabel('Password', { exact: true }).fill(testPass);
-    await page.getByRole('button', { name: /^Sign In$/i }).click();
-    await page.waitForURL(new RegExp(`/res/bistro-${uniqueId}/res-dash`));
-    await expect(page.locator('.os-rest-name')).toHaveText(testRestaurant);
-
-    // 9. Forgot Password & Reset Password
-    await page.getByRole('button', { name: /Sign out/i }).click();
-    await page.waitForURL(/\/login$/);
-    await page.getByRole('link', { name: /Forgot password\?/i }).click();
-    await page.waitForURL('**/forgot-password');
-    await page.getByLabel('Work email').fill(testEmail);
-    await page.getByRole('button', { name: /Request password reset/i }).click();
-
-    const continueResetLink = page.getByRole('link', { name: /Continue to Reset Password/i });
-    await expect(continueResetLink).toBeVisible();
-    await continueResetLink.click();
-    await page.waitForURL('**/reset-password**');
-
-    await page.getByLabel('New password', { exact: true }).fill(newPass);
-    await page.getByLabel('Confirm new password').fill(newPass);
-    await page.getByRole('button', { name: /Update password/i }).click();
-    await page.waitForURL('**/login');
-
-    // Login with updated password
-    await page.getByLabel('Work email').fill(testEmail);
-    await page.getByLabel('Password', { exact: true }).fill(newPass);
-    await page.getByRole('button', { name: /^Sign In$/i }).click();
-    await page.waitForURL(new RegExp(`/res/bistro-${uniqueId}/res-dash`));
-    await expect(page.locator('.os-rest-name')).toHaveText(testRestaurant);
-
-    assertNoCriticalErrors(audit, 'Signup, Simplified Onboarding, Logout & Reset');
+    assertNoCriticalErrors(audit, 'Auth Validation & Recovery Guards');
   });
 });

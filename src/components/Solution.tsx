@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { buildTableQrPath } from "../services/qrService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
@@ -252,10 +251,10 @@ const CHAOS = [
 ];
 
 const C = {
-  ivory: "#FFFFFF",
-  sage: "#435755",
-  sage2: "#EF8478",
-  deep: "#006159",
+  ivory: "#FAF7F5",
+  sage: "#355D5A",
+  sage2: "#EC6745",
+  deep: "#234E4B",
 };
 
 function LayerSlab({
@@ -542,8 +541,8 @@ export default function Solution() {
             </div>
 
             <div className="sol-actions">
-              <Link to={buildTableQrPath("the-punjab-house", "T-05")} className="sol-btn sol-btn-solid">
-                Try live QR menu
+              <Link to="/signup" className="sol-btn sol-btn-solid">
+                Start free trial
               </Link>
               <Link to="/platform" className="sol-btn sol-btn-ghost">
                 Explore the platform

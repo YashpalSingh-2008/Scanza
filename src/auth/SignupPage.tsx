@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
 import { scanzaAuthService } from '../services/authService';
+import { getDefaultHomeRoute } from '../services/permissions';
 import { useScanzaStore } from '../store/scanzaStore';
 import './AuthPages.css';
 
@@ -22,7 +23,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export default function SignupPage() {
   const navigate = useNavigate();
   const uid = useId();
-  const { state, addRestaurant, setAuthSession } = useScanzaStore();
+  const { state, hydrateSupabaseUser } = useScanzaStore();
 
   const [ownerName, setOwnerName] = useState('');
   const [email, setEmail] = useState('');
@@ -76,38 +77,43 @@ export default function SignupPage() {
     }
 
     setLoading(true);
-    const provisionalName = `${ownerName.trim().split(' ')[0]}'s Kitchen`;
-    const createdRestaurant = addRestaurant({
-      name: provisionalName,
-      location: 'Location Pending',
-      cuisine: 'Contemporary Dining',
-      managerName: ownerName.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-    });
 
-    const res = await scanzaAuthService.registerOwner({
+    const res = await scanzaAuthService.signUpWithEmail({
       ownerName,
       email,
       phone,
-      restaurantName: createdRestaurant.name,
-      restaurantId: createdRestaurant.id,
-      restaurantSlug: createdRestaurant.slug,
       password,
     });
 
-    setLoading(false);
-    if (!res.ok || !res.data) {
+    if (!res.ok) {
+      setLoading(false);
       setNotice({ kind: 'error', text: res.error || 'Could not create account.' });
       return;
     }
 
-    setAuthSession(res.data);
+    if (res.data.session && !res.data.requiresEmailVerification) {
+      const synced = await hydrateSupabaseUser(res.data.user, true);
+      setLoading(false);
+      setNotice({
+        kind: 'success',
+        text: 'Account created! Redirecting to your workspace...',
+      });
+      if (synced?.role === 'Platform Admin') {
+        navigate('/platform-admin', { replace: true });
+      } else if (synced?.restaurantId) {
+        navigate(getDefaultHomeRoute(synced.role, synced.restaurantSlug), { replace: true });
+      } else {
+        navigate('/onboarding');
+      }
+      return;
+    }
+
+    setLoading(false);
     setNotice({
       kind: 'success',
-      text: 'Account created! Redirecting to email verification...',
+      text: 'Verification email dispatched via Supabase Auth. Check your inbox to confirm your account.',
     });
-    window.setTimeout(() => navigate('/verify-email'), 350);
+    navigate(`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`);
   };
 
   return (

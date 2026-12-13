@@ -13,7 +13,6 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [devCode, setDevCode] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: 'error' | 'info' | 'success'; text: string } | null>(
     null
   );
@@ -29,6 +28,7 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setSubmitted(true);
     setNotice(null);
     if (!email.trim() || !EMAIL_PATTERN.test(email.trim())) {
@@ -40,15 +40,17 @@ export default function ForgotPasswordPage() {
     const res = await scanzaAuthService.requestPasswordReset(email);
     setLoading(false);
 
-    if (res.ok && res.data) {
-      setDevCode(res.data.devCode);
-      setNotice({
-        kind: 'info',
-        text:
-          res.info ||
-          'Reset instructions prepared. Use the local development code below to test Reset Password.',
-      });
+    if (!res.ok) {
+      setNotice({ kind: 'error', text: res.error });
+      return;
     }
+
+    setNotice({
+      kind: 'success',
+      text:
+        res.info ||
+        'Password recovery link dispatched via Supabase Auth. Check your inbox to set a new password.',
+    });
   };
 
   return (
@@ -66,7 +68,7 @@ export default function ForgotPasswordPage() {
         <section className="auth-card">
           <h1 className="auth-card-title">Reset your password</h1>
           <p className="auth-card-sub">
-            Enter your account email to request a password reset code.
+            Enter your registered email address and Supabase Auth will send a secure password recovery link.
           </p>
 
           {notice && (
@@ -94,37 +96,10 @@ export default function ForgotPasswordPage() {
             </div>
 
             <button type="submit" className="auth-btn" disabled={loading}>
-              {loading ? 'Sending request...' : 'Request password reset'}
+              {loading ? 'Sending recovery link...' : 'Send password reset email'}
               <ArrowRight size={16} />
             </button>
           </form>
-
-          {devCode && (
-            <div
-              style={{
-                marginTop: 16,
-                padding: 14,
-                borderRadius: 12,
-                background: '#f9fff0',
-                border: '1px solid #a5df4b',
-                fontSize: 13,
-              }}
-            >
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                Local Dev Reset Code: <code>{devCode}</code>
-              </div>
-              <p style={{ margin: '0 0 10px', color: '#74796f', fontSize: 12 }}>
-                In production, this code is emailed by the backend. Click below to test resetting
-                your password now.
-              </p>
-              <Link
-                to={`/reset-password?email=${encodeURIComponent(email.trim())}&code=${devCode}`}
-                className="auth-link"
-              >
-                Continue to Reset Password →
-              </Link>
-            </div>
-          )}
 
           <p className="auth-footer-note">
             Remembered your password?{' '}

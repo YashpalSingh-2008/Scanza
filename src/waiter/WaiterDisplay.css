@@ -3,18 +3,18 @@
    ========================================================================== */
 
 .scanza-waiter-root {
-  --wt-bg: #f7f9f8;
-  --wt-surface: #ffffff;
-  --wt-soft: #eff3f2;
-  --wt-text: #0e2422;
-  --wt-text-soft: #435755;
-  --wt-muted: #6c7e7b;
-  --wt-border: #e0e7e5;
-  --wt-border-strong: #c5d2cf;
-  --wt-accent: #ef8478;
-  --wt-accent-hover: #e57265;
-  --wt-accent-border: rgba(239, 132, 120, 0.55);
-  --wt-teal: #006159;
+  --wt-bg: var(--color-background, #E9DFDA);
+  --wt-surface: var(--color-surface, #FAF7F5);
+  --wt-soft: var(--color-surface-muted, #F3ECE8);
+  --wt-text: var(--color-text-primary, #234E4B);
+  --wt-text-soft: var(--color-text-secondary, #355D5A);
+  --wt-muted: var(--color-text-muted, #527370);
+  --wt-border: var(--color-border, #CBBDB6);
+  --wt-border-strong: var(--color-border-strong, rgba(35, 78, 75, 0.3));
+  --wt-accent: var(--color-coral, #EC6745);
+  --wt-accent-hover: var(--color-coral-hover, #DF5634);
+  --wt-accent-border: var(--color-coral-border, rgba(236, 103, 69, 0.52));
+  --wt-teal: var(--color-teal, #234E4B);
   --wt-green: #15803d;
   --wt-green-bg: #ecfdf3;
   --wt-amber: #b45309;
@@ -42,9 +42,9 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: #004842;
-  color: #ffffff;
-  border-bottom: 2px solid #ef8478;
+  background: var(--color-teal, #234E4B);
+  color: #FAF7F5;
+  border-bottom: 2px solid var(--color-coral, #EC6745);
   padding: 12px 20px;
   display: flex;
   flex-wrap: wrap;
@@ -217,7 +217,7 @@
 
 .wt-kpi.highlight {
   border-color: var(--wt-accent-border);
-  background: #fafff0;
+  background: var(--color-coral-tint, #F6E4DE);
 }
 
 .wt-kpi-label {
@@ -367,7 +367,7 @@
 
 .wt-table-card.status-food-ready {
   border-color: var(--wt-accent-border);
-  background: #f9fff0;
+  background: var(--color-coral-tint, #F6E4DE);
 }
 
 .wt-table-card.status-bill-requested {
@@ -391,7 +391,7 @@
 }
 
 .wt-ticket-card.ready {
-  background: #fafff0;
+  background: var(--color-coral-tint, #F6E4DE);
   border-color: var(--wt-accent-border);
 }
 

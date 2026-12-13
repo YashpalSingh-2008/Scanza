@@ -12,38 +12,43 @@ test.describe('11. Functional Edge Cases: Nested Reload, Back/Forward, Pricing S
     await page.locator('.nav-links a', { hasText: 'Pricing' }).first().click();
     await expect(page).toHaveURL(/\/pricing$/);
 
-    // Starter & Growth CTAs on /pricing navigate directly to /signup
+    // Starter & Growth CTAs on /pricing preserve plan & cycle selection across /signup
     const trialCta = page.locator('.pr-card a.pr-card-btn').first();
-    await expect(trialCta).toHaveAttribute('href', '/signup');
+    await expect(trialCta).toHaveAttribute('href', '/signup?plan=starter&cycle=monthly');
     await trialCta.click();
-    await expect(page).toHaveURL(/\/signup$/);
+    await expect(page).toHaveURL(/\/signup\?plan=starter&cycle=monthly$/);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/pricing$/);
     await page.goForward();
-    await expect(page).toHaveURL(/\/signup$/);
+    await expect(page).toHaveURL(/\/signup\?plan=starter&cycle=monthly$/);
 
     // Sign in and reload nested operational routes
     await signInWithRolePreset(page, 'Owner');
     await page.waitForURL('**/res/the-punjab-house/res-dash');
+    await expect(page.locator('.os-rest-name')).toHaveText('The Punjab House');
     await page.reload();
     await expect(page.locator('.os-rest-name')).toHaveText('The Punjab House');
 
     await page.goto('/res/the-punjab-house/waiter');
+    await expect(page.locator('h1')).toContainText(/Waiter Display/i);
     await page.reload();
     await expect(page.locator('h1')).toContainText(/Waiter Display/i);
 
     await page.goto('/res/the-punjab-house/kds');
+    await expect(page.locator('h1')).toContainText(/Kitchen Display/i);
     await page.reload();
     await expect(page.locator('h1')).toContainText(/Kitchen Display/i);
 
     await page.goto('/res/the-punjab-house/menu/T-05');
+    await expect(page.locator('.sm-brand-name')).toHaveText('The Punjab House');
     await page.reload();
     await expect(page.locator('.sm-brand-name')).toHaveText('The Punjab House');
 
     // Platform Admin nested reload
     await signInWithRolePreset(page, 'Platform Admin');
     await page.waitForURL('**/platform-admin');
+    await expect(page.locator('h1')).toContainText(/Platform Overview/i);
     await page.reload();
     await expect(page.locator('h1')).toContainText(/Platform Overview/i);
 

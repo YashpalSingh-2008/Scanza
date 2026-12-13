@@ -3,18 +3,18 @@
    ========================================================================== */
 
 .scanza-staff-root {
-  --st-bg: #f7f9f8;
-  --st-surface: #ffffff;
-  --st-soft: #eff3f2;
-  --st-text: #0e2422;
-  --st-text-soft: #435755;
-  --st-muted: #6c7e7b;
-  --st-border: #e0e7e5;
-  --st-border-strong: #c5d2cf;
-  --st-accent: #ef8478;
-  --st-accent-hover: #e57265;
-  --st-accent-border: rgba(239, 132, 120, 0.55);
-  --st-teal: #006159;
+  --st-bg: var(--color-background, #E9DFDA);
+  --st-surface: var(--color-surface, #FAF7F5);
+  --st-soft: var(--color-surface-muted, #F3ECE8);
+  --st-text: var(--color-text-primary, #234E4B);
+  --st-text-soft: var(--color-text-secondary, #355D5A);
+  --st-muted: var(--color-text-muted, #527370);
+  --st-border: var(--color-border, #CBBDB6);
+  --st-border-strong: var(--color-border-strong, rgba(35, 78, 75, 0.3));
+  --st-accent: var(--color-coral, #EC6745);
+  --st-accent-hover: var(--color-coral-hover, #DF5634);
+  --st-accent-border: var(--color-coral-border, rgba(236, 103, 69, 0.52));
+  --st-teal: var(--color-teal, #234E4B);
   --st-green: #15803d;
   --st-green-bg: #ecfdf3;
   --st-amber: #b45309;
@@ -42,9 +42,9 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: #004842;
-  color: #ffffff;
-  border-bottom: 2px solid #ef8478;
+  background: var(--color-teal, #234E4B);
+  color: #FAF7F5;
+  border-bottom: 2px solid var(--color-coral, #EC6745);
   padding: 12px 20px;
   display: flex;
   flex-wrap: wrap;

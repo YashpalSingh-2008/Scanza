@@ -24,21 +24,34 @@ import {
   X,
 } from 'lucide-react';
 import { useScanzaStore } from '../store/scanzaStore';
+import { IS_LOCAL_DEV_PRESETS_ENABLED } from '../lib/supabase';
+import { orderService } from '../services/orderService';
 import {
   buildTableQrPath,
+  fetchQrTableSessionStateRemote,
   getOrCreateCustomerSession,
+  getStoredGuestSessionToken,
   recordOrderInCustomerSession,
   recordReviewInCustomerSession,
+  setStoredGuestSessionToken,
+  submitVerifiedReviewRemote,
   validateCustomerQrEntry,
+  validateTableQrRemote,
 } from '../services/qrService';
+import { subscribeToPublicMenuRealtime } from '../services/realtimeService';
+import { serviceRequestService } from '../services/serviceRequestService';
 import type {
   CartItem,
   DietaryFilter,
+  MenuCategory,
   MenuItem,
   PaymentMethod,
   RestaurantProfile,
+  ReviewRecord,
+  ScanzaOrder,
   SelectedCustomization,
   ServiceRequestOption,
+  ServiceRequestRecord,
 } from '../types/scanza';
 import { DietaryMark, MenuImage } from './components/MenuShared';
 import {
@@ -55,12 +68,30 @@ import { RestaurantInfoModal } from './components/RestaurantInfoModal';
 import { VerifiedGuestReviewsSection } from './components/VerifiedGuestReviewsSection';
 import './Menu.css';
 
+function generateClientRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
 interface ValidatedMenuProps {
   restaurant: RestaurantProfile;
   tableNumber: string;
+  remoteQrData?: {
+    token: string;
+    guestSessionToken: string;
+    categories: MenuCategory[];
+    menuItems: MenuItem[];
+    reviews: ReviewRecord[];
+  };
 }
 
-const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, tableNumber }) => {
+const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({
+  restaurant,
+  tableNumber,
+  remoteQrData,
+}) => {
   const {
     state,
     getCategoriesForRestaurant,
@@ -72,22 +103,85 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
     submitCustomerReview,
   } = useScanzaStore();
 
+  const isRemoteMode = Boolean(remoteQrData);
+
   const [sessionState, setSessionState] = useState(() =>
     getOrCreateCustomerSession(restaurant.id, tableNumber)
   );
+  const [remoteOrders, setRemoteOrders] = useState<ScanzaOrder[]>([]);
+  const [remoteRequests, setRemoteRequests] = useState<ServiceRequestRecord[]>([]);
+  const [remoteMenuItems, setRemoteMenuItems] = useState<MenuItem[]>(
+    remoteQrData?.menuItems || []
+  );
+  const [remoteCategories, setRemoteCategories] = useState<MenuCategory[]>(
+    remoteQrData?.categories || []
+  );
+  const [remoteReviews, setRemoteReviews] = useState<ReviewRecord[]>(
+    remoteQrData?.reviews || []
+  );
+
+  const remoteToken = remoteQrData?.token;
+  const remoteGuestSessionToken = remoteQrData?.guestSessionToken;
+
+  // Sync remote order & menu state cleanly via trusted RPC + Realtime
+  useEffect(() => {
+    if (!remoteToken || !remoteGuestSessionToken) return;
+    let active = true;
+
+    const refreshSessionState = () => {
+      void fetchQrTableSessionStateRemote({
+        slug: restaurant.slug,
+        tableNumber,
+        token: remoteToken,
+        qrSessionId: remoteGuestSessionToken,
+      }).then((res) => {
+        if (active && res.ok) {
+          setRemoteOrders(res.data.orders);
+          setRemoteRequests(res.data.serviceRequests);
+        }
+      });
+    };
+
+    refreshSessionState();
+    const pollId = window.setInterval(refreshSessionState, 8000);
+    const unsubMenu = subscribeToPublicMenuRealtime(restaurant.id, () => {
+      void validateTableQrRemote({
+        slug: restaurant.slug,
+        tableNumber,
+        token: remoteToken,
+        guestSessionToken: remoteGuestSessionToken,
+      }).then((res) => {
+        if (active && res.ok && res.data.valid) {
+          if (res.data.categories) setRemoteCategories(res.data.categories);
+          if (res.data.menuItems) setRemoteMenuItems(res.data.menuItems);
+          if (res.data.reviews) setRemoteReviews(res.data.reviews);
+        }
+      });
+    });
+
+    return () => {
+      active = false;
+      window.clearInterval(pollId);
+      unsubMenu();
+    };
+  }, [remoteToken, remoteGuestSessionToken, restaurant.id, restaurant.slug, tableNumber]);
 
   const visibleCategories = useMemo(
-    () => getCategoriesForRestaurant(restaurant.id).filter((c) => c.visible),
-    [getCategoriesForRestaurant, restaurant.id]
+    () =>
+      (isRemoteMode ? remoteCategories : getCategoriesForRestaurant(restaurant.id)).filter(
+        (c) => c.visible
+      ),
+    [isRemoteMode, remoteCategories, getCategoriesForRestaurant, restaurant.id]
   );
 
   const restaurantItems = useMemo(
-    () => getMenuItemsForRestaurant(restaurant.id),
-    [getMenuItemsForRestaurant, restaurant.id]
+    () => (isRemoteMode ? remoteMenuItems : getMenuItemsForRestaurant(restaurant.id)),
+    [isRemoteMode, remoteMenuItems, getMenuItemsForRestaurant, restaurant.id]
   );
 
   // Restrict customer order tracking to orders belonging to this table session
   const sessionOrders = useMemo(() => {
+    if (isRemoteMode) return remoteOrders;
     const tableOrders = getOrdersForRestaurant(restaurant.id).filter(
       (o) => o.tableNumber.toUpperCase() === tableNumber.toUpperCase()
     );
@@ -96,16 +190,18 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
         sessionState.orderIds.includes(o.id) ||
         o.qrSessionId === sessionState.sessionId
     );
-  }, [getOrdersForRestaurant, restaurant.id, tableNumber, sessionState]);
+  }, [isRemoteMode, remoteOrders, getOrdersForRestaurant, restaurant.id, tableNumber, sessionState]);
 
   const tableServiceRequests = useMemo(
     () =>
-      state.serviceRequests.filter(
-        (r) =>
-          r.restaurantId === restaurant.id &&
-          r.tableNumber.toUpperCase() === tableNumber.toUpperCase()
-      ),
-    [state.serviceRequests, restaurant.id, tableNumber]
+      isRemoteMode
+        ? remoteRequests
+        : state.serviceRequests.filter(
+            (r) =>
+              r.restaurantId === restaurant.id &&
+              r.tableNumber.toUpperCase() === tableNumber.toUpperCase()
+          ),
+    [isRemoteMode, remoteRequests, state.serviceRequests, restaurant.id, tableNumber]
   );
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -310,9 +406,40 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
     );
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (cart.length === 0 || isSubmittingOrder || restaurant.status !== 'open') return;
     setIsSubmittingOrder(true);
+
+    if (remoteQrData) {
+      const clientRequestId = generateClientRequestId();
+      const res = await orderService.placeQrOrder({
+        restaurantSlug: restaurant.slug,
+        tableNumber,
+        qrToken: remoteQrData.token,
+        cart,
+        notes: orderNotes,
+        customerName: guestName,
+        paymentMethod,
+        qrSessionId: remoteQrData.guestSessionToken,
+        clientRequestId,
+      });
+
+      setIsSubmittingOrder(false);
+      if (!res.ok) {
+        showToast(res.error);
+        return;
+      }
+
+      const nextSession = recordOrderInCustomerSession(restaurant.id, tableNumber, res.data.id);
+      setSessionState(nextSession);
+      setRemoteOrders((prev) => [res.data, ...prev.filter((o) => o.id !== res.data.id)]);
+      setCart([]);
+      setOrderNotes('');
+      setIsCartOpen(false);
+      setIsOrdersOpen(true);
+      showToast(`Order ${res.data.orderNumber} sent to kitchen for ${tableNumber}`);
+      return;
+    }
 
     const created = placeCustomerOrder({
       restaurantId: restaurant.id,
@@ -335,7 +462,27 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
     showToast(`Order ${created.orderNumber} sent to kitchen for ${tableNumber}`);
   };
 
-  const handleSendServiceRequest = (option: ServiceRequestOption) => {
+  const handleSendServiceRequest = async (option: ServiceRequestOption) => {
+    if (remoteQrData) {
+      const res = await serviceRequestService.createServiceRequest({
+        restaurantSlug: restaurant.slug,
+        tableNumber,
+        qrToken: remoteQrData.token,
+        typeId: option.id,
+        label: option.label,
+        message: serviceNote,
+        qrSessionId: remoteQrData.guestSessionToken,
+      });
+      if (!res.ok) {
+        showToast(res.error);
+        return;
+      }
+      setRemoteRequests((prev) => [res.data, ...prev]);
+      setServiceNote('');
+      showToast(`${option.label} sent for ${tableNumber}`);
+      return;
+    }
+
     sendServiceRequest(restaurant.id, tableNumber, option, serviceNote);
     setServiceNote('');
     showToast(`${option.label} sent for ${tableNumber}`);
@@ -445,7 +592,7 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
             <div className="sm-hero-stats">
               {restaurant.reviewCount > 0 && (
                 <span className="sm-hero-stat">
-                  <Star size={15} fill="#EF8478" color="#EF8478" />
+                  <Star size={15} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" />
                   <strong>{restaurant.rating.toFixed(1)}</strong> ({restaurant.reviewCount} reviews)
                 </span>
               )}
@@ -545,7 +692,7 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
             <div className="sm-section-header">
               <div className="sm-section-title-group">
                 <h2 className="sm-section-title">
-                  <ChefHat size={20} color="#006159" />
+                  <ChefHat size={20} color="var(--sm-primary, #234E4B)" />
                   Featured &amp; Bestsellers
                 </h2>
                 <p className="sm-section-desc">Most ordered dishes from our kitchen</p>
@@ -575,7 +722,7 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
                       <span className="sm-price">{formatMenuPrice(item.price)}</span>
                       {item.rating && (
                         <span className="sm-rating-inline">
-                          <Star size={13} fill="#F59E0B" color="#F59E0B" />
+                          <Star size={13} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" />
                           {item.rating.toFixed(1)}
                         </span>
                       )}
@@ -679,7 +826,7 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
 
                           {item.rating && (
                             <span className="sm-rating-inline">
-                              <Star size={12} fill="#F59E0B" color="#F59E0B" />
+                              <Star size={12} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" />
                               {item.rating.toFixed(1)}
                             </span>
                           )}
@@ -756,9 +903,33 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({ restaurant, table
 
         <VerifiedGuestReviewsSection
           restaurant={restaurant}
-          reviews={getReviewsForRestaurant(restaurant.id)}
+          reviews={isRemoteMode ? remoteReviews : getReviewsForRestaurant(restaurant.id)}
           sessionOrders={sessionOrders}
           onSubmitReview={(orderId, customerNameInput, ratingVal, commentText) => {
+            if (remoteQrData) {
+              void submitVerifiedReviewRemote({
+                slug: restaurant.slug,
+                tableNumber,
+                token: remoteQrData.token,
+                qrSessionId: remoteQrData.guestSessionToken,
+                orderId,
+                customerName: customerNameInput,
+                overall: ratingVal,
+                food: ratingVal,
+                service: ratingVal,
+                ambience: ratingVal,
+                comment: commentText,
+              }).then((res) => {
+                if (res.ok) {
+                  setRemoteReviews((prev) => [res.data, ...prev]);
+                  setSessionState(recordReviewInCustomerSession(restaurant.id, tableNumber, orderId));
+                  showToast('Thank you! Your verified review is now published.');
+                } else {
+                  showToast(res.error);
+                }
+              });
+              return true;
+            }
             const res = submitCustomerReview({
               restaurantId: restaurant.id,
               orderId,
@@ -908,8 +1079,9 @@ export const Menu: React.FC = () => {
   const navigate = useNavigate();
   const { state } = useScanzaStore();
 
-  const [manualTable, setManualTable] = useState('T-05');
-  const [manualSlug, setManualSlug] = useState('the-punjab-house');
+  const [manualTable, setManualTable] = useState('');
+  const [manualSlug, setManualSlug] = useState('');
+  const [manualQrError, setManualQrError] = useState<string | null>(null);
 
   const resolvedSlug =
     params.restaurantSlug || params.slug || searchParams.get('restaurant') || undefined;
@@ -917,7 +1089,87 @@ export const Menu: React.FC = () => {
     params.tableNumber || params.table || searchParams.get('table') || undefined;
   const token = searchParams.get('tkn');
 
-  const validation = useMemo(
+  const isServerTokenFormat = Boolean(token && /^[a-f0-9]{32}$/i.test(token));
+  const shouldUseRemoteQrValidation =
+    Boolean(resolvedSlug && resolvedTable) &&
+    (!IS_LOCAL_DEV_PRESETS_ENABLED || isServerTokenFormat);
+
+  const remoteQueryKey =
+    shouldUseRemoteQrValidation && resolvedSlug && resolvedTable
+      ? `${resolvedSlug}:${resolvedTable}:${token || ''}`
+      : null;
+
+  const [remoteState, setRemoteState] = useState<{
+    key: string;
+    valid: boolean;
+    title: string;
+    message: string;
+    reason?: string;
+    guestSessionToken?: string;
+    restaurant?: RestaurantProfile;
+    tableNumber?: string;
+    categories?: MenuCategory[];
+    menuItems?: MenuItem[];
+    reviews?: ReviewRecord[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!remoteQueryKey || !resolvedSlug || !resolvedTable) {
+      return;
+    }
+    let active = true;
+    const existingGuestSessionToken = getStoredGuestSessionToken(resolvedSlug, resolvedTable);
+    void validateTableQrRemote({
+      slug: resolvedSlug,
+      tableNumber: resolvedTable,
+      token,
+      guestSessionToken: existingGuestSessionToken,
+    }).then((res) => {
+      if (!active) return;
+      if (!res.ok) {
+        setRemoteState({
+          key: remoteQueryKey,
+          valid: false,
+          reason: 'backend-error',
+          title: 'Unable to Verify QR Code',
+          message: res.error,
+        });
+        return;
+      }
+      if (!res.data.valid || !res.data.restaurant || !res.data.table) {
+        setRemoteState({
+          key: remoteQueryKey,
+          valid: false,
+          reason: res.data.reason,
+          title: res.data.title || 'Invalid QR Code',
+          message: res.data.message || 'Please scan the QR standee on your table.',
+        });
+        return;
+      }
+      if (res.data.guestSessionToken) {
+        setStoredGuestSessionToken(resolvedSlug, resolvedTable, res.data.guestSessionToken);
+      }
+      setRemoteState({
+        key: remoteQueryKey,
+        valid: true,
+        title: '',
+        message: '',
+        guestSessionToken: res.data.guestSessionToken,
+        restaurant: res.data.restaurant,
+        tableNumber: res.data.table.number,
+        categories: res.data.categories || [],
+        menuItems: res.data.menuItems || [],
+        reviews: res.data.reviews || [],
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [remoteQueryKey, resolvedSlug, resolvedTable, token]);
+
+  const remoteLoading = Boolean(remoteQueryKey && (!remoteState || remoteState.key !== remoteQueryKey));
+
+  const localValidation = useMemo(
     () =>
       validateCustomerQrEntry({
         restaurants: state.restaurants,
@@ -930,6 +1182,49 @@ export const Menu: React.FC = () => {
     [state.restaurants, state.tables, state.subscriptions, resolvedSlug, resolvedTable, token]
   );
 
+  if (remoteLoading) {
+    return (
+      <div
+        className="scanza-menu-root"
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 20,
+          background: 'var(--sm-bg, #E9DFDA)',
+          color: 'var(--sm-primary, #234E4B)',
+          fontWeight: 600,
+        }}
+      >
+        Verifying table QR menu...
+      </div>
+    );
+  }
+
+  const validation = shouldUseRemoteQrValidation && remoteState
+    ? remoteState.valid && remoteState.restaurant && remoteState.tableNumber
+      ? {
+          valid: true as const,
+          restaurant: remoteState.restaurant,
+          tableNumber: remoteState.tableNumber,
+          tokenVerified: true,
+        }
+      : {
+          valid: false as const,
+          reason: (remoteState.reason || 'invalid-token') as 'missing-qr',
+          title: remoteState.title,
+          message: remoteState.message,
+        }
+    : localValidation.valid
+    ? {
+        valid: true as const,
+        restaurant: localValidation.restaurant,
+        tableNumber: localValidation.table.number,
+        tokenVerified: localValidation.tokenVerified,
+      }
+    : localValidation;
+
   if (!validation.valid) {
     const isMissingQr = validation.reason === 'missing-qr';
     return (
@@ -941,18 +1236,18 @@ export const Menu: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'center',
           padding: 20,
-          background: '#F7F9F8',
+          background: 'var(--sm-bg, #E9DFDA)',
         }}
       >
         <div
           style={{
             maxWidth: 460,
             width: '100%',
-            background: '#FFFFFF',
-            border: '1px solid #E0E7E5',
+            background: 'var(--sm-surface, #FAF7F5)',
+            border: '1px solid var(--sm-border, #CBBDB6)',
             borderRadius: 18,
             padding: 28,
-            boxShadow: '0 14px 34px rgba(0, 97, 89, 0.08)',
+            boxShadow: '0 14px 34px rgba(35, 78, 75, 0.09)',
           }}
         >
           <div
@@ -960,9 +1255,9 @@ export const Menu: React.FC = () => {
               width: 46,
               height: 46,
               borderRadius: 12,
-              background: isMissingQr ? '#EDF6F5' : '#FDF2F0',
-              border: `1px solid ${isMissingQr ? 'rgba(0, 97, 89, 0.3)' : 'rgba(239, 132, 120, 0.55)'}`,
-              color: isMissingQr ? '#006159' : '#B84539',
+              background: isMissingQr ? 'var(--sm-soft, #F3ECE8)' : 'var(--color-coral-tint, #F6E4DE)',
+              border: `1px solid ${isMissingQr ? 'var(--color-teal-border)' : 'var(--color-coral-border)'}`,
+              color: isMissingQr ? 'var(--sm-primary, #234E4B)' : 'var(--color-coral-deep, #9E3419)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -972,10 +1267,10 @@ export const Menu: React.FC = () => {
             {isMissingQr ? <QrCode size={22} /> : <AlertCircle size={22} />}
           </div>
 
-          <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 700, color: '#0E2422' }}>
+          <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 700, color: 'var(--sm-text, #234E4B)' }}>
             {validation.title}
           </h1>
-          <p style={{ margin: '0 0 18px', fontSize: 14, color: '#435755', lineHeight: 1.55 }}>
+          <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--sm-muted, #355D5A)', lineHeight: 1.55 }}>
             {validation.message}
           </p>
 
@@ -984,8 +1279,8 @@ export const Menu: React.FC = () => {
               style={{
                 padding: 14,
                 borderRadius: 12,
-                background: '#F7F9F8',
-                border: '1px solid #E0E7E5',
+                background: 'var(--sm-soft, #F3ECE8)',
+                border: '1px solid var(--sm-border, #CBBDB6)',
                 marginBottom: 18,
               }}
             >
@@ -997,7 +1292,10 @@ export const Menu: React.FC = () => {
                   className="sm-search-input"
                   style={{ paddingLeft: 12, paddingRight: 12, borderRadius: 9, height: 38 }}
                   value={manualSlug}
-                  onChange={(e) => setManualSlug(e.target.value)}
+                  onChange={(e) => {
+                    setManualSlug(e.target.value);
+                    if (manualQrError) setManualQrError(null);
+                  }}
                   placeholder="restaurant-slug"
                   aria-label="Restaurant slug"
                 />
@@ -1005,16 +1303,41 @@ export const Menu: React.FC = () => {
                   className="sm-search-input"
                   style={{ paddingLeft: 12, paddingRight: 12, borderRadius: 9, height: 38 }}
                   value={manualTable}
-                  onChange={(e) => setManualTable(e.target.value)}
+                  onChange={(e) => {
+                    setManualTable(e.target.value);
+                    if (manualQrError) setManualQrError(null);
+                  }}
                   placeholder="T-05"
                   aria-label="Table number"
                 />
               </div>
+              {manualQrError && (
+                <p
+                  role="alert"
+                  style={{
+                    margin: '0 0 10px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: 'var(--color-coral-deep, #9E3419)',
+                  }}
+                >
+                  {manualQrError}
+                </p>
+              )}
               <button
                 type="button"
                 className="sm-primary-btn"
                 style={{ width: '100%', height: 40 }}
-                onClick={() => navigate(buildTableQrPath(manualSlug, manualTable))}
+                onClick={() => {
+                  const cleanSlug = manualSlug.trim().toLowerCase();
+                  const cleanTable = manualTable.trim();
+                  if (!cleanSlug || !cleanTable) {
+                    setManualQrError('Enter both a restaurant slug and table number (e.g. T-05).');
+                    return;
+                  }
+                  setManualQrError(null);
+                  navigate(buildTableQrPath(cleanSlug, cleanTable));
+                }}
               >
                 Validate &amp; Open Table Menu <ArrowRight size={15} />
               </button>
@@ -1037,9 +1360,20 @@ export const Menu: React.FC = () => {
 
   return (
     <ValidatedCustomerMenu
-      key={`${validation.restaurant.id}:${validation.table.number}`}
+      key={`${validation.restaurant.id}:${validation.tableNumber}`}
       restaurant={validation.restaurant}
-      tableNumber={validation.table.number}
+      tableNumber={validation.tableNumber}
+      remoteQrData={
+        shouldUseRemoteQrValidation && remoteState?.valid && token && remoteState.guestSessionToken
+          ? {
+              token,
+              guestSessionToken: remoteState.guestSessionToken,
+              categories: remoteState.categories || [],
+              menuItems: remoteState.menuItems || [],
+              reviews: remoteState.reviews || [],
+            }
+          : undefined
+      }
     />
   );
 };

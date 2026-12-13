@@ -21,10 +21,30 @@ export function ProtectedRoute({
   requireTenantSlugMatch = false,
   children,
 }: ProtectedRouteProps) {
-  const { state, activeRestaurant, isExplicitLogout, signOutDemo } = useScanzaStore();
+  const { state, activeRestaurant, isExplicitLogout, authLoading, signOutDemo } = useScanzaStore();
   const location = useLocation();
   const params = useParams<{ restaurantSlug?: string }>();
   const session = state.authSession;
+
+  if (authLoading && !(session.signedIn && session.isDemoSession)) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'var(--color-background, #E9DFDA)',
+          color: 'var(--color-teal, #234E4B)',
+          fontFamily: 'var(--scz-font)',
+          fontSize: 14,
+          fontWeight: 600,
+        }}
+      >
+        Verifying workspace session...
+      </div>
+    );
+  }
 
   if (!session.signedIn) {
     // Explicit logout must land directly on /login without ?redirect= race
@@ -41,19 +61,33 @@ export function ProtectedRoute({
     return <Navigate to={`/login?reason=expired&redirect=${redirect}`} replace />;
   }
 
+  // Verified Supabase owner who hasn't created a restaurant yet goes to Onboarding
+  if (
+    !session.isDemoSession &&
+    session.role === 'Owner' &&
+    !session.restaurantId &&
+    route !== '/onboarding' &&
+    route !== '/account'
+  ) {
+    return <Navigate to="/onboarding" replace />;
+  }
+
   const sessionSlug =
     session.restaurantSlug ||
     state.restaurants.find((r) => r.id === session.restaurantId)?.slug ||
     activeRestaurant.slug;
 
-  if (!canAccessRoute(session, route)) {
+  if (
+    !canAccessRoute(session, route) ||
+    (route === '/platform-admin' && !session.isDemoSession && !session.emailVerified)
+  ) {
     const homeRoute = getDefaultHomeRoute(session.role, sessionSlug);
     return (
       <div
         style={{
           minHeight: '100vh',
-          background: 'var(--scz-bg-secondary, #F7F9F8)',
-          color: 'var(--scz-text, #0E2422)',
+          background: 'var(--color-background, #E9DFDA)',
+          color: 'var(--color-text-primary, #234E4B)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -65,8 +99,8 @@ export function ProtectedRoute({
           style={{
             maxWidth: 480,
             width: '100%',
-            background: '#FFFFFF',
-            border: '1px solid var(--scz-border, #E0E7E5)',
+            background: 'var(--color-surface, #FAF7F5)',
+            border: '1px solid var(--color-border, #CBBDB6)',
             borderRadius: 18,
             padding: 28,
             boxShadow: 'var(--scz-shadow-md)',
@@ -77,9 +111,9 @@ export function ProtectedRoute({
               width: 44,
               height: 44,
               borderRadius: 12,
-              background: '#FDF2F0',
-              border: '1px solid rgba(239, 132, 120, 0.5)',
-              color: '#B84539',
+              background: 'var(--color-coral-tint, #F6E4DE)',
+              border: '1px solid var(--color-coral-border)',
+              color: 'var(--color-coral-deep, #9E3419)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -101,7 +135,7 @@ export function ProtectedRoute({
             style={{
               padding: 12,
               borderRadius: 10,
-              background: 'var(--scz-teal-tint, #EDF6F5)',
+              background: 'var(--color-surface-muted, #F3ECE8)',
               border: '1px solid var(--scz-teal-border)',
               fontSize: 12.5,
               color: 'var(--scz-teal)',
@@ -120,9 +154,9 @@ export function ProtectedRoute({
                 minWidth: 160,
                 height: 42,
                 borderRadius: 10,
-                background: 'var(--scz-coral, #EF8478)',
-                border: '1px solid var(--scz-coral-border)',
-                color: '#0E2422',
+                background: 'var(--color-coral, #EC6745)',
+                border: '1px solid var(--color-coral-border)',
+                color: 'var(--color-coral-ink, #FAF7F5)',
                 fontWeight: 700,
                 fontSize: 13.5,
                 textDecoration: 'none',
@@ -143,9 +177,9 @@ export function ProtectedRoute({
                 height: 42,
                 padding: '0 16px',
                 borderRadius: 10,
-                background: '#FFFFFF',
-                border: '1px solid var(--scz-border-strong)',
-                color: 'var(--scz-teal, #006159)',
+                background: 'var(--color-surface, #FAF7F5)',
+                border: '1px solid var(--color-border-strong)',
+                color: 'var(--color-teal, #234E4B)',
                 fontWeight: 600,
                 fontSize: 13.5,
                 cursor: 'pointer',
@@ -172,8 +206,8 @@ export function ProtectedRoute({
         <div
           style={{
             minHeight: '100vh',
-            background: 'var(--scz-bg-secondary, #F7F9F8)',
-            color: 'var(--scz-text, #0E2422)',
+            background: 'var(--color-background, #E9DFDA)',
+            color: 'var(--color-text-primary, #234E4B)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -185,8 +219,8 @@ export function ProtectedRoute({
             style={{
               maxWidth: 490,
               width: '100%',
-              background: '#FFFFFF',
-              border: '1px solid var(--scz-border, #E0E7E5)',
+              background: 'var(--color-surface, #FAF7F5)',
+              border: '1px solid var(--color-border, #CBBDB6)',
               borderRadius: 18,
               padding: 28,
               boxShadow: 'var(--scz-shadow-md)',
@@ -197,9 +231,9 @@ export function ProtectedRoute({
                 width: 44,
                 height: 44,
                 borderRadius: 12,
-                background: '#FDF2F0',
-                border: '1px solid rgba(239, 132, 120, 0.5)',
-                color: '#B84539',
+                background: 'var(--color-coral-tint, #F6E4DE)',
+                border: '1px solid var(--color-coral-border)',
+                color: 'var(--color-coral-deep, #9E3419)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -234,8 +268,8 @@ export function ProtectedRoute({
                   minWidth: 180,
                   height: 42,
                   borderRadius: 10,
-                  background: '#006159',
-                  color: '#FFFFFF',
+                  background: 'var(--color-teal, #234E4B)',
+                  color: 'var(--color-teal-ink, #FAF7F5)',
                   fontWeight: 700,
                   fontSize: 13.5,
                   textDecoration: 'none',
@@ -255,9 +289,9 @@ export function ProtectedRoute({
                   height: 42,
                   padding: '0 16px',
                   borderRadius: 10,
-                  background: '#FFFFFF',
-                  border: '1px solid var(--scz-border-strong)',
-                  color: '#0E2422',
+                  background: 'var(--color-surface, #FAF7F5)',
+                  border: '1px solid var(--color-border-strong)',
+                  color: 'var(--color-text-primary, #234E4B)',
                   fontWeight: 600,
                   fontSize: 13.5,
                   cursor: 'pointer',

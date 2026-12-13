@@ -26,6 +26,7 @@ import type {
   RestaurantProfile,
   ScanzaOrder,
   ServiceRequestRecord,
+  StaffInvitation,
   StaffMember,
   TableZone,
 } from '../../types/scanza';
@@ -506,7 +507,7 @@ export const TablesView: FC<{
                     </button>
                   )}
                   <Link
-                    to={buildTableQrPath(activeRestaurant.slug, t.number)}
+                    to={buildTableQrPath(activeRestaurant.slug, t.number, t.qrToken)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="os-btn os-btn-sm"
@@ -716,14 +717,25 @@ export const WaitersView: FC<{
 export const StaffView: FC<{
   restaurantSlug: string;
   staff: StaffMember[];
+  invitations?: StaffInvitation[];
   onOpenAddStaff: () => void;
   onToggleShift: (id: string) => void;
-}> = ({ restaurantSlug, staff, onOpenAddStaff, onToggleShift }) => (
+  onRemoveStaff?: (id: string) => void;
+  onRevokeInvitation?: (id: string) => void;
+}> = ({
+  restaurantSlug,
+  staff,
+  invitations = [],
+  onOpenAddStaff,
+  onToggleShift,
+  onRemoveStaff,
+  onRevokeInvitation,
+}) => (
   <div>
     <div className="os-page-head">
       <div>
         <h1 className="os-page-title">Staff Directory & Shifts</h1>
-        <p className="os-page-sub">Manage team rosters, roles, attendance, and duty status</p>
+        <p className="os-page-sub">Manage team rosters, roles, invitations, and duty status</p>
       </div>
       <div className="os-head-actions">
         <Link to={buildRestaurantRoute(restaurantSlug, 'staff')} className="os-btn" style={{ textDecoration: 'none' }}>
@@ -732,12 +744,12 @@ export const StaffView: FC<{
         </Link>
         <button type="button" className="os-btn os-btn-primary" onClick={onOpenAddStaff}>
           <UserPlus size={15} />
-          Add Team Member
+          Invite Team Member
         </button>
       </div>
     </div>
 
-    <div className="os-card">
+    <div className="os-card" style={{ marginBottom: 16 }}>
       {staff.length === 0 ? (
         <div className="os-empty-state">No staff members added to this restaurant yet.</div>
       ) : (
@@ -760,7 +772,7 @@ export const StaffView: FC<{
                 <td>
                   <strong>{m.name}</strong>
                   <div style={{ fontSize: 11, color: 'var(--os-muted)' }}>
-                    {m.employeeId} · {m.phone}
+                    {m.employeeId} · {m.phone || m.email}
                   </div>
                 </td>
                 <td>{m.role}</td>
@@ -781,13 +793,24 @@ export const StaffView: FC<{
                   </span>
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="os-btn os-btn-sm"
-                    onClick={() => onToggleShift(m.id)}
-                  >
-                    Cycle Shift
-                  </button>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="os-btn os-btn-sm"
+                      onClick={() => onToggleShift(m.id)}
+                    >
+                      Cycle Shift
+                    </button>
+                    {onRemoveStaff && m.role !== 'Owner' && (
+                      <button
+                        type="button"
+                        className="os-btn os-btn-sm os-btn-danger"
+                        onClick={() => onRemoveStaff(m.id)}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -796,5 +819,59 @@ export const StaffView: FC<{
       </div>
       )}
     </div>
+
+    {invitations.length > 0 && (
+      <div className="os-card">
+        <h2 className="os-card-title" style={{ marginBottom: 10 }}>
+          Staff Invitations ({invitations.length})
+        </h2>
+        <div className="os-table-wrap">
+          <table className="os-table">
+            <thead>
+              <tr>
+                <th>Invitee</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {invitations.map((inv) => (
+                <tr key={inv.id}>
+                  <td><strong>{inv.name}</strong></td>
+                  <td>{inv.email}</td>
+                  <td>{inv.role}</td>
+                  <td>
+                    <span
+                      className={`os-badge ${
+                        inv.status === 'Accepted'
+                          ? 'green'
+                          : inv.status === 'Revoked'
+                            ? 'red'
+                            : 'amber'
+                      }`}
+                    >
+                      {inv.status}
+                    </span>
+                  </td>
+                  <td>
+                    {inv.status === 'Pending' && onRevokeInvitation && (
+                      <button
+                        type="button"
+                        className="os-btn os-btn-sm"
+                        onClick={() => onRevokeInvitation(inv.id)}
+                      >
+                        Revoke
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )}
   </div>
 );

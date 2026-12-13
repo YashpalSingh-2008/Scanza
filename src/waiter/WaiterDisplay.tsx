@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
+import { BackendStatusBanner } from '../components/BackendStatusBanner';
 import { useScanzaStore } from '../store/scanzaStore';
 import { buildRestaurantRoute, canAccessRoute } from '../services/permissions';
 import {
@@ -380,6 +381,7 @@ export default function WaiterDisplay() {
       </header>
 
       <main className="wt-container">
+        <BackendStatusBanner />
         {/* KPI Command Strip */}
         <section className="wt-kpis" aria-label="Waiter shift summary">
           <div className="wt-kpi">
@@ -660,7 +662,7 @@ export default function WaiterDisplay() {
                           style={{
                             padding: '7px 9px',
                             borderRadius: 8,
-                            background: '#ffffff',
+                            background: 'var(--wt-surface)',
                             border: '1px solid var(--wt-border)',
                             fontSize: 13,
                           }}
@@ -755,7 +757,7 @@ export default function WaiterDisplay() {
                     </div>
 
                     {req.note && (
-                      <div style={{ fontSize: 13, background: '#ffffff', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--wt-border)' }}>
+                      <div style={{ fontSize: 13, background: 'var(--wt-surface)', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--wt-border)' }}>
                         “{req.note}”
                       </div>
                     )}
@@ -950,7 +952,7 @@ export default function WaiterDisplay() {
                       padding: 12,
                       borderRadius: 12,
                       border: '1px solid var(--wt-border)',
-                      background: n.read ? '#ffffff' : '#f9fff0',
+                      background: n.read ? 'var(--wt-surface)' : 'var(--color-coral-tint, #F6E4DE)',
                       cursor: 'pointer',
                     }}
                   >

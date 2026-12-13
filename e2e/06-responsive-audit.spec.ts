@@ -4,6 +4,7 @@ import { attachErrorAudit, assertNoCriticalErrors, signInWithRolePreset } from '
 const VIEWPORTS = [
   { name: 'Desktop', width: 1440, height: 900 },
   { name: 'Laptop', width: 1366, height: 768 },
+  { name: 'TabletLandscape', width: 1024, height: 768 },
   { name: 'Tablet', width: 768, height: 1024 },
   { name: 'Mobile', width: 390, height: 844 },
   { name: 'CompactMobile', width: 360, height: 800 },
@@ -20,6 +21,8 @@ test.describe('9. Responsive Layout Audit (Desktop, Laptop, Tablet, Mobile, 360p
       const overflowErrors: string[] = [];
 
       const checkOverflow = async (label: string) => {
+        await page.waitForLoadState('domcontentloaded');
+        await page.waitForTimeout(120);
         const metrics = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
           innerWidth: window.innerWidth,
@@ -36,10 +39,12 @@ test.describe('9. Responsive Layout Audit (Desktop, Laptop, Tablet, Mobile, 360p
       await checkOverflow(`Homepage (${vp.name})`);
 
       await page.goto('/faq');
+      await expect(page).toHaveURL(/\/faq$/);
       await expect(page.locator('h1')).toBeVisible();
       await checkOverflow(`FAQ (${vp.name})`);
 
       await page.goto('/login');
+      await expect(page).toHaveURL(/\/login/);
       await expect(page.locator('h2.auth-card-title')).toBeVisible();
       await checkOverflow(`Login (${vp.name})`);
 

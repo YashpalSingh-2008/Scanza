@@ -43,7 +43,7 @@ export function ScanzaLogo({
           width="64"
           height="64"
           rx="16"
-          fill={isOnDark ? '#EF8478' : '#006159'}
+          fill={isOnDark ? '#EC6745' : '#234E4B'}
         />
         <rect
           x="13"
@@ -51,7 +51,7 @@ export function ScanzaLogo({
           width="16"
           height="16"
           rx="4.5"
-          stroke={isOnDark ? '#0E2422' : '#FFFFFF'}
+          stroke={isOnDark ? '#163331' : '#E9DFDA'}
           strokeWidth="3.5"
         />
         <rect
@@ -60,7 +60,7 @@ export function ScanzaLogo({
           width="5"
           height="5"
           rx="1.5"
-          fill={isOnDark ? '#FFFFFF' : '#EF8478'}
+          fill={isOnDark ? '#FAF7F5' : '#EC6745'}
         />
         <rect
           x="35"
@@ -68,7 +68,7 @@ export function ScanzaLogo({
           width="16"
           height="16"
           rx="4.5"
-          stroke={isOnDark ? '#FFFFFF' : '#EF8478'}
+          stroke={isOnDark ? '#FAF7F5' : '#EC6745'}
           strokeWidth="3.5"
         />
         <rect
@@ -77,7 +77,7 @@ export function ScanzaLogo({
           width="5"
           height="5"
           rx="1.5"
-          fill={isOnDark ? '#0E2422' : '#FFFFFF'}
+          fill={isOnDark ? '#163331' : '#E9DFDA'}
         />
         <rect
           x="13"
@@ -85,7 +85,7 @@ export function ScanzaLogo({
           width="16"
           height="16"
           rx="4.5"
-          stroke={isOnDark ? '#FFFFFF' : '#EF8478'}
+          stroke={isOnDark ? '#FAF7F5' : '#EC6745'}
           strokeWidth="3.5"
         />
         <rect
@@ -94,11 +94,11 @@ export function ScanzaLogo({
           width="5"
           height="5"
           rx="1.5"
-          fill={isOnDark ? '#0E2422' : '#FFFFFF'}
+          fill={isOnDark ? '#163331' : '#E9DFDA'}
         />
         <path
           d="M36 37C36 35.3431 37.3431 34 39 34H49C50.6569 34 52 35.3431 52 37V39H39.5V41.5H48.5C50.433 41.5 52 43.067 52 45V48C52 49.6569 50.6569 51 49 51H38.5C36.8431 51 35.5 49.6569 35.5 48V46H48.5V43.5H39.5C37.567 43.5 36 41.933 36 40V37Z"
-          fill={isOnDark ? '#0E2422' : '#FFFFFF'}
+          fill={isOnDark ? '#163331' : '#E9DFDA'}
         />
       </svg>
 

@@ -1,12 +1,31 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { createEmptyAuthSession, scanzaDemoRepository } from '../services/scanzaRepository';
+import type { User } from '@supabase/supabase-js';
+import { createEmptyAuthSession, createSeedSnapshot, scanzaDemoRepository } from '../services/scanzaRepository';
 import type { ScanzaStateSnapshot } from '../services/scanzaRepository';
-import { buildSessionPayload } from '../services/authService';
-import { computePlanPriceInr } from '../services/plansService';
+import { buildSessionPayload, scanzaAuthService } from '../services/authService';
+import { addonService, DEFAULT_ADDON_CONFIGS } from '../services/addonService';
+import { entitlementService } from '../services/entitlementService';
+import { membershipService } from '../services/membershipService';
+import { menuService } from '../services/menuService';
+import { operationsService } from '../services/operationsService';
+import { orderService } from '../services/orderService';
+import { orderStatusService } from '../services/orderStatusService';
+import { paymentService } from '../services/paymentService';
+import { computePlanPriceInr, DEFAULT_SUBSCRIPTION_FEATURES } from '../services/plansService';
+import { profileService } from '../services/profileService';
+import { subscribeToRestaurantRealtime, type RealtimeStatus } from '../services/realtimeService';
+import { restaurantService } from '../services/restaurantService';
+import { serviceRequestService } from '../services/serviceRequestService';
+import { dbRoleToStaffRole } from '../services/serviceUtils';
+import { subscriptionService } from '../services/subscriptionService';
+import { supportService } from '../services/supportService';
+import { tableService } from '../services/tableService';
+import { getSupabaseClient, IS_LOCAL_DEV_PRESETS_ENABLED, supabaseConfigState } from '../lib/supabase';
 import { getOrderStatusLabel, normalizeTableNumber } from '../utils/scanzaFormatters';
 import type {
   ActivityLogRecord,
+  AddonConfig,
   BillingCycle,
   CampaignRecord,
   CurrencyCode,
@@ -22,8 +41,15 @@ import type {
   OrderStatus,
   OrderType,
   PaymentMethod,
+  PendingStaffInvitation,
+  PlanFeatureMapping,
+  PlatformAnnouncement,
+  PlatformOverviewSnapshot,
   PlatformSettings,
+  PurchaseOrderRecord,
   ReservationRecord,
+  ResourceLimitKey,
+  RestaurantAddonRecord,
   RestaurantProfile,
   RestaurantStatus,
   RestaurantSubscription,
@@ -37,6 +63,10 @@ import type {
   StaffInvitation,
   StaffMember,
   StaffRole,
+  SubscriptionEntitlementsSnapshot,
+  SubscriptionEventRecord,
+  SubscriptionFeatureDef,
+  SubscriptionFeatureKey,
   SubscriptionPlanConfig,
   SubscriptionPlanId,
   SubscriptionStatus,
@@ -138,6 +168,14 @@ export interface ScanzaStoreContextValue {
   state: ScanzaStateSnapshot;
   activeRestaurant: RestaurantProfile;
   isExplicitLogout: boolean;
+  authLoading: boolean;
+  dataLoading: boolean;
+  backendError: string | null;
+  realtimeStatus: RealtimeStatus;
+  clearBackendError: () => void;
+  refreshWorkspace: () => Promise<void>;
+  hydrateSupabaseUser: (user: User, rememberMe?: boolean) => Promise<ScanzaAuthSession | null>;
+  signOutSession: () => Promise<void>;
   setActiveRestaurantId: (id: string) => void;
   getRestaurantBySlug: (slug?: string) => RestaurantProfile | undefined;
 
@@ -161,6 +199,11 @@ export interface ScanzaStoreContextValue {
   getActivityLogsForRestaurant: (restaurantId: string) => ActivityLogRecord[];
   getIntegrationsForRestaurant: (restaurantId: string) => IntegrationRecord[];
   getSubscriptionForRestaurant: (restaurantId: string) => RestaurantSubscription | undefined;
+  getPurchaseOrdersForRestaurant: (restaurantId: string) => PurchaseOrderRecord[];
+  pendingInvitations: PendingStaffInvitation[];
+  refreshPendingInvitations: () => Promise<void>;
+  acceptPendingInvitation: (inviteId: string) => Promise<{ ok: boolean; error?: string }>;
+  rejectPendingInvitation: (inviteId: string) => Promise<{ ok: boolean; error?: string }>;
 
   // Shared Ordering Lifecycle Actions
   placeCustomerOrder: (input: PlaceCustomerOrderInput) => ScanzaOrder;
@@ -235,6 +278,7 @@ export interface ScanzaStoreContextValue {
     zone: StaffMember['zone'];
   }) => void;
   revokeStaffInvitation: (invId: string) => void;
+  removeStaffMember: (staffId: string) => void;
   createShift: (input: Omit<ShiftRecord, 'id' | 'status'>) => void;
   updateShiftStatus: (shiftId: string, status: ShiftRecord['status']) => void;
 
@@ -250,6 +294,26 @@ export interface ScanzaStoreContextValue {
   moderateReview: (reviewId: string, status: 'published' | 'flagged' | 'hidden', reason?: string) => void;
 
   // Subscriptions, Support & Platform Admin
+  platformOverview: PlatformOverviewSnapshot | null;
+  platformAnnouncements: PlatformAnnouncement[];
+  refreshPlatformOverview: () => Promise<void>;
+  adminManageAnnouncement: (input: {
+    id?: string | null;
+    title: string;
+    message: string;
+    severity: PlatformAnnouncement['severity'];
+    targetAudience: PlatformAnnouncement['targetAudience'];
+    isActive: boolean;
+    endsAt?: string | null;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  adminDeleteAnnouncement: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  subscriptionFeatures: SubscriptionFeatureDef[];
+  planFeaturesMatrix: PlanFeatureMapping[];
+  addonsCatalog: AddonConfig[];
+  restaurantAddons: RestaurantAddonRecord[];
+  subscriptionEvents: SubscriptionEventRecord[];
+  activeEntitlements: SubscriptionEntitlementsSnapshot;
+  refreshEntitlements: () => Promise<void>;
   activateSubscription: (
     restaurantId: string,
     planId: SubscriptionPlanId,
@@ -257,8 +321,72 @@ export interface ScanzaStoreContextValue {
     startTrial?: boolean
   ) => RestaurantSubscription;
   cancelSubscription: (restaurantId: string) => void;
+  scheduleSubscriptionChange: (input: {
+    restaurantId: string;
+    planSlug?: string | null;
+    billingCycle?: BillingCycle | null;
+    cancelAtPeriodEnd?: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  reactivateSubscription: (restaurantId: string) => Promise<{ ok: boolean; error?: string }>;
   renewSubscription: (restaurantId: string) => void;
   adminUpdatePlan: (planId: SubscriptionPlanId, patch: Partial<SubscriptionPlanConfig>) => void;
+  adminUpsertPlan: (input: {
+    slug: string;
+    name: string;
+    tagline: string;
+    monthlyPriceInr: number;
+    annualPriceInr: number;
+    limits: Partial<Record<ResourceLimitKey, number | null>>;
+    trialDays: number;
+    trialEnabled: boolean;
+    gracePeriodDays: number;
+    isPopular: boolean;
+    isPublic: boolean;
+    isActive: boolean;
+    isCustomPricing: boolean;
+    displayOrder: number;
+    features?: Partial<Record<SubscriptionFeatureKey, boolean>> | null;
+    archive?: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  adminSetPlanFeatures: (
+    planDbId: string,
+    featureMap: Partial<Record<SubscriptionFeatureKey, boolean>>
+  ) => Promise<{ ok: boolean; error?: string }>;
+  adminUpsertAddon: (input: {
+    slug: string;
+    name: string;
+    description: string;
+    addonType: AddonConfig['addonType'];
+    monthlyPriceInr: number;
+    annualPriceInr: number;
+    isRecurring: boolean;
+    applicablePlanSlugs: string[];
+    grantedFeatureKeys: SubscriptionFeatureKey[];
+    resourceDeltas: Partial<Record<ResourceLimitKey, number>>;
+    maxQuantityPerRestaurant: number;
+    isActive: boolean;
+    isPublic: boolean;
+    displayOrder: number;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  adminManageSubscription: (input: {
+    restaurantId: string;
+    action:
+      | 'activate'
+      | 'extend_trial'
+      | 'set_grace'
+      | 'change_plan'
+      | 'suspend'
+      | 'unsuspend'
+      | 'assign_addon'
+      | 'revoke_addon';
+    planSlug?: string | null;
+    billingCycle?: BillingCycle | null;
+    extendDays?: number;
+    graceDaysOverride?: number | null;
+    reason?: string | null;
+    addonSlug?: string | null;
+    addonQuantity?: number;
+  }) => Promise<{ ok: boolean; error?: string }>;
   adminUpdateSubscriptionStatus: (restaurantId: string, status: SubscriptionStatus) => void;
   adminToggleRestaurantSuspended: (restaurantId: string) => void;
   updatePlatformSettings: (patch: Partial<PlatformSettings>) => void;
@@ -274,6 +402,16 @@ export interface ScanzaStoreContextValue {
   addInventoryItem: (item: Omit<InventoryItem, 'id' | 'restaurantId' | 'maxStock' | 'lastUpdated'>) => void;
   adjustInventoryQuantity: (itemId: string, delta: number) => void;
   addSupplier: (sup: Pick<SupplierRecord, 'company' | 'name' | 'phone' | 'email'>) => void;
+  createPurchaseOrder: (input: {
+    supplierName: string;
+    inventoryItemId?: string;
+    itemName: string;
+    quantity: number;
+    unit: string;
+    unitCost: number;
+    notes?: string;
+  }) => void;
+  receivePurchaseOrder: (poId: string) => void;
   addCampaign: (cmp: Pick<CampaignRecord, 'name' | 'code' | 'type' | 'valueLabel' | 'validUntil'>) => void;
   toggleCampaignStatus: (cmpId: string) => void;
   toggleIntegration: (intId: string) => void;
@@ -293,54 +431,1005 @@ export interface ScanzaStoreContextValue {
 
 import type { CartItem } from '../types/scanza';
 
+function createEmptyLiveSnapshot(authSession: ScanzaAuthSession): ScanzaStateSnapshot {
+  const base = createSeedSnapshot();
+  return {
+    ...base,
+    restaurants: [],
+    activeRestaurantId: '',
+    categories: [],
+    menuItems: [],
+    tables: [],
+    orders: [],
+    serviceRequests: [],
+    reservations: [],
+    staff: [],
+    shifts: [],
+    staffInvitations: [],
+    customers: [],
+    reviews: [],
+    inventory: [],
+    suppliers: [],
+    transactions: [],
+    campaigns: [],
+    notifications: [],
+    activityLogs: [],
+    integrations: [],
+    subscriptions: [],
+    subscriptionInvoices: [],
+    supportTickets: [],
+    authSession,
+  };
+}
+
+function createUnassignedRestaurantPlaceholder(): RestaurantProfile {
+  return {
+    ...createSeedSnapshot().restaurants[0],
+    id: '',
+    slug: '',
+    name: 'Workspace Setup Pending',
+    monogram: 'SC',
+    tagline: 'Complete restaurant onboarding to launch your workspace',
+    description: '',
+    location: 'Location Pending',
+    address: '',
+    phone: '',
+    email: '',
+    onboardingCompleted: false,
+    kpiSnapshot: {
+      revenue: 0,
+      revenueDelta: 0,
+      orders: 0,
+      ordersDelta: 0,
+      aov: 0,
+      aovDelta: 0,
+      prepMins: 0,
+      prepDelta: 0,
+      satisfaction: 0,
+      satisfactionDelta: 0,
+    },
+  };
+}
+
+const UNASSIGNED_PLACEHOLDER = createUnassignedRestaurantPlaceholder();
+
 const ScanzaStoreContext = createContext<ScanzaStoreContextValue | null>(null);
 
 export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
   const clientIdRef = useRef<string>(createUniqueId('tab'));
   const [state, setState] = useState<ScanzaStateSnapshot>(() =>
-    scanzaDemoRepository.loadSnapshot()
+    IS_LOCAL_DEV_PRESETS_ENABLED
+      ? scanzaDemoRepository.loadSnapshot()
+      : createEmptyLiveSnapshot(createEmptyAuthSession())
   );
+  const [platformOverview, setPlatformOverview] = useState<PlatformOverviewSnapshot | null>(null);
+  const [platformAnnouncements, setPlatformAnnouncements] = useState<PlatformAnnouncement[]>([]);
   const [isExplicitLogout, setIsExplicitLogout] = useState(false);
+  const [authLoading, setAuthLoading] = useState<boolean>(supabaseConfigState.isConfigured);
+  const [dataLoading, setDataLoading] = useState<boolean>(false);
+  const [backendError, setBackendError] = useState<string | null>(null);
+  const [realtimeStatus, setRealtimeStatus] = useState<RealtimeStatus>('connecting');
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrderRecord[]>([]);
+  const [pendingInvitations, setPendingInvitations] = useState<PendingStaffInvitation[]>([]);
+  const [subscriptionFeatures, setSubscriptionFeatures] = useState<SubscriptionFeatureDef[]>(
+    () => DEFAULT_SUBSCRIPTION_FEATURES
+  );
+  const [planFeaturesMatrix, setPlanFeaturesMatrix] = useState<PlanFeatureMapping[]>([]);
+  const [addonsCatalog, setAddonsCatalog] = useState<AddonConfig[]>(() => DEFAULT_ADDON_CONFIGS);
+  const addonsCatalogRef = useRef<AddonConfig[]>(addonsCatalog);
+  useEffect(() => {
+    addonsCatalogRef.current = addonsCatalog;
+  }, [addonsCatalog]);
+  const [restaurantAddons, setRestaurantAddons] = useState<RestaurantAddonRecord[]>([]);
+  const [subscriptionEvents, setSubscriptionEvents] = useState<SubscriptionEventRecord[]>([]);
+  const [serverEntitlements, setServerEntitlements] =
+    useState<SubscriptionEntitlementsSnapshot | null>(null);
 
-  // Persist & broadcast to sibling browser tabs on local mutations
+  const clearBackendError = useCallback(() => setBackendError(null), []);
+
+  // Persist & broadcast to sibling browser tabs ONLY for explicit local Dev QA demo sessions.
+  // Live Supabase sessions use PostgreSQL + Supabase Realtime as the single source of truth.
   const commit = useCallback((updater: (prev: ScanzaStateSnapshot) => ScanzaStateSnapshot) => {
     setState((prev) => {
       const next = updater(prev);
-      scanzaDemoRepository.saveSnapshot(next, clientIdRef.current);
+      if (next.authSession.isDemoSession !== false) {
+        scanzaDemoRepository.saveSnapshot(next, clientIdRef.current);
+      }
       return next;
     });
   }, []);
 
-  // Subscribe to updates from other tabs (e.g. Customer Menu <-> Dashboard <-> KDS <-> Waiter <-> Staff)
+  const loadRestaurantOperationalData = useCallback(
+    async (restaurantId: string, restaurantSlug: string) => {
+      if (!restaurantId || restaurantId === 'platform_root') return;
+      setDataLoading(true);
+      const [catsRes, itemsRes, tablesRes, ordersRes, reqsRes, membersRes, reviewsRes, logsRes, plansRes, subRes, featCatalogRes, pfMatrixRes, addonsRes] =
+        await Promise.all([
+          menuService.fetchCategories(restaurantId),
+          menuService.fetchMenuItems(restaurantId),
+          tableService.fetchTables(restaurantId),
+          orderService.fetchOrders(restaurantId, restaurantSlug),
+          serviceRequestService.fetchServiceRequests(restaurantId),
+          membershipService.fetchRestaurantMembers(restaurantId),
+          restaurantService.fetchReviews(restaurantId),
+          restaurantService.fetchActivityLogs(restaurantId),
+          subscriptionService.fetchPlans(),
+          subscriptionService.fetchSubscriptionForRestaurant(restaurantId),
+          subscriptionService.fetchFeatureCatalog().catch(() => null),
+          subscriptionService.fetchPlanFeatures().catch(() => null),
+          addonService.fetchAddons().catch(() => null),
+        ]);
+
+      // Phase 2/3 operational & entitlement calls: fail-soft on older DB snapshots
+      const [opsData, txRes, invsRes, shiftsRes, ticketsRes, billingInvsRes, entRes, raRes, evRes] =
+        await Promise.all([
+          operationsService.fetchAllRestaurantOperations(restaurantId).catch(() => null),
+          paymentService.fetchTransactions(restaurantId).catch(() => null),
+          membershipService.fetchInvitations(restaurantId).catch(() => null),
+          membershipService.fetchShifts(restaurantId).catch(() => null),
+          supportService.fetchTicketsForRestaurant(restaurantId).catch(() => null),
+          paymentService.fetchInvoices(restaurantId, restaurantSlug).catch(() => null),
+          entitlementService.fetchRestaurantEntitlements(restaurantId).catch(() => null),
+          addonService.fetchRestaurantAddons(restaurantId, addonsCatalogRef.current).catch(() => null),
+          addonService.fetchSubscriptionEvents(restaurantId).catch(() => null),
+        ]);
+
+      setDataLoading(false);
+
+      const firstError = [
+        catsRes,
+        itemsRes,
+        tablesRes,
+        ordersRes,
+        reqsRes,
+        membersRes,
+        reviewsRes,
+        logsRes,
+      ].find((r) => !r.ok);
+
+      if (firstError && !firstError.ok) {
+        setBackendError(firstError.error);
+        return;
+      }
+
+      setBackendError(null);
+      if (opsData?.purchaseOrders) {
+        setPurchaseOrders(opsData.purchaseOrders);
+      }
+      if (featCatalogRes?.ok) setSubscriptionFeatures(featCatalogRes.data);
+      if (pfMatrixRes?.ok) setPlanFeaturesMatrix(pfMatrixRes.data);
+      if (addonsRes?.ok) setAddonsCatalog(addonsRes.data);
+      if (entRes?.ok) setServerEntitlements(entRes.data);
+      if (raRes?.ok) setRestaurantAddons(raRes.data);
+      if (evRes?.ok) setSubscriptionEvents(evRes.data);
+      setState((prev) => ({
+        ...prev,
+        categories: catsRes.ok ? catsRes.data : prev.categories,
+        menuItems: itemsRes.ok ? itemsRes.data : prev.menuItems,
+        tables: tablesRes.ok ? tablesRes.data : prev.tables,
+        orders: ordersRes.ok ? ordersRes.data : prev.orders,
+        serviceRequests: reqsRes.ok ? reqsRes.data : prev.serviceRequests,
+        staff: membersRes.ok ? membersRes.data : prev.staff,
+        reviews: reviewsRes.ok ? reviewsRes.data : prev.reviews,
+        activityLogs: logsRes.ok ? logsRes.data : prev.activityLogs,
+        subscriptionPlans: plansRes.ok && plansRes.data.length > 0 ? plansRes.data : prev.subscriptionPlans,
+        subscriptions: subRes.ok && subRes.data ? [subRes.data] : prev.subscriptions,
+        transactions: txRes?.ok ? txRes.data : prev.transactions,
+        staffInvitations: invsRes?.ok ? invsRes.data : prev.staffInvitations,
+        shifts: shiftsRes?.ok ? shiftsRes.data : prev.shifts,
+        supportTickets: ticketsRes?.ok ? ticketsRes.data : prev.supportTickets,
+        subscriptionInvoices: billingInvsRes?.ok ? billingInvsRes.data : prev.subscriptionInvoices,
+        inventory: opsData?.inventory ?? prev.inventory,
+        suppliers: opsData?.suppliers ?? prev.suppliers,
+        reservations: opsData?.reservations ?? prev.reservations,
+        customers: opsData?.customers ?? prev.customers,
+        campaigns: opsData?.campaigns ?? prev.campaigns,
+        integrations: opsData?.integrations ?? prev.integrations,
+      }));
+    },
+    []
+  );
+
+  const hydrateSupabaseUser = useCallback(
+    async (user: User, rememberMe = true): Promise<ScanzaAuthSession | null> => {
+      try {
+        const isAdmin = await profileService.isPlatformAdmin(user.id);
+        const [profileRes, membershipsRes, plansRes, featRes, pfRes, addonsRes] = await Promise.all([
+          profileService.fetchProfile(user.id),
+          membershipService.fetchMyMemberships(user.id),
+          subscriptionService.fetchPlans(isAdmin),
+          subscriptionService.fetchFeatureCatalog().catch(() => null),
+          subscriptionService.fetchPlanFeatures().catch(() => null),
+          addonService.fetchAddons(isAdmin).catch(() => null),
+        ]);
+        if (featRes?.ok) setSubscriptionFeatures(featRes.data);
+        if (pfRes?.ok) setPlanFeaturesMatrix(pfRes.data);
+        if (addonsRes?.ok) setAddonsCatalog(addonsRes.data);
+
+        if (!membershipsRes.ok) {
+          setBackendError(membershipsRes.error);
+          return null;
+        }
+
+        const profile = profileRes.ok ? profileRes.data : null;
+        const displayName =
+          profile?.full_name ||
+          (typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : '') ||
+          (user.email ? user.email.split('@')[0] : 'User');
+        const email = profile?.email || user.email || '';
+        const phone =
+          profile?.phone ||
+          (typeof user.user_metadata?.phone === 'string' ? user.user_metadata.phone : '');
+        const emailVerified = Boolean(user.email_confirmed_at);
+
+        if (isAdmin) {
+          const adminSession = buildSessionPayload({
+            userId: user.id,
+            name: displayName,
+            email,
+            phone,
+            role: 'Platform Admin',
+            restaurantId: 'platform_root',
+            restaurantSlug: 'platform',
+            restaurantName: 'SCANZA SaaS Control Plane',
+            emailVerified,
+            rememberMe,
+            isDemoSession: false,
+          });
+          const plans = plansRes.ok && plansRes.data.length > 0 ? plansRes.data : [];
+          const [allRestaurantsRes, adminWorkspaceRes, overviewRes] = await Promise.all([
+            restaurantService.fetchAllRestaurantsForAdmin(),
+            supportService.fetchPlatformAdminWorkspace(plans).catch(() => null),
+            supportService.fetchPlatformOverview().catch(() => null),
+          ]);
+          const allRestaurants = allRestaurantsRes.ok ? allRestaurantsRes.data : [];
+          const orderLists = await Promise.all(
+            allRestaurants.slice(0, 20).map((r) => orderService.fetchOrders(r.id, r.slug).catch(() => null))
+          );
+          const allAdminOrders = orderLists.flatMap((res) => (res && res.ok ? res.data : []));
+          const adminData = adminWorkspaceRes && adminWorkspaceRes.ok ? adminWorkspaceRes.data : null;
+          if (overviewRes?.ok) {
+            setPlatformOverview(overviewRes.data);
+            setPlatformAnnouncements(overviewRes.data.announcements || []);
+          }
+
+          setState((prev) => ({
+            ...createEmptyLiveSnapshot(adminSession),
+            restaurants: allRestaurants,
+            orders: allAdminOrders,
+            subscriptionPlans: plans.length > 0 ? plans : prev.subscriptionPlans,
+            subscriptions: adminData?.subscriptions ?? [],
+            supportTickets: adminData?.tickets ?? [],
+            reviews: adminData?.reviews ?? [],
+            subscriptionInvoices: overviewRes?.ok
+              ? overviewRes.data.invoices
+              : adminData?.invoices ?? [],
+            activityLogs: overviewRes?.ok
+              ? overviewRes.data.activityLogs
+              : adminData?.activityLogs ?? [],
+            platformSettings: adminData?.platformSettings ?? prev.platformSettings,
+          }));
+          setPendingInvitations([]);
+          return adminSession;
+        }
+
+        setPlatformOverview(null);
+        const [pendingRes, announcementsRes] = await Promise.all([
+          membershipService.fetchMyPendingInvitations().catch(() => null),
+          supportService.fetchActiveAnnouncements().catch(() => null),
+        ]);
+        setPendingInvitations(pendingRes && pendingRes.ok ? pendingRes.data : []);
+        setPlatformAnnouncements(announcementsRes && announcementsRes.ok ? announcementsRes.data : []);
+
+        const memberships = membershipsRes.data;
+        const restaurantIds = memberships.map((m) => m.restaurant_id);
+        const restaurantsRes = await restaurantService.fetchRestaurantsByIds(restaurantIds);
+        if (!restaurantsRes.ok) {
+          setBackendError(restaurantsRes.error);
+          return null;
+        }
+
+        const restaurants = restaurantsRes.data;
+        const primaryMembership = memberships[0];
+        const primaryRestaurant = primaryMembership
+          ? restaurants.find((r) => r.id === primaryMembership.restaurant_id) || restaurants[0]
+          : undefined;
+
+        const session = buildSessionPayload({
+          userId: user.id,
+          name: displayName,
+          email,
+          phone,
+          role: primaryMembership ? dbRoleToStaffRole(primaryMembership.role) : 'Owner',
+          restaurantId: primaryRestaurant?.id || '',
+          restaurantSlug: primaryRestaurant?.slug || '',
+          restaurantName: primaryRestaurant?.name || 'Onboarding Pending',
+          emailVerified,
+          rememberMe,
+          isDemoSession: false,
+        });
+
+        setIsExplicitLogout(false);
+        setState((prev) => ({
+          ...createEmptyLiveSnapshot(session),
+          restaurants,
+          activeRestaurantId: primaryRestaurant?.id || '',
+          subscriptionPlans: plansRes.ok && plansRes.data.length > 0 ? plansRes.data : prev.subscriptionPlans,
+        }));
+
+        if (primaryRestaurant?.id) {
+          await loadRestaurantOperationalData(primaryRestaurant.id, primaryRestaurant.slug);
+        }
+
+        return session;
+      } catch (err) {
+        setBackendError(
+          err instanceof Error ? err.message : 'Failed to hydrate authenticated workspace.'
+        );
+        return null;
+      }
+    },
+    [loadRestaurantOperationalData]
+  );
+
+  // Restore Supabase Auth session on app startup & listen to auth events
   useEffect(() => {
+    let mounted = true;
+    if (!supabaseConfigState.isConfigured) {
+      return;
+    }
+
+    const syncPublicCatalog = async () => {
+      try {
+        const hasV3 = await subscriptionService.supportsEntitlementSchemaV3();
+        if (!mounted || !hasV3) return;
+        const [pubPlans, pubFeat, pubMatrix, pubAddons] = await Promise.all([
+          subscriptionService.fetchPlans(false).catch(() => null),
+          subscriptionService.fetchFeatureCatalog().catch(() => null),
+          subscriptionService.fetchPlanFeatures().catch(() => null),
+          addonService.fetchAddons(false).catch(() => null),
+        ]);
+        if (!mounted) return;
+        if (pubFeat?.ok && pubFeat.data.length > 0) setSubscriptionFeatures(pubFeat.data);
+        if (pubMatrix?.ok) setPlanFeaturesMatrix(pubMatrix.data);
+        if (pubAddons?.ok && pubAddons.data.length > 0) setAddonsCatalog(pubAddons.data);
+        if (pubPlans?.ok && pubPlans.data.length > 0) {
+          setState((prev) =>
+            prev.authSession.signedIn && !prev.authSession.isDemoSession
+              ? prev
+              : { ...prev, subscriptionPlans: pubPlans.data }
+          );
+        }
+      } catch {
+        // Non-blocking public catalog sync
+      }
+    };
+
+    const init = async () => {
+      try {
+        const supaSession = await scanzaAuthService.getCurrentSession();
+        if (!mounted) return;
+        if (supaSession?.user) {
+          await hydrateSupabaseUser(supaSession.user, true);
+        }
+      } catch (err) {
+        if (mounted) {
+          setBackendError(
+            err instanceof Error ? err.message : 'Unable to initialize Supabase session.'
+          );
+        }
+      } finally {
+        if (mounted) setAuthLoading(false);
+      }
+    };
+
+    void init();
+    void syncPublicCatalog();
+
+    const unsubscribe = scanzaAuthService.onAuthStateChange((event, supaSession) => {
+      if (!mounted) return;
+      if (event === 'SIGNED_OUT') {
+        setState((prev) => {
+          if (!prev.authSession.isDemoSession) {
+            return createEmptyLiveSnapshot(createEmptyAuthSession());
+          }
+          return prev;
+        });
+      } else if (
+        (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') &&
+        supaSession?.user
+      ) {
+        void hydrateSupabaseUser(supaSession.user, true);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [hydrateSupabaseUser]);
+
+  // Subscribe to updates from sibling tabs ONLY for explicit local Dev QA demo sessions
+  useEffect(() => {
+    if (!IS_LOCAL_DEV_PRESETS_ENABLED) {
+      return;
+    }
     return scanzaDemoRepository.subscribe(clientIdRef.current, (remoteSnapshot) => {
-      setState(remoteSnapshot);
+      setState((prev) => {
+        if (prev.authSession.signedIn && !prev.authSession.isDemoSession) {
+          return prev;
+        }
+        return remoteSnapshot;
+      });
     });
   }, []);
 
+  const isLiveSupabaseSession = state.authSession.signedIn && !state.authSession.isDemoSession;
+
   const activeRestaurant = useMemo(() => {
+    if (isLiveSupabaseSession) {
+      const found =
+        state.restaurants.find((r) => r.id === state.authSession.restaurantId) ||
+        state.restaurants.find((r) => r.id === state.activeRestaurantId) ||
+        state.restaurants[0];
+      return found || UNASSIGNED_PLACEHOLDER;
+    }
     if (state.authSession.signedIn && state.authSession.restaurantId) {
       const userRest = state.restaurants.find((r) => r.id === state.authSession.restaurantId);
       if (userRest) return userRest;
     }
-    return state.restaurants.find((r) => r.id === state.activeRestaurantId) || state.restaurants[0];
-  }, [state.restaurants, state.activeRestaurantId, state.authSession]);
+    return (
+      state.restaurants.find((r) => r.id === state.activeRestaurantId) ||
+      state.restaurants[0] ||
+      UNASSIGNED_PLACEHOLDER
+    );
+  }, [isLiveSupabaseSession, state.restaurants, state.activeRestaurantId, state.authSession]);
+
+  // Tenant-scoped Supabase Realtime subscription for authenticated live users
+  useEffect(() => {
+    if (!isLiveSupabaseSession || !activeRestaurant.id || activeRestaurant.id === 'platform_root') {
+      return;
+    }
+
+    const restId = activeRestaurant.id;
+    const restSlug = activeRestaurant.slug;
+
+    const refreshOrders = () => {
+      void orderService.fetchOrders(restId, restSlug).then((res) => {
+        if (res.ok) setState((prev) => ({ ...prev, orders: res.data }));
+      });
+    };
+    const refreshTables = () => {
+      void tableService.fetchTables(restId).then((res) => {
+        if (res.ok) setState((prev) => ({ ...prev, tables: res.data }));
+      });
+    };
+    const refreshRequests = () => {
+      void serviceRequestService.fetchServiceRequests(restId).then((res) => {
+        if (res.ok) setState((prev) => ({ ...prev, serviceRequests: res.data }));
+      });
+    };
+    const refreshMenu = () => {
+      void Promise.all([
+        menuService.fetchCategories(restId),
+        menuService.fetchMenuItems(restId),
+      ]).then(([cats, items]) => {
+        setState((prev) => ({
+          ...prev,
+          categories: cats.ok ? cats.data : prev.categories,
+          menuItems: items.ok ? items.data : prev.menuItems,
+        }));
+      });
+    };
+    const refreshSub = () => {
+      void Promise.all([
+        subscriptionService.fetchPlans(false).catch(() => null),
+        subscriptionService.fetchPlanFeatures().catch(() => null),
+        addonService.fetchAddons(false).catch(() => null),
+        subscriptionService.fetchSubscriptionForRestaurant(restId),
+        entitlementService.fetchRestaurantEntitlements(restId).catch(() => null),
+        addonService.fetchRestaurantAddons(restId, addonsCatalogRef.current).catch(() => null),
+        addonService.fetchSubscriptionEvents(restId).catch(() => null),
+      ]).then(([plansRes, pfRes, addonsRes, subRes, entRes, raRes, evRes]) => {
+        if (pfRes?.ok) setPlanFeaturesMatrix(pfRes.data);
+        if (addonsRes?.ok) setAddonsCatalog(addonsRes.data);
+        if (entRes?.ok) setServerEntitlements(entRes.data);
+        if (raRes?.ok) setRestaurantAddons(raRes.data);
+        if (evRes?.ok) setSubscriptionEvents(evRes.data);
+        setState((prev) => ({
+          ...prev,
+          subscriptionPlans:
+            plansRes?.ok && plansRes.data.length > 0 ? plansRes.data : prev.subscriptionPlans,
+          subscriptions: subRes.ok && subRes.data ? [subRes.data] : prev.subscriptions,
+        }));
+      });
+    };
+
+    const refreshOperations = () => {
+      void loadRestaurantOperationalData(restId, restSlug);
+    };
+
+    return subscribeToRestaurantRealtime(restId, {
+      onOrdersChange: refreshOrders,
+      onTablesChange: refreshTables,
+      onServiceRequestsChange: refreshRequests,
+      onMenuChange: refreshMenu,
+      onSubscriptionChange: refreshSub,
+      onOperationsChange: refreshOperations,
+      onStatusChange: setRealtimeStatus,
+    });
+  }, [isLiveSupabaseSession, activeRestaurant.id, activeRestaurant.slug, loadRestaurantOperationalData]);
+
+  const refreshEntitlements = useCallback(async () => {
+    if (!activeRestaurant.id || activeRestaurant.id === 'platform_root') return;
+    if (!isLiveSupabaseSession) return;
+    const [plansRes, pfRes, addonsRes, subRes, entRes, raRes, evRes] = await Promise.all([
+      subscriptionService.fetchPlans(false).catch(() => null),
+      subscriptionService.fetchPlanFeatures().catch(() => null),
+      addonService.fetchAddons(false).catch(() => null),
+      subscriptionService.fetchSubscriptionForRestaurant(activeRestaurant.id).catch(() => null),
+      entitlementService.fetchRestaurantEntitlements(activeRestaurant.id).catch(() => null),
+      addonService.fetchRestaurantAddons(activeRestaurant.id, addonsCatalog).catch(() => null),
+      addonService.fetchSubscriptionEvents(activeRestaurant.id).catch(() => null),
+    ]);
+    if (pfRes?.ok) setPlanFeaturesMatrix(pfRes.data);
+    if (addonsRes?.ok) setAddonsCatalog(addonsRes.data);
+    if (entRes?.ok) setServerEntitlements(entRes.data);
+    if (raRes?.ok) setRestaurantAddons(raRes.data);
+    if (evRes?.ok) setSubscriptionEvents(evRes.data);
+    setState((prev) => ({
+      ...prev,
+      subscriptionPlans:
+        plansRes?.ok && plansRes.data.length > 0 ? plansRes.data : prev.subscriptionPlans,
+      subscriptions: subRes?.ok && subRes.data ? [subRes.data] : prev.subscriptions,
+    }));
+  }, [activeRestaurant.id, isLiveSupabaseSession, addonsCatalog]);
+
+  const activeEntitlements = useMemo<SubscriptionEntitlementsSnapshot>(() => {
+    if (isLiveSupabaseSession && serverEntitlements && serverEntitlements.restaurantId === activeRestaurant.id) {
+      return serverEntitlements;
+    }
+    const sub = state.subscriptions.find((s) => s.restaurantId === activeRestaurant.id) || null;
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+    const liveTables = state.tables.filter((t) => t.restaurantId === activeRestaurant.id).length;
+    const liveMenuItems = state.menuItems.filter((m) => m.restaurantId === activeRestaurant.id).length;
+    const liveStaff =
+      state.staff.filter((s) => s.restaurantId === activeRestaurant.id && s.isActive !== false).length +
+      state.staffInvitations.filter(
+        (i) => i.restaurantId === activeRestaurant.id && i.status === 'Pending'
+      ).length;
+    const liveMonthlyOrders = state.orders.filter(
+      (o) =>
+        o.restaurantId === activeRestaurant.id &&
+        o.status !== 'cancelled' &&
+        (!o.createdAt || new Date(o.createdAt) >= monthStart)
+    ).length;
+    const liveReservations = state.reservations.filter(
+      (r) =>
+        r.restaurantId === activeRestaurant.id &&
+        (r.status === 'Confirmed' || r.status === 'Seated')
+    ).length;
+
+    return entitlementService.buildSnapshotFromState({
+      restaurantId: activeRestaurant.id,
+      subscription: sub,
+      plans: state.subscriptionPlans,
+      planFeaturesMatrix,
+      activeAddons: restaurantAddons.filter((ra) => ra.restaurantId === activeRestaurant.id),
+      platformSuspended: activeRestaurant.platformSuspended,
+      usage: {
+        tables: liveTables,
+        menu_items: liveMenuItems,
+        staff: liveStaff,
+        monthly_orders: liveMonthlyOrders,
+        outlets: Math.max(1, state.restaurants.length),
+        storage_bytes: 0,
+        storage_mb: 0,
+        reservations: liveReservations,
+      },
+    });
+  }, [
+    isLiveSupabaseSession,
+    serverEntitlements,
+    activeRestaurant.id,
+    activeRestaurant.platformSuspended,
+    state.subscriptions,
+    state.subscriptionPlans,
+    state.tables,
+    state.menuItems,
+    state.staff,
+    state.staffInvitations,
+    state.orders,
+    state.reservations,
+    state.restaurants.length,
+    planFeaturesMatrix,
+    restaurantAddons,
+  ]);
+
+  const scheduleSubscriptionChange = useCallback(
+    async (input: {
+      restaurantId: string;
+      planSlug?: string | null;
+      billingCycle?: BillingCycle | null;
+      cancelAtPeriodEnd?: boolean;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (isLiveSupabaseSession) {
+        const res = await subscriptionService.scheduleSubscriptionChange(input);
+        if (!res.ok) {
+          setBackendError(res.error);
+          return { ok: false, error: res.error };
+        }
+        await refreshEntitlements();
+        return { ok: true };
+      }
+      commit((prev) => ({
+        ...prev,
+        subscriptions: prev.subscriptions.map((s) =>
+          s.restaurantId === input.restaurantId
+            ? {
+                ...s,
+                cancelAtPeriodEnd: Boolean(input.cancelAtPeriodEnd),
+                scheduledPlanSlug: input.cancelAtPeriodEnd ? null : (input.planSlug || s.scheduledPlanSlug),
+                scheduledBillingCycle: input.billingCycle || s.scheduledBillingCycle,
+                scheduledChangeAt: s.currentPeriodEnd,
+                updatedAt: new Date().toISOString(),
+              }
+            : s
+        ),
+      }));
+      return { ok: true };
+    },
+    [isLiveSupabaseSession, refreshEntitlements, commit]
+  );
+
+  const reactivateSubscription = useCallback(
+    async (restaurantId: string): Promise<{ ok: boolean; error?: string }> => {
+      if (isLiveSupabaseSession) {
+        const res = await subscriptionService.reactivateSubscription(restaurantId);
+        if (!res.ok) {
+          setBackendError(res.error);
+          return { ok: false, error: res.error };
+        }
+        await refreshEntitlements();
+        return { ok: true };
+      }
+      commit((prev) => ({
+        ...prev,
+        subscriptions: prev.subscriptions.map((s) =>
+          s.restaurantId === restaurantId
+            ? {
+                ...s,
+                status: 'active',
+                cancelAtPeriodEnd: false,
+                autoRenew: true,
+                updatedAt: new Date().toISOString(),
+              }
+            : s
+        ),
+      }));
+      return { ok: true };
+    },
+    [isLiveSupabaseSession, refreshEntitlements, commit]
+  );
+
+  const adminUpsertPlan = useCallback(
+    async (input: {
+      slug: string;
+      name: string;
+      tagline: string;
+      monthlyPriceInr: number;
+      annualPriceInr: number;
+      limits: Partial<Record<ResourceLimitKey, number | null>>;
+      trialDays: number;
+      trialEnabled: boolean;
+      gracePeriodDays: number;
+      isPopular: boolean;
+      isPublic: boolean;
+      isActive: boolean;
+      isCustomPricing: boolean;
+      displayOrder: number;
+      features?: Partial<Record<SubscriptionFeatureKey, boolean>> | null;
+      archive?: boolean;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (isLiveSupabaseSession) {
+        const res = await subscriptionService.adminUpsertPlan(input);
+        if (!res.ok) {
+          setBackendError(res.error);
+          return { ok: false, error: res.error };
+        }
+        const [plansRes, pfRes] = await Promise.all([
+          subscriptionService.fetchPlans(true),
+          subscriptionService.fetchPlanFeatures().catch(() => null),
+        ]);
+        if (pfRes?.ok) setPlanFeaturesMatrix(pfRes.data);
+        if (plansRes.ok) {
+          setState((prev) => ({ ...prev, subscriptionPlans: plansRes.data }));
+        }
+        return { ok: true };
+      }
+      commit((prev) => {
+        const exists = prev.subscriptionPlans.some((p) => p.id === input.slug);
+        const updatedPlan: SubscriptionPlanConfig = {
+          id: input.slug,
+          name: input.name,
+          tagline: input.tagline,
+          monthlyPriceInr: input.monthlyPriceInr,
+          annualPriceInr: input.annualPriceInr,
+          maxTables: input.limits.max_tables ?? null,
+          maxMenuItems: input.limits.max_menu_items ?? null,
+          maxStaff: input.limits.max_staff ?? null,
+          maxMonthlyOrders: input.limits.max_monthly_orders ?? null,
+          maxOutlets: input.limits.max_outlets ?? null,
+          maxStorageMb: input.limits.max_storage_mb ?? null,
+          maxReservations: input.limits.max_reservations ?? null,
+          trialDays: input.trialDays,
+          trialEnabled: input.trialEnabled,
+          gracePeriodDays: input.gracePeriodDays,
+          displayOrder: input.displayOrder,
+          isPublic: input.isPublic,
+          isCustomPricing: input.isCustomPricing,
+          archivedAt: input.archive ? new Date().toISOString() : null,
+          highlighted: input.isPopular,
+          active: input.archive ? false : input.isActive,
+          features: [],
+        };
+        return {
+          ...prev,
+          subscriptionPlans: exists
+            ? prev.subscriptionPlans.map((p) => (p.id === input.slug ? { ...p, ...updatedPlan } : p))
+            : [...prev.subscriptionPlans, updatedPlan],
+        };
+      });
+      return { ok: true };
+    },
+    [isLiveSupabaseSession, commit]
+  );
+
+  const adminSetPlanFeatures = useCallback(
+    async (
+      planDbId: string,
+      featureMap: Partial<Record<SubscriptionFeatureKey, boolean>>
+    ): Promise<{ ok: boolean; error?: string }> => {
+      if (isLiveSupabaseSession) {
+        const res = await subscriptionService.adminSetPlanFeatures(planDbId, featureMap);
+        if (!res.ok) {
+          setBackendError(res.error);
+          return { ok: false, error: res.error };
+        }
+        const [plansRes, pfRes] = await Promise.all([
+          subscriptionService.fetchPlans(true),
+          subscriptionService.fetchPlanFeatures().catch(() => null),
+        ]);
+        if (pfRes?.ok) setPlanFeaturesMatrix(pfRes.data);
+        if (plansRes.ok) {
+          setState((prev) => ({ ...prev, subscriptionPlans: plansRes.data }));
+        }
+        return { ok: true };
+      }
+      return { ok: true };
+    },
+    [isLiveSupabaseSession]
+  );
+
+  const adminUpsertAddon = useCallback(
+    async (input: {
+      slug: string;
+      name: string;
+      description: string;
+      addonType: AddonConfig['addonType'];
+      monthlyPriceInr: number;
+      annualPriceInr: number;
+      isRecurring: boolean;
+      applicablePlanSlugs: string[];
+      grantedFeatureKeys: SubscriptionFeatureKey[];
+      resourceDeltas: Partial<Record<ResourceLimitKey, number>>;
+      maxQuantityPerRestaurant: number;
+      isActive: boolean;
+      isPublic: boolean;
+      displayOrder: number;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (isLiveSupabaseSession) {
+        const res = await addonService.adminUpsertAddon(input);
+        if (!res.ok) {
+          setBackendError(res.error);
+          return { ok: false, error: res.error };
+        }
+        const list = await addonService.fetchAddons(true);
+        if (list.ok) setAddonsCatalog(list.data);
+        return { ok: true };
+      }
+      return { ok: true };
+    },
+    [isLiveSupabaseSession]
+  );
+
+  const adminManageSubscription = useCallback(
+    async (input: {
+      restaurantId: string;
+      action:
+        | 'activate'
+        | 'extend_trial'
+        | 'set_grace'
+        | 'change_plan'
+        | 'suspend'
+        | 'unsuspend'
+        | 'assign_addon'
+        | 'revoke_addon';
+      planSlug?: string | null;
+      billingCycle?: BillingCycle | null;
+      extendDays?: number;
+      graceDaysOverride?: number | null;
+      reason?: string | null;
+      addonSlug?: string | null;
+      addonQuantity?: number;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (isLiveSupabaseSession) {
+        const res = await subscriptionService.adminManageSubscription(input);
+        if (!res.ok) {
+          setBackendError(res.error);
+          return { ok: false, error: res.error };
+        }
+        const [adminWs, restsRes, overviewRes] = await Promise.all([
+          supportService.fetchPlatformAdminWorkspace(state.subscriptionPlans).catch(() => null),
+          restaurantService.fetchAllRestaurantsForAdmin().catch(() => null),
+          supportService.fetchPlatformOverview().catch(() => null),
+        ]);
+        if (overviewRes?.ok) {
+          setPlatformOverview(overviewRes.data);
+          setPlatformAnnouncements(overviewRes.data.announcements || []);
+        }
+        setState((prev) => ({
+          ...prev,
+          restaurants: restsRes?.ok ? restsRes.data : prev.restaurants,
+          subscriptions: adminWs?.ok ? adminWs.data.subscriptions : prev.subscriptions,
+        }));
+        return { ok: true };
+      }
+      return { ok: true };
+    },
+    [isLiveSupabaseSession, state.subscriptionPlans]
+  );
+
+  const refreshPlatformOverview = useCallback(async () => {
+    if (!isLiveSupabaseSession || state.authSession.role !== 'Platform Admin') {
+      return;
+    }
+    const [adminWs, restsRes, overviewRes] = await Promise.all([
+      supportService.fetchPlatformAdminWorkspace(state.subscriptionPlans).catch(() => null),
+      restaurantService.fetchAllRestaurantsForAdmin().catch(() => null),
+      supportService.fetchPlatformOverview().catch(() => null),
+    ]);
+    if (overviewRes?.ok) {
+      setPlatformOverview(overviewRes.data);
+      setPlatformAnnouncements(overviewRes.data.announcements || []);
+    }
+    setState((prev) => ({
+      ...prev,
+      restaurants: restsRes?.ok ? restsRes.data : prev.restaurants,
+      subscriptions: adminWs?.ok ? adminWs.data.subscriptions : prev.subscriptions,
+      supportTickets: adminWs?.ok ? adminWs.data.tickets : prev.supportTickets,
+      reviews: adminWs?.ok ? adminWs.data.reviews : prev.reviews,
+      subscriptionInvoices: overviewRes?.ok
+        ? overviewRes.data.invoices
+        : adminWs?.ok
+          ? adminWs.data.invoices
+          : prev.subscriptionInvoices,
+      activityLogs: overviewRes?.ok
+        ? overviewRes.data.activityLogs
+        : adminWs?.ok
+          ? adminWs.data.activityLogs
+          : prev.activityLogs,
+      platformSettings: adminWs?.ok && adminWs.data.platformSettings
+        ? adminWs.data.platformSettings
+        : prev.platformSettings,
+    }));
+  }, [isLiveSupabaseSession, state.authSession.role, state.subscriptionPlans]);
+
+  const adminManageAnnouncement = useCallback(
+    async (input: {
+      id?: string | null;
+      title: string;
+      message: string;
+      severity: PlatformAnnouncement['severity'];
+      targetAudience: PlatformAnnouncement['targetAudience'];
+      isActive: boolean;
+      endsAt?: string | null;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (isLiveSupabaseSession) {
+        const res = await supportService.adminManageAnnouncement(input);
+        if (!res.ok) {
+          setBackendError(res.error);
+          return { ok: false, error: res.error };
+        }
+        await refreshPlatformOverview();
+        return { ok: true };
+      }
+      const nowIso = new Date().toISOString();
+      const next: PlatformAnnouncement = {
+        id: input.id || createUniqueId('ann'),
+        title: input.title.trim(),
+        message: input.message.trim(),
+        severity: input.severity,
+        targetAudience: input.targetAudience,
+        isActive: input.isActive,
+        startsAt: nowIso,
+        endsAt: input.endsAt || null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      setPlatformAnnouncements((prev) =>
+        input.id ? prev.map((a) => (a.id === input.id ? next : a)) : [next, ...prev]
+      );
+      return { ok: true };
+    },
+    [isLiveSupabaseSession, refreshPlatformOverview]
+  );
+
+  const adminDeleteAnnouncement = useCallback(
+    async (id: string): Promise<{ ok: boolean; error?: string }> => {
+      if (isLiveSupabaseSession) {
+        const res = await supportService.adminDeleteAnnouncement(id);
+        if (!res.ok) {
+          setBackendError(res.error);
+          return { ok: false, error: res.error };
+        }
+        await refreshPlatformOverview();
+        return { ok: true };
+      }
+      setPlatformAnnouncements((prev) => prev.filter((a) => a.id !== id));
+      return { ok: true };
+    },
+    [isLiveSupabaseSession, refreshPlatformOverview]
+  );
+
+  const refreshWorkspace = useCallback(async () => {
+    if (isLiveSupabaseSession && state.authSession.role === 'Platform Admin') {
+      await refreshPlatformOverview();
+      return;
+    }
+    if (isLiveSupabaseSession && activeRestaurant.id && activeRestaurant.id !== 'platform_root') {
+      await loadRestaurantOperationalData(activeRestaurant.id, activeRestaurant.slug);
+    }
+  }, [
+    isLiveSupabaseSession,
+    state.authSession.role,
+    refreshPlatformOverview,
+    activeRestaurant.id,
+    activeRestaurant.slug,
+    loadRestaurantOperationalData,
+  ]);
 
   const setActiveRestaurantId = useCallback(
     (id: string) => {
+      const target = state.restaurants.find((r) => r.id === id);
+      if (!target) return;
+      if (isLiveSupabaseSession && state.authSession.role !== 'Platform Admin') {
+        setState((prev) => ({
+          ...prev,
+          activeRestaurantId: target.id,
+          authSession: {
+            ...prev.authSession,
+            restaurantId: target.id,
+            restaurantSlug: target.slug,
+            restaurantName: target.name,
+          },
+        }));
+        void loadRestaurantOperationalData(target.id, target.slug);
+        return;
+      }
       commit((prev) => {
         if (prev.authSession.signedIn && prev.authSession.role !== 'Platform Admin') {
           return prev;
         }
-        const target = prev.restaurants.find((r) => r.id === id);
-        if (!target) return prev;
         return {
           ...prev,
           activeRestaurantId: id,
         };
       });
     },
-    [commit]
+    [state.restaurants, isLiveSupabaseSession, state.authSession.role, loadRestaurantOperationalData, commit]
   );
 
   const getRestaurantBySlug = useCallback(
@@ -457,6 +1546,42 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
     (restaurantId: string) =>
       state.subscriptions.find((s) => s.restaurantId === restaurantId),
     [state.subscriptions]
+  );
+
+  const getPurchaseOrdersForRestaurant = useCallback(
+    (restaurantId: string) => purchaseOrders.filter((po) => po.restaurantId === restaurantId),
+    [purchaseOrders]
+  );
+
+  const refreshPendingInvitations = useCallback(async () => {
+    if (!isLiveSupabaseSession) return;
+    const res = await membershipService.fetchMyPendingInvitations();
+    if (res.ok) setPendingInvitations(res.data);
+  }, [isLiveSupabaseSession]);
+
+  const acceptPendingInvitation = useCallback(
+    async (inviteId: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!isLiveSupabaseSession) return { ok: false, error: 'Live session required.' };
+      const res = await membershipService.acceptInvitation(inviteId);
+      if (!res.ok) return { ok: false, error: res.error };
+      const supaSession = await scanzaAuthService.getCurrentSession();
+      if (supaSession?.user) {
+        await hydrateSupabaseUser(supaSession.user, true);
+      }
+      return { ok: true };
+    },
+    [isLiveSupabaseSession, hydrateSupabaseUser]
+  );
+
+  const rejectPendingInvitation = useCallback(
+    async (inviteId: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!isLiveSupabaseSession) return { ok: false, error: 'Live session required.' };
+      const res = await membershipService.rejectInvitation(inviteId);
+      if (!res.ok) return { ok: false, error: res.error };
+      setPendingInvitations((prev) => prev.filter((i) => i.id !== inviteId));
+      return { ok: true };
+    },
+    [isLiveSupabaseSession]
   );
 
   const placeCustomerOrder = useCallback(
@@ -586,6 +1711,35 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
   const createManualOrder = useCallback(
     (input: CreateManualOrderInput): ScanzaOrder | null => {
+      if (isLiveSupabaseSession) {
+        const restaurant =
+          state.restaurants.find((r) => r.id === input.restaurantId) || activeRestaurant;
+        void orderService
+          .createManualOrder({
+            restaurantId: restaurant.id,
+            restaurantSlug: restaurant.slug,
+            tableNumber: normalizeTableNumber(input.tableNumber, 'T-02'),
+            menuItemId: input.menuItemId,
+            qty: Math.max(1, input.qty),
+            orderType: input.orderType,
+            customerName: input.customerName.trim() || 'Walk-in Guest',
+            customerPhone: input.customerPhone,
+            priority: input.priority,
+            notes: input.notes,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              orders: [res.data, ...prev.orders.filter((o) => o.id !== res.data.id)],
+            }));
+          });
+        return null;
+      }
+
       const restaurant =
         state.restaurants.find((r) => r.id === input.restaurantId) || activeRestaurant;
       const dish = state.menuItems.find(
@@ -694,11 +1848,22 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
       return order;
     },
-    [state.restaurants, state.menuItems, state.tables, state.staff, state.authSession.name, activeRestaurant, commit]
+    [isLiveSupabaseSession, state.restaurants, state.menuItems, state.tables, state.staff, state.authSession.name, activeRestaurant, commit]
   );
 
   const updateOrderStatus = useCallback(
     (orderId: string, nextStatus: OrderStatus, actorName?: string) => {
+      if (isLiveSupabaseSession) {
+        void orderStatusService.transitionStatus(orderId, nextStatus).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          void refreshWorkspace();
+        });
+        return;
+      }
+
       commit((prev) => {
         const target = prev.orders.find((o) => o.id === orderId);
         if (!target) return prev;
@@ -780,11 +1945,20 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, refreshWorkspace, commit]
   );
 
   const confirmOrderPickup = useCallback(
     (orderId: string, waiterName: string) => {
+      if (isLiveSupabaseSession) {
+        setState((prev) => ({
+          ...prev,
+          orders: prev.orders.map((o) =>
+            o.id === orderId ? { ...o, pickedUpAt: nowTimeLabel(), pickedUpBy: waiterName } : o
+          ),
+        }));
+        return;
+      }
       commit((prev) => {
         const target = prev.orders.find((o) => o.id === orderId);
         if (!target) return prev;
@@ -815,11 +1989,21 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const markOrderServed = useCallback(
     (orderId: string, waiterName: string) => {
+      if (isLiveSupabaseSession) {
+        void orderStatusService.transitionStatus(orderId, 'served').then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          void refreshWorkspace();
+        });
+        return;
+      }
       commit((prev) => {
         const target = prev.orders.find((o) => o.id === orderId);
         if (!target) return prev;
@@ -861,11 +2045,21 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, refreshWorkspace, commit]
   );
 
   const toggleOrderItemKitchenDone = useCallback(
     (orderId: string, lineId: string) => {
+      if (isLiveSupabaseSession) {
+        void orderStatusService.toggleKitchenItemDone(orderId, lineId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          void refreshWorkspace();
+        });
+        return;
+      }
       commit((prev) => {
         const targetBefore = prev.orders.find((o) => o.id === orderId);
         if (!targetBefore) return prev;
@@ -918,7 +2112,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, refreshWorkspace, commit]
   );
 
   const tickOrderElapsedTimes = useCallback(() => {
@@ -934,6 +2128,32 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
   const settleOrderBill = useCallback(
     (orderId: string, discountPct: number, method: PaymentMethod = 'UPI') => {
+      if (isLiveSupabaseSession) {
+        const target = state.orders.find((o) => o.id === orderId);
+        if (!target) return;
+        void paymentService
+          .settleOrderBill({
+            restaurantId: target.restaurantId,
+            orderId,
+            method,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              transactions: [res.data, ...prev.transactions],
+              orders: prev.orders.map((o) =>
+                o.id === orderId ? { ...o, paymentStatus: 'Paid', paymentMethod: method } : o
+              ),
+            }));
+            void loadRestaurantOperationalData(target.restaurantId, target.restaurantSlug);
+          });
+        return;
+      }
+
       commit((prev) => {
         const target = prev.orders.find((o) => o.id === orderId);
         if (!target) return prev;
@@ -1001,7 +2221,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, state.orders, loadRestaurantOperationalData, commit]
   );
 
   const sendServiceRequest = useCallback(
@@ -1091,6 +2311,22 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       actorName?: string,
       waiterId?: string
     ) => {
+      if (isLiveSupabaseSession) {
+        void serviceRequestService.updateStatus(requestId, status, waiterId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            serviceRequests: prev.serviceRequests.map((r) =>
+              r.id === requestId ? res.data : r
+            ),
+          }));
+        });
+        return;
+      }
+
       commit((prev) => {
         const req = prev.serviceRequests.find((r) => r.id === requestId);
         if (!req) return prev;
@@ -1153,7 +2389,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const acknowledgeServiceRequest = useCallback(
@@ -1165,6 +2401,21 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
   const toggleMenuItemAvailability = useCallback(
     (itemId: string) => {
+      if (isLiveSupabaseSession) {
+        const target = state.menuItems.find((m) => m.id === itemId);
+        if (!target) return;
+        void menuService.updateMenuItem(itemId, { available: !target.available }).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            menuItems: prev.menuItems.map((m) => (m.id === itemId ? res.data : m)),
+          }));
+        });
+        return;
+      }
       commit((prev) => {
         const target = prev.menuItems.find((m) => m.id === itemId);
         if (!target) return prev;
@@ -1189,11 +2440,29 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, state.menuItems, commit]
   );
 
   const duplicateMenuItem = useCallback(
     (itemId: string) => {
+      if (isLiveSupabaseSession) {
+        const target = state.menuItems.find((m) => m.id === itemId);
+        if (!target) return;
+        void menuService
+          .createMenuItem({
+            ...target,
+            name: `${target.name} (Copy)`,
+            displayOrder: state.menuItems.filter((m) => m.restaurantId === target.restaurantId).length + 1,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({ ...prev, menuItems: [res.data, ...prev.menuItems] }));
+          });
+        return;
+      }
       commit((prev) => {
         const target = prev.menuItems.find((m) => m.id === itemId);
         if (!target) return prev;
@@ -1209,11 +2478,24 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, state.menuItems, commit]
   );
 
   const deleteMenuItem = useCallback(
     (itemId: string) => {
+      if (isLiveSupabaseSession) {
+        void menuService.deleteMenuItem(itemId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            menuItems: prev.menuItems.filter((m) => m.id !== itemId),
+          }));
+        });
+        return;
+      }
       commit((prev) => {
         const target = prev.menuItems.find((m) => m.id === itemId);
         return {
@@ -1236,11 +2518,23 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const addMenuItem = useCallback(
     (item: Omit<MenuItem, 'id' | 'displayOrder' | 'popularity' | 'ordersThisWeek'>) => {
+      if (isLiveSupabaseSession) {
+        const nextOrder =
+          state.menuItems.filter((m) => m.restaurantId === item.restaurantId).length + 1;
+        void menuService.createMenuItem({ ...item, displayOrder: nextOrder }).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({ ...prev, menuItems: [res.data, ...prev.menuItems] }));
+        });
+        return;
+      }
       commit((prev) => {
         let resolvedCategoryId = item.categoryId;
         let nextCategories = prev.categories;
@@ -1279,21 +2573,48 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, state.menuItems, commit]
   );
 
   const updateMenuItem = useCallback(
     (itemId: string, patch: Partial<MenuItem>) => {
+      if (isLiveSupabaseSession) {
+        void menuService.updateMenuItem(itemId, patch).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            menuItems: prev.menuItems.map((m) => (m.id === itemId ? res.data : m)),
+          }));
+        });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         menuItems: prev.menuItems.map((m) => (m.id === itemId ? { ...m, ...patch } : m)),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const addCategory = useCallback(
     (restaurantId: string, name: string, description: string) => {
+      if (isLiveSupabaseSession) {
+        const displayOrder =
+          state.categories.filter((c) => c.restaurantId === restaurantId).length + 1;
+        void menuService
+          .createCategory({ restaurantId, name, description, displayOrder })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({ ...prev, categories: [...prev.categories, res.data] }));
+          });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         categories: [
@@ -1309,11 +2630,24 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.categories, commit]
   );
 
   const updateCategory = useCallback(
     (categoryId: string, patch: Partial<MenuCategory>) => {
+      if (isLiveSupabaseSession) {
+        void menuService.updateCategory(categoryId, patch).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            categories: prev.categories.map((c) => (c.id === categoryId ? res.data : c)),
+          }));
+        });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         categories: prev.categories.map((c) =>
@@ -1321,22 +2655,56 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const deleteCategory = useCallback(
     (categoryId: string) => {
+      if (isLiveSupabaseSession) {
+        void menuService.deleteCategory(categoryId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            categories: prev.categories.filter((c) => c.id !== categoryId),
+            menuItems: prev.menuItems.filter((m) => m.categoryId !== categoryId),
+          }));
+        });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         categories: prev.categories.filter((c) => c.id !== categoryId),
         menuItems: prev.menuItems.filter((m) => m.categoryId !== categoryId),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const updateTable = useCallback(
     (tableId: string, patch: Partial<DiningTable>) => {
+      if (isLiveSupabaseSession) {
+        const isWaiterStatusOnlyUpdate =
+          state.authSession.role === 'Waiter' &&
+          patch.status !== undefined &&
+          Object.keys(patch).length === 1;
+        const request = isWaiterStatusOnlyUpdate
+          ? tableService.waiterUpdateTableStatus(tableId, patch.status!)
+          : tableService.updateTable(tableId, patch);
+        void request.then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            tables: prev.tables.map((t) => (t.id === tableId ? res.data : t)),
+          }));
+        });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         tables: prev.tables.map((t) => {
@@ -1349,11 +2717,24 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         }),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.authSession.role, commit]
   );
 
   const assignWaiterToTable = useCallback(
     (tableId: string, waiterId: string, actorName?: string) => {
+      if (isLiveSupabaseSession) {
+        void tableService.updateTable(tableId, { assignedWaiterId: waiterId }).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            tables: prev.tables.map((t) => (t.id === tableId ? res.data : t)),
+          }));
+        });
+        return;
+      }
       commit((prev) => {
         const table = prev.tables.find((t) => t.id === tableId);
         const waiter = prev.staff.find((s) => s.id === waiterId);
@@ -1380,11 +2761,28 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const addTable = useCallback(
     (restaurantId: string, table: Pick<DiningTable, 'number' | 'zone' | 'seats'>) => {
+      if (isLiveSupabaseSession) {
+        void tableService
+          .createTable({
+            restaurantId,
+            tableNumber: normalizeTableNumber(table.number, 'T-01'),
+            zone: table.zone,
+            seats: table.seats,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({ ...prev, tables: [...prev.tables, res.data] }));
+          });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         tables: [
@@ -1409,21 +2807,47 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const deleteTable = useCallback(
     (tableId: string) => {
+      if (isLiveSupabaseSession) {
+        void tableService.deleteTable(tableId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            tables: prev.tables.filter((t) => t.id !== tableId),
+          }));
+        });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         tables: prev.tables.filter((t) => t.id !== tableId),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const regenerateTableQr = useCallback(
     (tableId: string) => {
+      if (isLiveSupabaseSession) {
+        void tableService.regenerateTableQr(tableId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            tables: prev.tables.map((t) => (t.id === tableId ? res.data : t)),
+          }));
+        });
+        return;
+      }
       const today = new Date().toISOString().slice(0, 10);
       commit((prev) => ({
         ...prev,
@@ -1433,7 +2857,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         }),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const toggleAllTableQrs = useCallback(
@@ -1464,16 +2888,42 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
   const updateRestaurant = useCallback(
     (restaurantId: string, patch: Partial<RestaurantProfile>) => {
+      if (isLiveSupabaseSession) {
+        void restaurantService.updateRestaurant(restaurantId, patch).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            restaurants: prev.restaurants.map((r) => (r.id === restaurantId ? res.data : r)),
+          }));
+        });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         restaurants: prev.restaurants.map((r) => (r.id === restaurantId ? { ...r, ...patch } : r)),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const updateRestaurantStatus = useCallback(
     (restaurantId: string, status: RestaurantStatus) => {
+      if (isLiveSupabaseSession) {
+        void restaurantService.updateRestaurant(restaurantId, { status }).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            restaurants: prev.restaurants.map((r) => (r.id === restaurantId ? res.data : r)),
+          }));
+        });
+        return;
+      }
       commit((prev) => {
         const rest = prev.restaurants.find((r) => r.id === restaurantId);
         return {
@@ -1498,7 +2948,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const addRestaurant = useCallback(
@@ -1624,6 +3074,30 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         completedTasksCount: 0,
       };
 
+      if (isLiveSupabaseSession) {
+        const currentSub = state.subscriptions.find((s) => s.restaurantId === activeRestaurant.id);
+        void restaurantService
+          .createRestaurantOnboarding({
+            name: input.name,
+            location: input.location,
+            cuisine: input.cuisine,
+            planSlug: currentSub?.planId || 'enterprise',
+            billingCycle: currentSub?.billingCycle || 'monthly',
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            const nextRest = res.data.restaurant;
+            setState((prev) => ({
+              ...prev,
+              restaurants: [...prev.restaurants, nextRest],
+            }));
+          });
+        return created;
+      }
+
       commit((prev) => ({
         ...prev,
         restaurants: [...prev.restaurants, created],
@@ -1644,7 +3118,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       }));
       return created;
     },
-    [state.restaurants, commit]
+    [state.restaurants, isLiveSupabaseSession, state.subscriptions, activeRestaurant.id, commit]
   );
 
   const completeOnboarding = useCallback(
@@ -1771,6 +3245,34 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       > & { restaurantId?: string }
     ) => {
       const restId = member.restaurantId || activeRestaurant.id;
+      if (isLiveSupabaseSession) {
+        if (!member.email.trim()) {
+          setBackendError('Staff email is required to send an authenticated workspace invitation.');
+          return;
+        }
+        void membershipService
+          .inviteStaffMember({
+            restaurantId: restId,
+            email: member.email,
+            name: member.name,
+            phone: member.phone,
+            role: member.role,
+            zone: member.zone,
+            shift: member.shift,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              staffInvitations: [res.data.invitation, ...prev.staffInvitations],
+            }));
+          });
+        return;
+      }
+
       commit((prev) => {
         const countForRest = prev.staff.filter((s) => s.restaurantId === restId).length;
         return {
@@ -1805,17 +3307,47 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [activeRestaurant.id, activeRestaurant.managerName, commit]
+    [isLiveSupabaseSession, activeRestaurant.id, activeRestaurant.managerName, commit]
   );
 
   const updateStaffMember = useCallback(
     (staffId: string, patch: Partial<StaffMember>) => {
+      if (isLiveSupabaseSession) {
+        const current = state.staff.find((s) => s.id === staffId);
+        void membershipService
+          .updateMember(staffId, {
+            restaurant_id: current?.restaurantId || activeRestaurant.id,
+            display_name: patch.name,
+            phone: patch.phone,
+            zone: patch.zone,
+            shift: patch.shift,
+            role: patch.role,
+            status:
+              patch.isActive === false
+                ? 'inactive'
+                : patch.isActive === true
+                  ? 'active'
+                  : undefined,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              staff: prev.staff.map((s) => (s.id === staffId ? res.data : s)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         staff: prev.staff.map((s) => (s.id === staffId ? { ...s, ...patch } : s)),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.staff, activeRestaurant.id, commit]
   );
 
   const toggleStaffShift = useCallback(
@@ -1844,6 +3376,27 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
   const toggleStaffActive = useCallback(
     (staffId: string) => {
+      if (isLiveSupabaseSession) {
+        const current = state.staff.find((s) => s.id === staffId);
+        if (!current) return;
+        void membershipService
+          .updateMember(staffId, {
+            restaurant_id: current.restaurantId,
+            status: current.isActive ? 'inactive' : 'active',
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              staff: prev.staff.map((s) => (s.id === staffId ? res.data : s)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         staff: prev.staff.map((s) =>
@@ -1858,7 +3411,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.staff, commit]
   );
 
   const inviteStaffMember = useCallback(
@@ -1870,6 +3423,33 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       role: StaffRole;
       zone: StaffMember['zone'];
     }) => {
+      if (isLiveSupabaseSession) {
+        if (!input.email.trim()) {
+          setBackendError('Staff email is required to issue a verified workspace invitation.');
+          return;
+        }
+        void membershipService
+          .inviteStaffMember({
+            restaurantId: input.restaurantId,
+            email: input.email,
+            name: input.name,
+            phone: input.phone,
+            role: input.role,
+            zone: input.zone,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              staffInvitations: [res.data.invitation, ...prev.staffInvitations],
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         staffInvitations: [
@@ -1895,11 +3475,27 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const revokeStaffInvitation = useCallback(
     (invId: string) => {
+      if (isLiveSupabaseSession) {
+        const inv = state.staffInvitations.find((i) => i.id === invId);
+        const restId = inv?.restaurantId || activeRestaurant.id;
+        void membershipService.revokeInvitation(restId, invId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            staffInvitations: prev.staffInvitations.map((i) => (i.id === invId ? res.data : i)),
+          }));
+        });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         staffInvitations: prev.staffInvitations.map((inv) =>
@@ -1907,11 +3503,58 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.staffInvitations, activeRestaurant.id, commit]
+  );
+
+  const removeStaffMember = useCallback(
+    (staffId: string) => {
+      if (isLiveSupabaseSession) {
+        const target = state.staff.find((s) => s.id === staffId);
+        const restId = target?.restaurantId || activeRestaurant.id;
+        void membershipService.removeMember(restId, staffId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            staff: prev.staff.filter((s) => s.id !== staffId),
+          }));
+        });
+        return;
+      }
+      commit((prev) => ({
+        ...prev,
+        staff: prev.staff.filter((s) => s.id !== staffId),
+      }));
+    },
+    [isLiveSupabaseSession, state.staff, activeRestaurant.id, commit]
   );
 
   const createShift = useCallback(
     (input: Omit<ShiftRecord, 'id' | 'status'>) => {
+      if (isLiveSupabaseSession) {
+        void membershipService
+          .createShift({
+            restaurantId: input.restaurantId,
+            memberId: input.staffId || undefined,
+            staffName: input.staffName,
+            role: input.role,
+            dateLabel: input.dateLabel,
+            startTime: input.startTime,
+            endTime: input.endTime,
+            zone: input.zone,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({ ...prev, shifts: [res.data, ...prev.shifts] }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         shifts: [
@@ -1936,21 +3579,71 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const updateShiftStatus = useCallback(
     (shiftId: string, status: ShiftRecord['status']) => {
+      if (isLiveSupabaseSession) {
+        void membershipService.updateShiftStatus(shiftId, status).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            shifts: prev.shifts.map((sh) => (sh.id === shiftId ? res.data : sh)),
+          }));
+        });
+        return;
+      }
       commit((prev) => ({
         ...prev,
         shifts: prev.shifts.map((sh) => (sh.id === shiftId ? { ...sh, status } : sh)),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const addReservation = useCallback(
     (res: Omit<ReservationRecord, 'id' | 'restaurantId' | 'dateLabel' | 'status'>) => {
+      if (isLiveSupabaseSession) {
+        const restId = activeRestaurant.id;
+        const matchedTable = state.tables.find(
+          (t) => t.restaurantId === restId && t.number === res.tableNumber
+        );
+        const nowIso = new Date().toISOString().slice(0, 10);
+        const parsedTime = res.timeSlot.match(/^(\d{1,2}):(\d{2})/);
+        const isoDate = parsedTime
+          ? new Date(
+              `${nowIso}T${parsedTime[1].padStart(2, '0')}:${parsedTime[2]}:00`
+            ).toISOString()
+          : new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+        void operationsService
+          .createReservation({
+            restaurantId: restId,
+            tableId: matchedTable?.id || null,
+            guestName: res.guestName,
+            phone: res.phone,
+            partySize: res.partySize,
+            reservationTimeIso: isoDate,
+            zone: res.zone,
+            notes: res.notes,
+          })
+          .then((result) => {
+            if (!result.ok) {
+              setBackendError(result.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              reservations: [result.data, ...prev.reservations],
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         reservations: [
@@ -1965,11 +3658,30 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [activeRestaurant.id, commit]
+    [isLiveSupabaseSession, activeRestaurant.id, state.tables, commit]
   );
 
   const updateReservationStatus = useCallback(
     (resId: string, status: ReservationRecord['status']) => {
+      if (isLiveSupabaseSession) {
+        const resObj = state.reservations.find((r) => r.id === resId);
+        const restId = resObj?.restaurantId || activeRestaurant.id;
+        void operationsService.updateReservationStatus(restId, resId, status).then((result) => {
+          if (!result.ok) {
+            setBackendError(result.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            reservations: prev.reservations.map((r) => (r.id === resId ? result.data : r)),
+          }));
+          if (status === 'Seated' || status === 'Completed' || status === 'Cancelled') {
+            void loadRestaurantOperationalData(restId, activeRestaurant.slug);
+          }
+        });
+        return;
+      }
+
       commit((prev) => {
         const res = prev.reservations.find((r) => r.id === resId);
         return {
@@ -1986,11 +3698,37 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [commit]
+    [
+      isLiveSupabaseSession,
+      state.reservations,
+      activeRestaurant.id,
+      activeRestaurant.slug,
+      loadRestaurantOperationalData,
+      commit,
+    ]
   );
 
   const addCustomer = useCallback(
     (cust: Pick<CustomerRecord, 'name' | 'phone' | 'email' | 'notes'>) => {
+      if (isLiveSupabaseSession) {
+        void operationsService
+          .createCustomer({
+            restaurantId: activeRestaurant.id,
+            name: cust.name,
+            phone: cust.phone,
+            email: cust.email,
+            notes: cust.notes,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({ ...prev, customers: [res.data, ...prev.customers] }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         customers: [
@@ -2013,11 +3751,27 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [activeRestaurant.id, commit]
+    [isLiveSupabaseSession, activeRestaurant.id, commit]
   );
 
   const awardCustomerPoints = useCallback(
     (customerId: string, points: number) => {
+      if (isLiveSupabaseSession) {
+        void operationsService
+          .awardCustomerPoints(activeRestaurant.id, customerId, points)
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              customers: prev.customers.map((c) => (c.id === customerId ? res.data : c)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         customers: prev.customers.map((c) =>
@@ -2025,11 +3779,27 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, activeRestaurant.id, commit]
   );
 
   const replyToReview = useCallback(
     (reviewId: string, reply: string) => {
+      if (isLiveSupabaseSession) {
+        void restaurantService
+          .updateReviewModeration(reviewId, { reply: reply.trim(), resolved: true })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              reviews: prev.reviews.map((r) => (r.id === reviewId ? res.data : r)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         reviews: prev.reviews.map((r) =>
@@ -2037,11 +3807,29 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const toggleReviewResolved = useCallback(
     (reviewId: string) => {
+      if (isLiveSupabaseSession) {
+        const rev = state.reviews.find((r) => r.id === reviewId);
+        if (!rev) return;
+        void restaurantService
+          .updateReviewModeration(reviewId, { resolved: !rev.resolved })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              reviews: prev.reviews.map((r) => (r.id === reviewId ? res.data : r)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         reviews: prev.reviews.map((r) =>
@@ -2049,11 +3837,33 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.reviews, commit]
   );
 
   const toggleReviewFlagged = useCallback(
     (reviewId: string) => {
+      if (isLiveSupabaseSession) {
+        const rev = state.reviews.find((r) => r.id === reviewId);
+        if (!rev) return;
+        const nextFlagged = !rev.flagged;
+        void restaurantService
+          .updateReviewModeration(reviewId, {
+            flagged: nextFlagged,
+            moderationStatus: nextFlagged ? 'flagged' : 'published',
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              reviews: prev.reviews.map((r) => (r.id === reviewId ? res.data : r)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         reviews: prev.reviews.map((r) =>
@@ -2067,7 +3877,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.reviews, commit]
   );
 
   const submitCustomerReview = useCallback(
@@ -2159,6 +3969,22 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
   const moderateReview = useCallback(
     (reviewId: string, status: 'published' | 'flagged' | 'hidden', reason?: string) => {
+      if (isLiveSupabaseSession) {
+        void supportService
+          .adminModerateReview({ reviewId, moderationStatus: status, reportReason: reason })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              reviews: prev.reviews.map((r) => (r.id === reviewId ? res.data : r)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         reviews: prev.reviews.map((r) =>
@@ -2173,7 +3999,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const activateSubscription = useCallback(
@@ -2183,6 +4009,29 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       billingCycle: BillingCycle,
       startTrial = false
     ): RestaurantSubscription => {
+      if (isLiveSupabaseSession) {
+        setBackendError(
+          'Paid subscription checkout (Stripe/Razorpay) is scheduled for Phase 2. Initial free trials are provisioned on onboarding and managed by Platform Admin.'
+        );
+        const existing = state.subscriptions.find((s) => s.restaurantId === restaurantId);
+        return (
+          existing || {
+            id: '',
+            restaurantId,
+            planId,
+            billingCycle,
+            status: 'past_due',
+            currentPeriodStart: new Date().toISOString(),
+            currentPeriodEnd: new Date().toISOString(),
+            cancelAtPeriodEnd: false,
+            autoRenew: false,
+            amountPaidInr: 0,
+            paymentNote: 'Payment gateway required (Phase 2)',
+            updatedAt: new Date().toISOString(),
+          }
+        );
+      }
+
       const now = Date.now();
       const dayMs = 24 * 60 * 60 * 1000;
       const plan = state.subscriptionPlans.find((p) => p.id === planId);
@@ -2257,11 +4106,27 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
       return sub;
     },
-    [state.subscriptionPlans, state.restaurants, commit]
+    [isLiveSupabaseSession, state.subscriptions, state.subscriptionPlans, state.restaurants, commit]
   );
 
   const cancelSubscription = useCallback(
     (restaurantId: string) => {
+      if (isLiveSupabaseSession) {
+        void subscriptionService.cancelSubscription(restaurantId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            subscriptions: prev.subscriptions.map((s) =>
+              s.restaurantId === restaurantId ? res.data : s
+            ),
+          }));
+        });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         subscriptions: prev.subscriptions.map((s) =>
@@ -2289,7 +4154,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const renewSubscription = useCallback(
@@ -2304,6 +4169,25 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
   const adminUpdatePlan = useCallback(
     (planId: SubscriptionPlanId, patch: Partial<SubscriptionPlanConfig>) => {
+      if (isLiveSupabaseSession) {
+        const existing = state.subscriptionPlans.find((p) => p.id === planId);
+        if (!existing) return;
+        const merged = { ...existing, ...patch };
+        void supportService.adminUpdatePlan(merged).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            subscriptionPlans: prev.subscriptionPlans.map((p) =>
+              p.id === planId ? res.data : p
+            ),
+          }));
+        });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         subscriptionPlans: prev.subscriptionPlans.map((p) =>
@@ -2311,11 +4195,36 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.subscriptionPlans, commit]
   );
 
   const adminUpdateSubscriptionStatus = useCallback(
     (restaurantId: string, status: SubscriptionStatus) => {
+      if (isLiveSupabaseSession) {
+        const client = getSupabaseClient();
+        const dbStatus = status === 'trial' ? 'trialing' : status;
+        void client
+          .rpc('admin_update_subscription', {
+            p_restaurant_id: restaurantId,
+            p_status: dbStatus,
+            p_extend_days: dbStatus === 'trialing' ? 14 : 30,
+          })
+          .then(({ error }) => {
+            if (error) {
+              setBackendError(error.message);
+              return;
+            }
+            void supportService
+              .fetchPlatformAdminWorkspace(state.subscriptionPlans)
+              .then((res) => {
+                if (res.ok) {
+                  setState((prev) => ({ ...prev, subscriptions: res.data.subscriptions }));
+                }
+              });
+          });
+        return;
+      }
+
       const dayMs = 24 * 60 * 60 * 1000;
       commit((prev) => ({
         ...prev,
@@ -2334,11 +4243,25 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.subscriptionPlans, commit]
   );
 
   const adminToggleRestaurantSuspended = useCallback(
     (restaurantId: string) => {
+      if (isLiveSupabaseSession) {
+        const target = state.restaurants.find((r) => r.id === restaurantId);
+        if (!target) return;
+        const nextAction = target.platformSuspended ? 'unsuspend' : 'suspend';
+        void adminManageSubscription({
+          restaurantId,
+          action: nextAction,
+          reason: target.platformSuspended
+            ? 'Reactivated by verified Platform Owner'
+            : 'Suspended by verified Platform Owner',
+        });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         restaurants: prev.restaurants.map((r) =>
@@ -2346,17 +4269,28 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.restaurants, adminManageSubscription, commit]
   );
 
   const updatePlatformSettings = useCallback(
     (patch: Partial<PlatformSettings>) => {
+      if (isLiveSupabaseSession) {
+        void supportService.adminUpdatePlatformSettings(patch).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({ ...prev, platformSettings: res.data }));
+        });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         platformSettings: { ...prev.platformSettings, ...patch },
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, commit]
   );
 
   const submitSupportTicket = useCallback(
@@ -2382,17 +4316,72 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         createdAt: `Today, ${nowTimeLabel()}`,
         updatedAt: `Today, ${nowTimeLabel()}`,
       };
+
+      if (isLiveSupabaseSession) {
+        void supportService
+          .createSupportTicket({
+            restaurantId: input.restaurantId,
+            restaurantName: rest?.name || 'Restaurant',
+            ownerUserId: state.authSession.userId || undefined,
+            ownerName: tkt.ownerName,
+            ownerEmail: tkt.ownerEmail,
+            subject: input.subject,
+            category: input.category,
+            priority: input.priority,
+            message: input.message,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              supportTickets: [res.data, ...prev.supportTickets],
+            }));
+          });
+        return tkt;
+      }
+
       commit((prev) => ({
         ...prev,
         supportTickets: [tkt, ...prev.supportTickets],
       }));
       return tkt;
     },
-    [state.restaurants, state.authSession.name, state.authSession.email, commit]
+    [
+      isLiveSupabaseSession,
+      state.restaurants,
+      state.authSession.userId,
+      state.authSession.name,
+      state.authSession.email,
+      commit,
+    ]
   );
 
   const updateSupportTicket = useCallback(
     (ticketId: string, patch: Partial<SupportTicket>) => {
+      if (isLiveSupabaseSession) {
+        const current = state.supportTickets.find((t) => t.id === ticketId);
+        void supportService
+          .adminUpdateSupportTicket({
+            ticketId,
+            status: patch.status || current?.status || 'in_progress',
+            adminReply: patch.adminReply,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              supportTickets: prev.supportTickets.map((t) => (t.id === ticketId ? res.data : t)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         supportTickets: prev.supportTickets.map((t) =>
@@ -2402,11 +4391,27 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.supportTickets, commit]
   );
 
   const refundTransaction = useCallback(
     (txId: string) => {
+      if (isLiveSupabaseSession) {
+        const tx = state.transactions.find((t) => t.id === txId);
+        const restId = tx?.restaurantId || activeRestaurant.id;
+        void paymentService.refundTransaction({ restaurantId: restId, transactionId: txId }).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            transactions: prev.transactions.map((t) => (t.id === txId ? res.data : t)),
+          }));
+        });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         transactions: prev.transactions.map((t) =>
@@ -2414,11 +4419,33 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.transactions, activeRestaurant.id, commit]
   );
 
   const addInventoryItem = useCallback(
     (item: Omit<InventoryItem, 'id' | 'restaurantId' | 'maxStock' | 'lastUpdated'>) => {
+      if (isLiveSupabaseSession) {
+        void operationsService
+          .createInventoryItem({
+            restaurantId: activeRestaurant.id,
+            name: item.name,
+            category: item.category,
+            quantity: item.quantity,
+            unit: item.unit,
+            unitCost: item.unitCost,
+            supplierName: item.supplierName,
+            minStock: item.minStock,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({ ...prev, inventory: [res.data, ...prev.inventory] }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         inventory: [
@@ -2433,11 +4460,34 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [activeRestaurant.id, commit]
+    [isLiveSupabaseSession, activeRestaurant.id, commit]
   );
 
   const adjustInventoryQuantity = useCallback(
     (itemId: string, delta: number) => {
+      if (isLiveSupabaseSession) {
+        const item = state.inventory.find((i) => i.id === itemId);
+        const restId = item?.restaurantId || activeRestaurant.id;
+        void operationsService
+          .adjustInventoryStock({
+            restaurantId: restId,
+            itemId,
+            delta,
+            movementType: delta >= 0 ? 'restock' : 'usage',
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              inventory: prev.inventory.map((i) => (i.id === itemId ? res.data : i)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         inventory: prev.inventory.map((i) =>
@@ -2451,11 +4501,30 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.inventory, activeRestaurant.id, commit]
   );
 
   const addSupplier = useCallback(
     (sup: Pick<SupplierRecord, 'company' | 'name' | 'phone' | 'email'>) => {
+      if (isLiveSupabaseSession) {
+        void operationsService
+          .createSupplier({
+            restaurantId: activeRestaurant.id,
+            name: sup.company.trim() || sup.name.trim(),
+            category: 'Produce & Grocery',
+            phone: sup.phone,
+            email: sup.email,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({ ...prev, suppliers: [res.data, ...prev.suppliers] }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         suppliers: [
@@ -2475,11 +4544,105 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [activeRestaurant.id, commit]
+    [isLiveSupabaseSession, activeRestaurant.id, commit]
+  );
+
+  const createPurchaseOrder = useCallback(
+    (input: {
+      supplierName: string;
+      inventoryItemId?: string;
+      itemName: string;
+      quantity: number;
+      unit: string;
+      unitCost: number;
+      notes?: string;
+    }) => {
+      if (isLiveSupabaseSession) {
+        const sup = state.suppliers.find(
+          (s) => s.restaurantId === activeRestaurant.id && s.company === input.supplierName
+        );
+        void operationsService
+          .createPurchaseOrder({
+            restaurantId: activeRestaurant.id,
+            supplierId: sup?.id,
+            supplierName: input.supplierName,
+            inventoryItemId: input.inventoryItemId,
+            itemName: input.itemName,
+            quantity: input.quantity,
+            unit: input.unit,
+            unitCost: input.unitCost,
+            notes: input.notes,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setPurchaseOrders((prev) => [res.data, ...prev]);
+          });
+        return;
+      }
+
+      setPurchaseOrders((prev) => [
+        {
+          id: createUniqueId('po'),
+          restaurantId: activeRestaurant.id,
+          poNumber: `PO-${Math.floor(10000 + Math.random() * 90000)}`,
+          supplierName: input.supplierName,
+          status: 'ordered',
+          totalCost: Math.round(input.quantity * input.unitCost * 100) / 100,
+          notes: input.notes || '',
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+    },
+    [isLiveSupabaseSession, activeRestaurant.id, state.suppliers]
+  );
+
+  const receivePurchaseOrder = useCallback(
+    (poId: string) => {
+      if (isLiveSupabaseSession) {
+        void operationsService.receivePurchaseOrder(activeRestaurant.id, poId).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setPurchaseOrders((prev) => prev.map((p) => (p.id === poId ? res.data : p)));
+          void loadRestaurantOperationalData(activeRestaurant.id, activeRestaurant.slug);
+        });
+        return;
+      }
+
+      setPurchaseOrders((prev) =>
+        prev.map((p) =>
+          p.id === poId ? { ...p, status: 'received', receivedAt: new Date().toISOString() } : p
+        )
+      );
+    },
+    [isLiveSupabaseSession, activeRestaurant.id, activeRestaurant.slug, loadRestaurantOperationalData]
   );
 
   const addCampaign = useCallback(
     (cmp: Pick<CampaignRecord, 'name' | 'code' | 'type' | 'valueLabel' | 'validUntil'>) => {
+      if (isLiveSupabaseSession) {
+        void operationsService
+          .createCampaign({
+            restaurantId: activeRestaurant.id,
+            name: cmp.name,
+            channel: 'WhatsApp',
+            audience: cmp.valueLabel || 'All Guests',
+          })
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({ ...prev, campaigns: [res.data, ...prev.campaigns] }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         campaigns: [
@@ -2501,11 +4664,27 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     },
-    [activeRestaurant.id, commit]
+    [isLiveSupabaseSession, activeRestaurant.id, commit]
   );
 
   const toggleCampaignStatus = useCallback(
     (cmpId: string) => {
+      if (isLiveSupabaseSession) {
+        const cmp = state.campaigns.find((c) => c.id === cmpId);
+        if (!cmp) return;
+        void operationsService.toggleCampaignStatus(cmpId, cmp.status).then((res) => {
+          if (!res.ok) {
+            setBackendError(res.error);
+            return;
+          }
+          setState((prev) => ({
+            ...prev,
+            campaigns: prev.campaigns.map((c) => (c.id === cmpId ? res.data : c)),
+          }));
+        });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         campaigns: prev.campaigns.map((c) =>
@@ -2513,11 +4692,36 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.campaigns, commit]
   );
 
   const toggleIntegration = useCallback(
     (intId: string) => {
+      if (isLiveSupabaseSession) {
+        const target = state.integrations.find((x) => x.id === intId);
+        if (!target) return;
+        void operationsService
+          .toggleIntegration(
+            activeRestaurant.id,
+            target.id,
+            target.name,
+            target.category,
+            target.description,
+            !target.connected
+          )
+          .then((res) => {
+            if (!res.ok) {
+              setBackendError(res.error);
+              return;
+            }
+            setState((prev) => ({
+              ...prev,
+              integrations: prev.integrations.map((x) => (x.id === intId ? res.data : x)),
+            }));
+          });
+        return;
+      }
+
       commit((prev) => ({
         ...prev,
         integrations: prev.integrations.map((x) =>
@@ -2531,7 +4735,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         ),
       }));
     },
-    [commit]
+    [isLiveSupabaseSession, state.integrations, activeRestaurant.id, commit]
   );
 
   const markNotificationRead = useCallback(
@@ -2609,8 +4813,12 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
 
   const signInDemo = useCallback(
     (session: Partial<ScanzaAuthSession>) => {
+      if (!IS_LOCAL_DEV_PRESETS_ENABLED) {
+        return;
+      }
       setIsExplicitLogout(false);
       commit((prev) => {
+        const base = prev.restaurants.length > 0 ? prev : scanzaDemoRepository.loadSnapshot();
         if (session.role === 'Platform Admin') {
           const nextSession = buildSessionPayload({
             userId: session.userId || 'usr_platform_admin_dev',
@@ -2625,15 +4833,15 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
             isDemoSession: true,
           });
           return {
-            ...prev,
+            ...base,
             authSession: nextSession,
           };
         }
 
         const rest =
-          prev.restaurants.find((r) => r.id === session.restaurantId) ||
-          prev.restaurants.find((r) => r.name === session.restaurantName) ||
-          prev.restaurants[0];
+          base.restaurants.find((r) => r.id === session.restaurantId) ||
+          base.restaurants.find((r) => r.name === session.restaurantName) ||
+          base.restaurants[0];
 
         const nextSession = buildSessionPayload({
           userId: session.userId || createUniqueId('usr'),
@@ -2650,7 +4858,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
         });
 
         return {
-          ...prev,
+          ...base,
           activeRestaurantId: rest.id,
           authSession: nextSession,
         };
@@ -2659,15 +4867,30 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
     [commit]
   );
 
-  const signOutDemo = useCallback(() => {
+  const signOutSession = useCallback(async () => {
     setIsExplicitLogout(true);
+    if (isLiveSupabaseSession) {
+      await scanzaAuthService.signOut();
+      setState((prev) => ({
+        ...createEmptyLiveSnapshot(createEmptyAuthSession()),
+        subscriptionPlans: prev.subscriptionPlans,
+      }));
+      return;
+    }
     commit((prev) => ({
       ...prev,
       authSession: createEmptyAuthSession(),
     }));
-  }, [commit]);
+  }, [isLiveSupabaseSession, commit]);
+
+  const signOutDemo = useCallback(() => {
+    void signOutSession();
+  }, [signOutSession]);
 
   const resetDemoWorkspace = useCallback(() => {
+    if (!IS_LOCAL_DEV_PRESETS_ENABLED) {
+      return;
+    }
     const fresh = scanzaDemoRepository.resetSnapshot(clientIdRef.current);
     setState(fresh);
   }, []);
@@ -2677,6 +4900,14 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       state,
       activeRestaurant,
       isExplicitLogout,
+      authLoading,
+      dataLoading,
+      backendError,
+      realtimeStatus,
+      clearBackendError,
+      refreshWorkspace,
+      hydrateSupabaseUser,
+      signOutSession,
       setActiveRestaurantId,
       getRestaurantBySlug,
       getCategoriesForRestaurant,
@@ -2698,6 +4929,11 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       getActivityLogsForRestaurant,
       getIntegrationsForRestaurant,
       getSubscriptionForRestaurant,
+      getPurchaseOrdersForRestaurant,
+      pendingInvitations,
+      refreshPendingInvitations,
+      acceptPendingInvitation,
+      rejectPendingInvitation,
       placeCustomerOrder,
       createManualOrder,
       updateOrderStatus,
@@ -2733,6 +4969,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       toggleStaffActive,
       inviteStaffMember,
       revokeStaffInvitation,
+      removeStaffMember,
       createShift,
       updateShiftStatus,
       addReservation,
@@ -2744,10 +4981,28 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       toggleReviewFlagged,
       submitCustomerReview,
       moderateReview,
+      platformOverview,
+      platformAnnouncements,
+      refreshPlatformOverview,
+      adminManageAnnouncement,
+      adminDeleteAnnouncement,
+      subscriptionFeatures,
+      planFeaturesMatrix,
+      addonsCatalog,
+      restaurantAddons,
+      subscriptionEvents,
+      activeEntitlements,
+      refreshEntitlements,
       activateSubscription,
       cancelSubscription,
+      scheduleSubscriptionChange,
+      reactivateSubscription,
       renewSubscription,
       adminUpdatePlan,
+      adminUpsertPlan,
+      adminSetPlanFeatures,
+      adminUpsertAddon,
+      adminManageSubscription,
       adminUpdateSubscriptionStatus,
       adminToggleRestaurantSuspended,
       updatePlatformSettings,
@@ -2757,6 +5012,8 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       addInventoryItem,
       adjustInventoryQuantity,
       addSupplier,
+      createPurchaseOrder,
+      receivePurchaseOrder,
       addCampaign,
       toggleCampaignStatus,
       toggleIntegration,
@@ -2773,6 +5030,14 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       state,
       activeRestaurant,
       isExplicitLogout,
+      authLoading,
+      dataLoading,
+      backendError,
+      realtimeStatus,
+      clearBackendError,
+      refreshWorkspace,
+      hydrateSupabaseUser,
+      signOutSession,
       setActiveRestaurantId,
       getRestaurantBySlug,
       getCategoriesForRestaurant,
@@ -2794,6 +5059,11 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       getActivityLogsForRestaurant,
       getIntegrationsForRestaurant,
       getSubscriptionForRestaurant,
+      getPurchaseOrdersForRestaurant,
+      pendingInvitations,
+      refreshPendingInvitations,
+      acceptPendingInvitation,
+      rejectPendingInvitation,
       placeCustomerOrder,
       createManualOrder,
       updateOrderStatus,
@@ -2829,6 +5099,7 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       toggleStaffActive,
       inviteStaffMember,
       revokeStaffInvitation,
+      removeStaffMember,
       createShift,
       updateShiftStatus,
       addReservation,
@@ -2840,10 +5111,28 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       toggleReviewFlagged,
       submitCustomerReview,
       moderateReview,
+      platformOverview,
+      platformAnnouncements,
+      refreshPlatformOverview,
+      adminManageAnnouncement,
+      adminDeleteAnnouncement,
+      subscriptionFeatures,
+      planFeaturesMatrix,
+      addonsCatalog,
+      restaurantAddons,
+      subscriptionEvents,
+      activeEntitlements,
+      refreshEntitlements,
       activateSubscription,
       cancelSubscription,
+      scheduleSubscriptionChange,
+      reactivateSubscription,
       renewSubscription,
       adminUpdatePlan,
+      adminUpsertPlan,
+      adminSetPlanFeatures,
+      adminUpsertAddon,
+      adminManageSubscription,
       adminUpdateSubscriptionStatus,
       adminToggleRestaurantSuspended,
       updatePlatformSettings,
@@ -2853,6 +5142,8 @@ export function ScanzaStoreProvider({ children }: { children: ReactNode }) {
       addInventoryItem,
       adjustInventoryQuantity,
       addSupplier,
+      createPurchaseOrder,
+      receivePurchaseOrder,
       addCampaign,
       toggleCampaignStatus,
       toggleIntegration,

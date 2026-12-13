@@ -1,39 +1,7 @@
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
+import { getSupabaseClient, supabase, supabaseConfigState } from '../lib/supabase';
 import type { ScanzaAuthSession, StaffRole } from '../types/scanza';
-
-/**
- * SCANZA Authentication Service Abstraction + Isolated Local Dev Implementation
- *
- * SECURITY NOTICE:
- * - Never stores plaintext passwords in localStorage.
- * - Uses Web Crypto API (SHA-256 + per-user random salt) for local development accounts.
- * - Frontend authentication is strictly for local prototyping and UX state; production
- *   requires a trusted backend API issuing HttpOnly cookies or signed JWTs, enforcing
- *   tenant isolation and RBAC on every endpoint.
- */
-
-const DEV_ACCOUNTS_KEY = 'scanza_dev_auth_accounts_v2';
-const RESET_TOKENS_KEY = 'scanza_dev_reset_tokens_v2';
-
-export interface DevAuthAccount {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  role: StaffRole;
-  restaurantId: string;
-  restaurantSlug?: string;
-  restaurantName: string;
-  emailVerified: boolean;
-  salt: string;
-  passwordHash: string;
-  createdAt: string;
-}
-
-export interface DevResetToken {
-  email: string;
-  code: string;
-  expiresAt: number;
-}
+import { formatBackendError, type BackendResult } from './serviceUtils';
 
 export interface LoginCredentials {
   email: string;
@@ -45,15 +13,12 @@ export interface SignupInput {
   ownerName: string;
   email: string;
   phone: string;
-  restaurantName: string;
-  restaurantId: string;
-  restaurantSlug?: string;
   password: string;
 }
 
 /**
- * Isolated local development Platform Admin test fixture.
- * Never ship static admin credentials in production; replace with backend OIDC/IAM auth.
+ * Isolated local QA Platform Admin fixture (used ONLY when local Dev QA presets are enabled in dev builds).
+ * Production Platform Admin access requires a row in `public.platform_admins` verified via PostgreSQL RLS.
  */
 export const DEV_PLATFORM_ADMIN_FIXTURE = {
   userId: 'usr_platform_admin_dev',
@@ -64,84 +29,6 @@ export const DEV_PLATFORM_ADMIN_FIXTURE = {
   restaurantSlug: 'platform',
   restaurantName: 'SCANZA SaaS Control Plane',
 };
-
-export interface AuthResult<T = ScanzaAuthSession> {
-  ok: boolean;
-  data?: T;
-  error?: string;
-  info?: string;
-}
-
-async function hashPasswordWithSalt(password: string, salt: string): Promise<string> {
-  const payload = `${salt}:${password}`;
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const encoded = new TextEncoder().encode(payload);
-    const digest = await crypto.subtle.digest('SHA-256', encoded);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  // Fallback deterministic non-plaintext digest when subtle is unavailable (e.g., insecure HTTP test context)
-  let h = 2166136261;
-  for (let i = 0; i < payload.length; i++) {
-    h ^= payload.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return `fb_${(h >>> 0).toString(16)}`;
-}
-
-function generateSalt(): string {
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    const bytes = new Uint8Array(12);
-    crypto.getRandomValues(bytes);
-    return Array.from(bytes)
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  return Math.random().toString(36).slice(2, 14);
-}
-
-function loadDevAccounts(): DevAuthAccount[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(DEV_ACCOUNTS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveDevAccounts(accounts: DevAuthAccount[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(DEV_ACCOUNTS_KEY, JSON.stringify(accounts));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function loadResetTokens(): DevResetToken[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(RESET_TOKENS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveResetTokens(tokens: DevResetToken[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(RESET_TOKENS_KEY, JSON.stringify(tokens));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
 
 export function buildSessionPayload(params: {
   userId: string;
@@ -172,207 +59,195 @@ export function buildSessionPayload(params: {
     rememberMe: params.rememberMe,
     issuedAt: now,
     expiresAt: now + ttlMs,
-    isDemoSession: params.isDemoSession ?? true,
+    isDemoSession: params.isDemoSession ?? false,
   };
 }
 
+export interface SupabaseAuthSignUpResult {
+  user: User;
+  session: Session | null;
+  requiresEmailVerification: boolean;
+}
+
 export const scanzaAuthService = {
-  async registerOwner(input: SignupInput): Promise<AuthResult<ScanzaAuthSession>> {
-    const emailNorm = input.email.trim().toLowerCase();
-    const existing = loadDevAccounts();
-    if (existing.some((a) => a.email === emailNorm)) {
+  isConfigured(): boolean {
+    return supabaseConfigState.isConfigured && Boolean(supabase);
+  },
+
+  async signUpWithEmail(input: SignupInput): Promise<BackendResult<SupabaseAuthSignUpResult>> {
+    try {
+      const client = getSupabaseClient();
+      const email = input.email.trim().toLowerCase();
+      const redirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}/verify-email` : undefined;
+
+      const { data, error } = await client.auth.signUp({
+        email,
+        password: input.password,
+        options: {
+          emailRedirectTo: redirectTo,
+          data: {
+            full_name: input.ownerName.trim(),
+            phone: input.phone.trim(),
+          },
+        },
+      });
+
+      if (error) {
+        return { ok: false, error: formatBackendError(error, 'Unable to create account.') };
+      }
+
+      if (!data.user) {
+        return { ok: false, error: 'Signup succeeded without returning a user record.' };
+      }
+
+      // Note: Supabase returns identities=[] when email already exists if email confirmation is enabled
+      if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return {
+          ok: false,
+          error: 'An account with this email is already registered. Please sign in instead.',
+        };
+      }
+
       return {
-        ok: false,
-        error: 'An account with this email already exists in local development storage. Sign in instead.',
+        ok: true,
+        data: {
+          user: data.user,
+          session: data.session,
+          requiresEmailVerification: !data.session || !data.user.email_confirmed_at,
+        },
       };
+    } catch (err) {
+      return { ok: false, error: formatBackendError(err, 'Unable to create account.') };
     }
-
-    const salt = generateSalt();
-    const passwordHash = await hashPasswordWithSalt(input.password, salt);
-    const account: DevAuthAccount = {
-      id: `usr_${Date.now().toString(36)}`,
-      name: input.ownerName.trim(),
-      email: emailNorm,
-      phone: input.phone.trim(),
-      role: 'Owner',
-      restaurantId: input.restaurantId,
-      restaurantSlug: input.restaurantSlug,
-      restaurantName: input.restaurantName.trim(),
-      emailVerified: false,
-      salt,
-      passwordHash,
-      createdAt: new Date().toISOString(),
-    };
-
-    saveDevAccounts([account, ...existing]);
-
-    return {
-      ok: true,
-      data: buildSessionPayload({
-        userId: account.id,
-        name: account.name,
-        email: account.email,
-        phone: account.phone,
-        role: 'Owner',
-        restaurantId: account.restaurantId,
-        restaurantSlug: account.restaurantSlug,
-        restaurantName: account.restaurantName,
-        emailVerified: false,
-        rememberMe: true,
-        isDemoSession: true,
-      }),
-    };
   },
 
   async loginWithPassword(
     credentials: LoginCredentials
-  ): Promise<AuthResult<ScanzaAuthSession>> {
-    const emailNorm = credentials.email.trim().toLowerCase();
-    const accounts = loadDevAccounts();
-    const found = accounts.find((a) => a.email === emailNorm);
+  ): Promise<BackendResult<{ user: User; session: Session }>> {
+    try {
+      const client = getSupabaseClient();
+      const { data, error } = await client.auth.signInWithPassword({
+        email: credentials.email.trim().toLowerCase(),
+        password: credentials.password,
+      });
 
-    if (!found) {
+      if (error) {
+        return { ok: false, error: formatBackendError(error, 'Unable to sign in.') };
+      }
+      if (!data.user || !data.session) {
+        return { ok: false, error: 'Sign in did not produce a valid authenticated session.' };
+      }
+
       return {
-        ok: false,
-        error:
-          'No registered local account matches that email. Use a role quick-access preset below or create a new restaurant account.',
+        ok: true,
+        data: { user: data.user, session: data.session },
       };
+    } catch (err) {
+      return { ok: false, error: formatBackendError(err, 'Unable to sign in.') };
     }
+  },
 
-    const computed = await hashPasswordWithSalt(credentials.password, found.salt);
-    if (computed !== found.passwordHash) {
-      return {
-        ok: false,
-        error: 'Incorrect email or password.',
-      };
+  async signOut(): Promise<BackendResult<null>> {
+    if (!supabase) return { ok: true, data: null };
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        return { ok: false, error: formatBackendError(error, 'Unable to sign out cleanly.') };
+      }
+      return { ok: true, data: null };
+    } catch (err) {
+      return { ok: false, error: formatBackendError(err, 'Unable to sign out cleanly.') };
     }
+  },
 
-    return {
-      ok: true,
-      data: buildSessionPayload({
-        userId: found.id,
-        name: found.name,
-        email: found.email,
-        phone: found.phone,
-        role: found.role,
-        restaurantId: found.restaurantId,
-        restaurantSlug: found.restaurantSlug,
-        restaurantName: found.restaurantName,
-        emailVerified: found.emailVerified,
-        rememberMe: credentials.rememberMe,
-        isDemoSession: true,
-      }),
+  async getCurrentSession(): Promise<Session | null> {
+    if (!supabase) return null;
+    const { data, error } = await supabase.auth.getSession();
+    if (error) return null;
+    return data.session;
+  },
+
+  async getCurrentUser(): Promise<User | null> {
+    if (!supabase) return null;
+    const { data, error } = await supabase.auth.getUser();
+    if (error) return null;
+    return data.user;
+  },
+
+  onAuthStateChange(
+    callback: (event: AuthChangeEvent, session: Session | null) => void
+  ): () => void {
+    if (!supabase) return () => undefined;
+    const { data } = supabase.auth.onAuthStateChange(callback);
+    return () => {
+      data.subscription.unsubscribe();
     };
   },
 
-  async requestPasswordReset(email: string): Promise<AuthResult<{ devCode: string }>> {
-    const emailNorm = email.trim().toLowerCase();
-    const accounts = loadDevAccounts();
-    const exists = accounts.some((a) => a.email === emailNorm);
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-
-    const tokens = loadResetTokens().filter((t) => t.email !== emailNorm);
-    tokens.push({
-      email: emailNorm,
-      code,
-      expiresAt: Date.now() + 15 * 60 * 1000,
-    });
-    saveResetTokens(tokens);
-
-    return {
-      ok: true,
-      data: { devCode: code },
-      info: exists
-        ? 'Local dev reset code generated. Production email delivery requires a backend mail service.'
-        : 'If an account exists for that email, reset instructions are prepared. (Local dev mode: no email server connected.)',
-    };
-  },
-
-  async resetPassword(params: {
-    email: string;
-    code: string;
-    newPassword: string;
-  }): Promise<AuthResult<null>> {
-    const emailNorm = params.email.trim().toLowerCase();
-    const tokens = loadResetTokens();
-    const token = tokens.find(
-      (t) => t.email === emailNorm && t.code === params.code.trim() && Date.now() < t.expiresAt
-    );
-
-    if (!token) {
+  async resendVerificationEmail(email: string): Promise<BackendResult<null>> {
+    try {
+      const client = getSupabaseClient();
+      const redirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}/verify-email` : undefined;
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: redirectTo },
+      });
+      if (error) {
+        return { ok: false, error: formatBackendError(error, 'Could not resend verification email.') };
+      }
       return {
-        ok: false,
-        error: 'Invalid or expired reset code. Request a new reset code from Forgot Password.',
+        ok: true,
+        data: null,
+        info: 'Verification email requested. Check your inbox and spam folder for the Supabase confirmation link.',
       };
+    } catch (err) {
+      return { ok: false, error: formatBackendError(err, 'Could not resend verification email.') };
     }
+  },
 
-    const accounts = loadDevAccounts();
-    const idx = accounts.findIndex((a) => a.email === emailNorm);
-    if (idx === -1) {
+  async requestPasswordReset(email: string): Promise<BackendResult<null>> {
+    try {
+      const client = getSupabaseClient();
+      const redirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined;
+      const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo,
+      });
+      if (error) {
+        return { ok: false, error: formatBackendError(error, 'Unable to send password reset email.') };
+      }
       return {
-        ok: false,
-        error: 'No local registered account found for this email.',
+        ok: true,
+        data: null,
+        info: 'If an account matches that email, Supabase Auth has dispatched a password recovery link.',
       };
+    } catch (err) {
+      return { ok: false, error: formatBackendError(err, 'Unable to send password reset email.') };
     }
-
-    const salt = generateSalt();
-    const passwordHash = await hashPasswordWithSalt(params.newPassword, salt);
-    accounts[idx] = { ...accounts[idx], salt, passwordHash };
-    saveDevAccounts(accounts);
-    saveResetTokens(tokens.filter((t) => t.email !== emailNorm));
-
-    return { ok: true, data: null };
   },
 
-  async changePasswordForSession(params: {
-    email: string;
-    currentPassword: string;
-    newPassword: string;
-  }): Promise<AuthResult<null>> {
-    const emailNorm = params.email.trim().toLowerCase();
-    const accounts = loadDevAccounts();
-    const idx = accounts.findIndex((a) => a.email === emailNorm);
-    if (idx === -1) {
-      return {
-        ok: false,
-        error:
-          'Password updates apply to locally registered accounts; demo role presets require a live backend identity server.',
-      };
+  async updatePassword(newPassword: string): Promise<BackendResult<null>> {
+    try {
+      const client = getSupabaseClient();
+      const { data: sessionData } = await client.auth.getSession();
+      if (!sessionData.session) {
+        return {
+          ok: false,
+          error:
+            'No active recovery or authenticated session found. Open the password recovery link sent to your email or sign in first.',
+        };
+      }
+
+      const { error } = await client.auth.updateUser({ password: newPassword });
+      if (error) {
+        return { ok: false, error: formatBackendError(error, 'Could not update password.') };
+      }
+      return { ok: true, data: null };
+    } catch (err) {
+      return { ok: false, error: formatBackendError(err, 'Could not update password.') };
     }
-
-    const currentHash = await hashPasswordWithSalt(params.currentPassword, accounts[idx].salt);
-    if (currentHash !== accounts[idx].passwordHash) {
-      return { ok: false, error: 'Current password is incorrect.' };
-    }
-
-    const salt = generateSalt();
-    const passwordHash = await hashPasswordWithSalt(params.newPassword, salt);
-    accounts[idx] = { ...accounts[idx], salt, passwordHash };
-    saveDevAccounts(accounts);
-
-    return { ok: true, data: null };
-  },
-
-  markDevEmailVerified(email: string): void {
-    const emailNorm = email.trim().toLowerCase();
-    const accounts = loadDevAccounts();
-    const updated = accounts.map((a) =>
-      a.email === emailNorm ? { ...a, emailVerified: true } : a
-    );
-    saveDevAccounts(updated);
-  },
-
-  updateDevAccountRestaurant(
-    email: string,
-    patch: { restaurantName: string; restaurantSlug: string }
-  ): void {
-    const emailNorm = email.trim().toLowerCase();
-    const accounts = loadDevAccounts();
-    const updated = accounts.map((a) =>
-      a.email === emailNorm
-        ? { ...a, restaurantName: patch.restaurantName, restaurantSlug: patch.restaurantSlug }
-        : a
-    );
-    saveDevAccounts(updated);
   },
 };

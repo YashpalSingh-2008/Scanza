@@ -169,7 +169,7 @@
 }
 
 .sc-404-card {
-  background: var(--scz-bg-secondary);
+  background: var(--scz-surface-elevated);
   border: 1px solid var(--scz-border);
   border-radius: 20px;
   padding: 28px;
@@ -180,7 +180,7 @@
   padding: 6px 14px;
   border-radius: 12px;
   background: var(--scz-accent);
-  color: var(--scz-text);
+  color: var(--scz-coral-ink);
   font-size: 44px;
   font-weight: 800;
   letter-spacing: -0.04em;

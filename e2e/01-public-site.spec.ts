@@ -49,12 +49,20 @@ test.describe('1. Public Website, FAQ, Branding & R3F Error-Free Navigation', ()
       await yearlyBtn.click();
     }
 
-    // Test Footer links do not lead to 404
+    // Test Footer links do not lead to 404 and never expose demo/admin paths publicly
     await page.goto('/');
     const footerHrefs = await page.locator('footer a[href^="/"]').evaluateAll((els) =>
       els.map((el) => el.getAttribute('href') || '').filter(Boolean)
     );
     expect(footerHrefs.length).toBeGreaterThan(5);
+    expect(footerHrefs.join(',')).not.toContain('the-punjab-house');
+    expect(footerHrefs.join(',')).not.toContain('/platform-admin');
+
+    const allHomeHrefs = await page.locator('a[href^="/"]').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('href') || '').filter(Boolean)
+    );
+    expect(allHomeHrefs.join(',')).not.toContain('the-punjab-house');
+    expect(allHomeHrefs.join(',')).not.toContain('/platform-admin');
 
     for (const href of footerHrefs) {
       await page.goto(href);

@@ -212,7 +212,7 @@ export function buildQrSvgMarkup(
   url: string,
   restaurantName: string,
   tableLabel: string,
-  accentColor = '#006159'
+  accentColor = '#234E4B'
 ): string {
   const matrix = buildQrMatrix(url);
   const cell = 8;
@@ -236,10 +236,10 @@ export function buildQrSvgMarkup(
   const safeTable = tableLabel.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect width="100%" height="100%" rx="16" fill="#FFFFFF" stroke="#E0E7E5"/>
+  <rect width="100%" height="100%" rx="16" fill="#FAF7F5" stroke="#CBBDB6"/>
   ${rects.join('')}
-  <text x="${width / 2}" y="${width + 20}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0E2422">${safeName}</text>
-  <text x="${width / 2}" y="${width + 40}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#435755">SCANZA · ${safeTable}</text>
+  <text x="${width / 2}" y="${width + 20}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#234E4B">${safeName}</text>
+  <text x="${width / 2}" y="${width + 40}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#355D5A">SCANZA · ${safeTable}</text>
 </svg>`;
 }
 
@@ -266,7 +266,7 @@ export function downloadQrPng(filename: string, svgMarkup: string): void {
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.scale(2, 2);
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = '#FAF7F5';
       ctx.fillRect(0, 0, img.width, img.height);
       ctx.drawImage(img, 0, 0);
       const pngUrl = canvas.toDataURL('image/png');

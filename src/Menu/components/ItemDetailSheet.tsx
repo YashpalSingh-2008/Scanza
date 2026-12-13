@@ -212,9 +212,9 @@ export const ItemDetailSheet: React.FC<ItemDetailSheetProps> = ({
                     >
                       <span className="sm-custom-opt-left">
                         {isSelected ? (
-                          <CheckCircle2 size={18} color="#006159" />
+                          <CheckCircle2 size={18} color="var(--sm-primary, #234E4B)" />
                         ) : (
-                          <Circle size={18} color="#6C7E7B" />
+                          <Circle size={18} color="var(--sm-muted-light, #527370)" />
                         )}
                         {opt.dietary && <DietaryMark dietary={opt.dietary} />}
                         <span className="sm-custom-opt-name">

@@ -13,6 +13,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
+import { BackendStatusBanner } from '../components/BackendStatusBanner';
 import { buildTableQrPath } from '../services/qrService';
 import { buildRestaurantRoute, canAccessRoute } from '../services/permissions';
 import { useScanzaStore } from '../store/scanzaStore';
@@ -27,6 +28,7 @@ export default function KDS() {
     state,
     activeRestaurant,
     getOrdersForRestaurant,
+    getTablesForRestaurant,
     updateOrderStatus,
     toggleOrderItemKitchenDone,
     tickOrderElapsedTimes,
@@ -34,6 +36,13 @@ export default function KDS() {
   } = useScanzaStore();
 
   const [filter, setFilter] = useState<StationFilter>('all');
+  const restaurantTables = useMemo(
+    () => getTablesForRestaurant(activeRestaurant.id),
+    [getTablesForRestaurant, activeRestaurant.id]
+  );
+  const defaultQrTable =
+    restaurantTables.find((t) => t.number === activeRestaurant.defaultTableNumber) ||
+    restaurantTables[0];
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -233,7 +242,11 @@ export default function KDS() {
           </button>
 
           <Link
-            to={buildTableQrPath(activeRestaurant.slug, activeRestaurant.defaultTableNumber)}
+            to={buildTableQrPath(
+              activeRestaurant.slug,
+              defaultQrTable?.number || activeRestaurant.defaultTableNumber,
+              defaultQrTable?.qrToken
+            )}
             className="kds-action-link"
           >
             <QrCode size={14} />
@@ -273,6 +286,10 @@ export default function KDS() {
           </button>
         </div>
       </header>
+
+      <div style={{ padding: '0 24px', marginTop: 12 }}>
+        <BackendStatusBanner />
+      </div>
 
       <section className="kds-summary-strip">
         <div className="kds-stat-card">

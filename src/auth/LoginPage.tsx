@@ -17,6 +17,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
+import { IS_LOCAL_DEV_PRESETS_ENABLED } from '../lib/supabase';
 import { DEV_PLATFORM_ADMIN_FIXTURE, scanzaAuthService } from '../services/authService';
 import { getDefaultHomeRoute } from '../services/permissions';
 import { useScanzaStore } from '../store/scanzaStore';
@@ -29,7 +30,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const uid = useId();
-  const { state, setAuthSession, signInDemo } = useScanzaStore();
+  const { hydrateSupabaseUser, signInDemo } = useScanzaStore();
 
   const redirectTarget = searchParams.get('redirect');
   const expiredReason = searchParams.get('reason') === 'expired';
@@ -87,22 +88,42 @@ export default function LoginPage() {
       rememberMe,
     });
 
-    setLoading(false);
-
-    if (!res.ok || !res.data) {
+    if (!res.ok) {
+      setLoading(false);
       setNotice({ kind: 'error', text: res.error || 'Unable to sign in.' });
       return;
     }
 
-    const liveRest = state.restaurants.find((r) => r.id === res.data!.restaurantId);
-    const syncedSession = liveRest
-      ? { ...res.data, restaurantSlug: liveRest.slug, restaurantName: liveRest.name }
-      : res.data;
-    setAuthSession(syncedSession);
-    setNotice({ kind: 'success', text: `Signed in as ${syncedSession.name} (${syncedSession.role}).` });
-    const restSlug = liveRest?.slug || syncedSession.restaurantSlug || 'the-punjab-house';
-    const destination = redirectTarget || getDefaultHomeRoute(syncedSession.role, restSlug);
-    window.setTimeout(() => navigate(destination), 250);
+    const syncedSession = await hydrateSupabaseUser(res.data.user, rememberMe);
+    setLoading(false);
+
+    if (!syncedSession) {
+      setNotice({
+        kind: 'error',
+        text: 'Signed in, but could not load workspace memberships. Ensure Supabase migrations are applied.',
+      });
+      return;
+    }
+
+    setNotice({
+      kind: 'success',
+      text: `Signed in as ${syncedSession.name} (${syncedSession.role}).`,
+    });
+
+    if (syncedSession.role === 'Platform Admin') {
+      navigate('/platform-admin', { replace: true });
+      return;
+    }
+
+    if (!syncedSession.restaurantId) {
+      navigate(syncedSession.emailVerified ? '/onboarding' : '/verify-email');
+      return;
+    }
+
+    const destination =
+      redirectTarget ||
+      getDefaultHomeRoute(syncedSession.role, syncedSession.restaurantSlug || '');
+    navigate(destination);
   };
 
   const handleDevRolePreset = (role: StaffRole, name: string, emailAddr: string) => {
@@ -150,94 +171,96 @@ export default function LoginPage() {
             <span>Every shift aligned.</span>
           </h1>
           <p className="auth-lead">
-            Sign in with your registered restaurant account or launch an isolated local development
-            role preset to test Owner, Manager, Waiter, Kitchen Display, or Platform Admin flows.
+            Sign in with your Supabase workspace credentials to access your restaurant&apos;s
+            dashboard, KDS tickets, Waiter Display, or Staff roster.
           </p>
 
-          <div className="auth-role-box">
-            <div className="auth-role-head">
-              <strong>Local Dev Role Presets (The Punjab House)</strong>
-              <span>Dev &amp; QA Testing Only</span>
+          {IS_LOCAL_DEV_PRESETS_ENABLED && (
+            <div className="auth-role-box">
+              <div className="auth-role-head">
+                <strong>Local Dev QA Presets (Offline Sandbox)</strong>
+                <span>Dev &amp; QA Testing Only</span>
+              </div>
+              <div className="auth-role-grid">
+                <button
+                  type="button"
+                  className="auth-role-btn"
+                  onClick={() =>
+                    handleDevRolePreset('Owner', 'Vikramjit Gill', 'owner@thepunjabhouse.in')
+                  }
+                >
+                  <ShieldCheck size={18} />
+                  <div>
+                    <strong>Owner</strong>
+                    <small>Tenant OS, billing &amp; staff</small>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-role-btn"
+                  onClick={() =>
+                    handleDevRolePreset('Manager', 'Harpreet Gill', 'harpreet@scanza.demo')
+                  }
+                >
+                  <Users size={18} />
+                  <div>
+                    <strong>Manager</strong>
+                    <small>Staff, shifts &amp; floor ops</small>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-role-btn"
+                  onClick={() =>
+                    handleDevRolePreset('Waiter', 'Arjun Verma', 'arjun@scanza.demo')
+                  }
+                >
+                  <Utensils size={18} />
+                  <div>
+                    <strong>Waiter</strong>
+                    <small>Tables, calls &amp; delivery</small>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-role-btn"
+                  onClick={() =>
+                    handleDevRolePreset('Kitchen Staff', 'Manoj Tiwari', 'manoj@scanza.demo')
+                  }
+                >
+                  <ChefHat size={18} />
+                  <div>
+                    <strong>Kitchen Staff</strong>
+                    <small>KDS tickets &amp; prep pass</small>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-role-btn admin-fixture"
+                  data-testid="dev-platform-admin-btn"
+                  onClick={() =>
+                    handleDevRolePreset(
+                      'Platform Admin',
+                      DEV_PLATFORM_ADMIN_FIXTURE.name,
+                      DEV_PLATFORM_ADMIN_FIXTURE.email
+                    )
+                  }
+                >
+                  <Shield size={18} color="var(--color-coral, #EC6745)" />
+                  <div>
+                    <strong>Platform Admin (Local QA Sandbox)</strong>
+                    <small>
+                      Offline QA preview · Production admin requires public.platform_admins DB row
+                    </small>
+                  </div>
+                </button>
+              </div>
             </div>
-            <div className="auth-role-grid">
-              <button
-                type="button"
-                className="auth-role-btn"
-                onClick={() =>
-                  handleDevRolePreset('Owner', 'Vikramjit Gill', 'owner@thepunjabhouse.in')
-                }
-              >
-                <ShieldCheck size={18} />
-                <div>
-                  <strong>Owner</strong>
-                  <small>Tenant OS, billing &amp; staff</small>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="auth-role-btn"
-                onClick={() =>
-                  handleDevRolePreset('Manager', 'Harpreet Gill', 'harpreet@scanza.demo')
-                }
-              >
-                <Users size={18} />
-                <div>
-                  <strong>Manager</strong>
-                  <small>Staff, shifts &amp; floor ops</small>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="auth-role-btn"
-                onClick={() =>
-                  handleDevRolePreset('Waiter', 'Arjun Verma', 'arjun@scanza.demo')
-                }
-              >
-                <Utensils size={18} />
-                <div>
-                  <strong>Waiter</strong>
-                  <small>Tables, calls &amp; delivery</small>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="auth-role-btn"
-                onClick={() =>
-                  handleDevRolePreset('Kitchen Staff', 'Manoj Tiwari', 'manoj@scanza.demo')
-                }
-              >
-                <ChefHat size={18} />
-                <div>
-                  <strong>Kitchen Staff</strong>
-                  <small>KDS tickets &amp; prep pass</small>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="auth-role-btn admin-fixture"
-                data-testid="dev-platform-admin-btn"
-                onClick={() =>
-                  handleDevRolePreset(
-                    'Platform Admin',
-                    DEV_PLATFORM_ADMIN_FIXTURE.name,
-                    DEV_PLATFORM_ADMIN_FIXTURE.email
-                  )
-                }
-              >
-                <Shield size={18} color="#EF8478" />
-                <div>
-                  <strong>Platform Admin (SaaS Operator Console)</strong>
-                  <small>
-                    Isolated /platform-admin · Plans, tenants, moderation &amp; support (Dev fixture)
-                  </small>
-                </div>
-              </button>
-            </div>
-          </div>
+          )}
         </section>
 
         <section className="auth-card" aria-labelledby={`${uid}-title`}>
@@ -330,18 +353,22 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="auth-divider">or test live workspace presets</div>
+          {IS_LOCAL_DEV_PRESETS_ENABLED && (
+            <>
+              <div className="auth-divider">or test offline QA sandbox</div>
 
-          <button
-            type="button"
-            className="auth-btn auth-btn-teal"
-            onClick={() =>
-              handleDevRolePreset('Owner', 'Vikramjit Gill', 'owner@thepunjabhouse.in')
-            }
-          >
-            <LayoutDashboard size={16} />
-            Quick Enter as The Punjab House Owner
-          </button>
+              <button
+                type="button"
+                className="auth-btn auth-btn-teal"
+                onClick={() =>
+                  handleDevRolePreset('Owner', 'Vikramjit Gill', 'owner@thepunjabhouse.in')
+                }
+              >
+                <LayoutDashboard size={16} />
+                Quick Enter as The Punjab House Owner
+              </button>
+            </>
+          )}
 
           <p className="auth-footer-link">
             New restaurant? <Link to="/signup">Create a SCANZA workspace</Link>

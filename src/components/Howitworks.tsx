@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { buildTableQrPath } from "../services/qrService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Edges, Line } from "@react-three/drei";
@@ -181,11 +180,11 @@ const HERO_MS = 4600;
 const ARCH_MS = 4800;
 
 const C = {
-  ivory: "#FFFFFF",
-  sage: "#435755",
-  sage2: "#EF8478",
-  deep: "#006159",
-  mint: "#EDF6F5",
+  ivory: "#FAF7F5",
+  sage: "#355D5A",
+  sage2: "#EC6745",
+  deep: "#234E4B",
+  mint: "#F3ECE8",
 };
 
 /* ================================================================== */
@@ -916,7 +915,7 @@ function KdsScene() {
           </mesh>
           <mesh position={[0, 0, 0.11]}>
             <planeGeometry args={[6.25, 3.35]} />
-            <meshStandardMaterial color="#2B3E30" roughness={0.8} />
+            <meshStandardMaterial color="#163331" roughness={0.8} />
           </mesh>
           {LANE_X.map((x, k) => (
             <group key={k}>
@@ -927,7 +926,7 @@ function KdsScene() {
               {k > 0 && (
                 <mesh position={[x - 1, -0.1, 0.12]}>
                   <boxGeometry args={[0.015, 2.8, 0.01]} />
-                  <meshBasicMaterial color="#4B6350" />
+                  <meshBasicMaterial color="#355D5A" />
                 </mesh>
               )}
             </group>
@@ -1348,12 +1347,12 @@ export default function HowItWorks() {
               show you what your setup would look like.
             </p>
             <div className="hw-actions hw-actions-center">
-              <Link to={buildTableQrPath("the-punjab-house", "T-05")} className="hw-btn hw-btn-light">
-                Try live QR menu
+              <Link to="/signup" className="hw-btn hw-btn-light">
+                Start free trial
                 <ArrowRight size={16} />
               </Link>
-              <Link to="/res/the-punjab-house/res-dash" className="hw-btn hw-btn-outline">
-                Open dashboard
+              <Link to="/login" className="hw-btn hw-btn-outline">
+                Sign in to workspace
               </Link>
             </div>
           </div>

@@ -1,7 +1,7 @@
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { buildTableQrPath } from "../services/qrService";
 import { useScanzaStore } from "../store/scanzaStore";
+import type { SubscriptionFeatureDef, SubscriptionPlanConfig } from "../types/scanza";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Database,
   Globe,
   HelpCircle,
   Layers,
@@ -18,392 +19,32 @@ import {
   Sparkles,
   Store,
   Users,
-  Wrench,
   Zap,
 } from "lucide-react";
 import "./Pricing.css";
 
 type BillingCycle = "monthly" | "yearly";
 
-interface PlanSpec {
-  id: string;
-  name: string;
-  badge?: string;
-  popular?: boolean;
-  target: string;
-  monthlyPrice: string;
-  yearlyPrice: string;
-  yearlyMonthlyEq?: string;
-  yearlySavings?: string;
-  pricePrefix?: string;
-  ctaLabel: string;
-  ctaSubject: string;
-  limits: {
-    tables: string;
-    orders: string;
-    staff: string;
-  };
-  inheritanceLabel?: string;
-  features: string[];
-}
-
-const PLANS: PlanSpec[] = [
-  {
-    id: "starter",
-    name: "Starter",
-    target: "Small restaurants, cafés and businesses starting with QR ordering.",
-    monthlyPrice: "₹799",
-    yearlyPrice: "₹7,990",
-    yearlyMonthlyEq: "₹666/mo billed yearly",
-    yearlySavings: "Save ₹1,598/year",
-    ctaLabel: "Start 14-day free trial",
-    ctaSubject: "Start%20SCANZA%20Starter%2014-Day%20Free%20Trial",
-    limits: {
-      tables: "Up to 10 tables",
-      orders: "1,000 QR orders/mo",
-      staff: "1 owner/admin account",
-    },
-    features: [
-      "Digital restaurant menu",
-      "QR code for every table",
-      "QR-based ordering",
-      "Mobile-friendly menu (no app needed)",
-      "Menu, categories & items management",
-      "Item availability controls",
-      "Order management dashboard",
-      "Real-time order updates",
-      "Basic order status management",
-      "Table management & basic dashboard",
-      "Order history & basic menu customization",
-      "Standard customer support",
-    ],
-  },
-  {
-    id: "growth",
-    name: "Growth",
-    badge: "MOST POPULAR",
-    popular: true,
-    target: "Growing restaurants and cafés that need a complete QR ordering workflow.",
-    monthlyPrice: "₹1,499",
-    yearlyPrice: "₹14,990",
-    yearlyMonthlyEq: "₹1,249/mo billed yearly",
-    yearlySavings: "Save ₹2,998/year",
-    ctaLabel: "Start 14-day free trial",
-    ctaSubject: "Start%20SCANZA%20Growth%2014-Day%20Free%20Trial",
-    limits: {
-      tables: "Up to 30 tables",
-      orders: "3,000 QR orders/mo",
-      staff: "Up to 5 staff accounts",
-    },
-    inheritanceLabel: "Everything included in Starter, plus:",
-    features: [
-      "Dedicated kitchen dashboard (KDS)",
-      "Kitchen order management",
-      "Real-time order status tracking",
-      "Advanced table management",
-      "Order history and management",
-      "Basic analytics & sales insights",
-      "Menu modifiers and add-ons",
-      "Item customization options",
-      "Improved menu customization",
-      "Staff access management",
-      "Faster customer support",
-    ],
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    target: "Established restaurants requiring advanced operational management and analytics.",
-    monthlyPrice: "₹2,499",
-    yearlyPrice: "₹24,990",
-    yearlyMonthlyEq: "₹2,083/mo billed yearly",
-    yearlySavings: "Save ₹4,998/year",
-    ctaLabel: "Start 14-day free trial",
-    ctaSubject: "Start%20SCANZA%20Pro%2014-Day%20Free%20Trial",
-    limits: {
-      tables: "Up to 75 tables",
-      orders: "10,000 QR orders/mo",
-      staff: "Up to 15 staff accounts",
-    },
-    inheritanceLabel: "Everything included in Growth, plus:",
-    features: [
-      "Advanced analytics dashboard",
-      "Advanced sales reports",
-      "Revenue and order insights",
-      "Exportable reports",
-      "Advanced table controls",
-      "Advanced menu management",
-      "Custom restaurant branding",
-      "Staff roles and permissions",
-      "Advanced operational insights",
-      "Additional business performance reporting",
-      "Priority support",
-    ],
-  },
-  {
-    id: "enterprise",
-    name: "Enterprise",
-    pricePrefix: "Starting at",
-    target: "Restaurant chains, franchises and multi-outlet businesses.",
-    monthlyPrice: "₹4,999",
-    yearlyPrice: "Custom",
-    yearlyMonthlyEq: "Tailored annual contract",
-    yearlySavings: "Custom volume savings",
-    ctaLabel: "Contact Sales",
-    ctaSubject: "SCANZA%20Enterprise%20Custom%20Pricing%20Inquiry",
-    limits: {
-      tables: "Higher or custom table limits",
-      orders: "Higher or custom order limits",
-      staff: "Advanced staff & custom roles",
-    },
-    inheritanceLabel: "Everything included in Pro, plus:",
-    features: [
-      "Multiple restaurant outlets",
-      "Centralized restaurant management",
-      "Multi-outlet dashboard & menu control",
-      "Individual outlet management",
-      "Branch-level analytics & central reporting",
-      "Custom user permissions",
-      "Custom integrations & workflows",
-      "Dedicated onboarding & personalized setup",
-      "Priority assistance",
-      "Custom pricing based on requirements",
-    ],
-  },
-];
-
-const ADDONS = [
-  {
-    title: "Additional restaurant outlet",
-    price: "₹699–₹1,499",
-    unit: "/month",
-    desc: "Connect an extra branch or location to your existing dashboard.",
-    icon: Store,
-  },
-  {
-    title: "Additional staff accounts",
-    price: "₹199–₹299",
-    unit: "/month",
-    desc: "Add more waiters, captains, or kitchen staff logins as your team grows.",
-    icon: Users,
-  },
-  {
-    title: "Custom domain",
-    price: "₹299",
-    unit: "/month",
-    desc: "Serve your digital QR menu on your own branded restaurant domain.",
-    icon: Globe,
-  },
-  {
-    title: "Premium onboarding / setup",
-    price: "₹999",
-    unit: "one-time",
-    desc: "Full menu digitization, table mapping, and live team training by our specialists.",
-    icon: Sparkles,
-  },
-  {
-    title: "Advanced reporting",
-    price: "₹499",
-    unit: "/month",
-    desc: "Deeper financial exports, shift comparisons, and item performance breakdowns.",
-    icon: BarChart3,
-  },
-  {
-    title: "Printed QR table cards",
-    price: "Custom",
-    unit: "one-time by qty",
-    desc: "Durable, table-ready acrylic or matte stands printed with your unique table QRs.",
-    icon: QrCode,
-  },
-  {
-    title: "Custom integrations",
-    price: "Custom",
-    unit: "pricing",
-    desc: "Connect SCANZA with existing accounting, ERP, or specialized hospitality tools.",
-    icon: Layers,
-  },
-  {
-    title: "Personalized implementation",
-    price: "Custom",
-    unit: "pricing",
-    desc: "Tailored operational workflows and on-site rollout for large dining floors.",
-    icon: Wrench,
-  },
-];
-
-interface ComparisonCategory {
-  category: string;
-  rows: {
-    feature: string;
-    starter: string | boolean;
-    growth: string | boolean;
-    pro: string | boolean;
-    enterprise: string | boolean;
-  }[];
-}
-
-const COMPARISON: ComparisonCategory[] = [
-  {
-    category: "Usage & Capacity",
-    rows: [
-      {
-        feature: "Included Tables",
-        starter: "Up to 10",
-        growth: "Up to 30",
-        pro: "Up to 75",
-        enterprise: "Custom / Unlimited",
-      },
-      {
-        feature: "Monthly QR Orders",
-        starter: "Up to 1,000",
-        growth: "Up to 3,000",
-        pro: "Up to 10,000",
-        enterprise: "Custom Volume",
-      },
-      {
-        feature: "Staff / Admin Accounts",
-        starter: "1 Owner/Admin",
-        growth: "Up to 5 Staff",
-        pro: "Up to 15 Staff",
-        enterprise: "Custom / Unlimited",
-      },
-      {
-        feature: "Commission on QR Orders",
-        starter: "0% Commission",
-        growth: "0% Commission",
-        pro: "0% Commission",
-        enterprise: "0% Commission",
-      },
-    ],
-  },
-  {
-    category: "QR Menu & Ordering",
-    rows: [
-      {
-        feature: "Table-specific QR codes & mobile menu",
-        starter: true,
-        growth: true,
-        pro: true,
-        enterprise: true,
-      },
-      {
-        feature: "Categories, items & live availability toggle",
-        starter: true,
-        growth: true,
-        pro: true,
-        enterprise: true,
-      },
-      {
-        feature: "Menu modifiers, add-ons & item customization",
-        starter: false,
-        growth: true,
-        pro: true,
-        enterprise: true,
-      },
-      {
-        feature: "Custom restaurant branding",
-        starter: false,
-        growth: false,
-        pro: true,
-        enterprise: true,
-      },
-      {
-        feature: "Centralized multi-outlet menu control",
-        starter: false,
-        growth: false,
-        pro: false,
-        enterprise: true,
-      },
-    ],
-  },
-  {
-    category: "Kitchen, Floor & Staff Operations",
-    rows: [
-      {
-        feature: "Real-time order dashboard & order history",
-        starter: true,
-        growth: true,
-        pro: true,
-        enterprise: true,
-      },
-      {
-        feature: "Dedicated Kitchen Display System (KDS)",
-        starter: false,
-        growth: true,
-        pro: true,
-        enterprise: true,
-      },
-      {
-        feature: "Table management controls",
-        starter: "Basic",
-        growth: "Advanced",
-        pro: "Advanced Controls",
-        enterprise: "Multi-Floor / Custom",
-      },
-      {
-        feature: "Staff roles and granular permissions",
-        starter: false,
-        growth: "Basic Access",
-        pro: "Roles & Permissions",
-        enterprise: "Custom Permissions",
-      },
-    ],
-  },
-  {
-    category: "Analytics, Multi-Branch & Support",
-    rows: [
-      {
-        feature: "Sales & order insights",
-        starter: "Basic Dashboard",
-        growth: "Basic Analytics",
-        pro: "Advanced Reports",
-        enterprise: "Branch & HQ Analytics",
-      },
-      {
-        feature: "Exportable performance reports",
-        starter: false,
-        growth: false,
-        pro: true,
-        enterprise: true,
-      },
-      {
-        feature: "Multi-outlet centralized dashboard",
-        starter: false,
-        growth: false,
-        pro: false,
-        enterprise: true,
-      },
-      {
-        feature: "Customer support & onboarding",
-        starter: "Standard",
-        growth: "Faster Support",
-        pro: "Priority Support",
-        enterprise: "Dedicated Onboarding",
-      },
-    ],
-  },
-];
-
 const FAQS = [
   {
-    q: "How does the 14-day free trial work?",
-    a: "You can test SCANZA for 14 days with zero upfront commitment and no credit card required. Set up your digital menu, generate table QR codes, and run live orders before deciding on a subscription.",
+    q: "How does the free trial work?",
+    a: "Eligible plans include a risk-free trial with no credit card required upfront. Configure your digital menu, print table QR codes, and run live orders before activating paid billing.",
   },
   {
     q: "Does SCANZA charge any commission on QR orders?",
-    a: "Never. SCANZA charges 0% commission on your QR orders across every plan. You pay a predictable monthly or yearly SaaS subscription and keep 100% of your order revenue.",
+    a: "Never. SCANZA charges 0% commission on your QR orders across every plan. You pay a predictable monthly or annual SaaS subscription and keep 100% of your table revenue.",
   },
   {
     q: "How much do I save with Yearly billing?",
-    a: "When you choose Yearly billing, you pay for 10 months and get 12 full months of service—giving you 2 months completely free (saving ₹1,598 on Starter, ₹2,998 on Growth, and ₹4,998 on Pro).",
+    a: "Selecting annual billing automatically applies your annual rate savings (typically equivalent to 2 full months free compared to monthly billing).",
   },
   {
-    q: "Can I upgrade or downgrade my plan later?",
-    a: "Yes. You can start on Starter or Growth and upgrade as your table count, order volume, or branches expand. You can also add extra staff accounts or outlets anytime via optional add-ons.",
+    q: "Can I upgrade, downgrade, or purchase add-ons later?",
+    a: "Yes. Upgrade anytime with server-computed proration, schedule a downgrade at the end of your current cycle, or add extra staff seats, outlets, order blocks, or storage via optional add-ons.",
   },
   {
     q: "Are prices inclusive of GST?",
-    a: "All listed subscription and add-on prices are in Indian Rupees (INR) and are exclusive of applicable GST. There are no hidden setup or cancellation charges.",
+    a: "All listed subscription and add-on prices are in Indian Rupees (INR) and are exclusive of applicable GST. There are no hidden setup or cancellation fees.",
   },
 ];
 
@@ -434,33 +75,62 @@ function renderCell(val: string | boolean) {
   return <span className="pr-cell-txt">{val}</span>;
 }
 
+function formatLimitLabel(val: number | null | undefined, suffix: string): string {
+  if (val === null || val === undefined) return `Unlimited ${suffix}`;
+  return `Up to ${val.toLocaleString("en-IN")} ${suffix}`;
+}
+
+function getAddonIcon(slug: string, type: string) {
+  if (slug.includes("outlet")) return Store;
+  if (slug.includes("staff")) return Users;
+  if (slug.includes("storage")) return Database;
+  if (slug.includes("domain")) return Globe;
+  if (slug.includes("report")) return BarChart3;
+  if (type === "service") return Sparkles;
+  return QrCode;
+}
+
 export default function Pricing() {
   const [billing, setBilling] = useState<BillingCycle>("monthly");
-  const { state } = useScanzaStore();
-  const livePlans = state.subscriptionPlans;
-  const starterCfg = livePlans.find((p) => p.id === "starter");
-  const growthCfg = livePlans.find((p) => p.id === "growth");
-  const entCfg = livePlans.find((p) => p.id === "enterprise");
+  const { state, subscriptionFeatures, planFeaturesMatrix, addonsCatalog } = useScanzaStore();
 
-  const resolvePlanPricing = (plan: PlanSpec) => {
-    const cfg =
-      plan.id === "starter"
-        ? starterCfg
-        : plan.id === "growth"
-          ? growthCfg
-          : plan.id === "enterprise"
-            ? entCfg
-            : null;
-    if (!cfg) {
-      return {
-        monthly: plan.monthlyPrice,
-        yearly: plan.yearlyPrice,
-      };
+  // Strictly show active, non-archived, public plans ordered by displayOrder
+  const visiblePlans = useMemo(
+    () =>
+      [...state.subscriptionPlans]
+        .filter((p) => p.active && !p.archivedAt && p.isPublic !== false)
+        .sort((a, b) => a.displayOrder - b.displayOrder || a.monthlyPriceInr - b.monthlyPriceInr),
+    [state.subscriptionPlans]
+  );
+
+  const visibleAddons = useMemo(
+    () =>
+      [...addonsCatalog]
+        .filter((a) => a.isActive && a.isPublic)
+        .sort((a, b) => a.displayOrder - b.displayOrder),
+    [addonsCatalog]
+  );
+
+  const featureGroups = useMemo(() => {
+    const byCategory = new Map<string, SubscriptionFeatureDef[]>();
+    for (const f of [...subscriptionFeatures].sort((a, b) => a.sortOrder - b.sortOrder)) {
+      const list = byCategory.get(f.category) || [];
+      list.push(f);
+      byCategory.set(f.category, list);
     }
-    return {
-      monthly: `₹${cfg.monthlyPriceInr.toLocaleString("en-IN")}`,
-      yearly: `₹${cfg.annualPriceInr.toLocaleString("en-IN")}`,
-    };
+    return Array.from(byCategory.entries());
+  }, [subscriptionFeatures]);
+
+  const isPlanFeatureEnabled = (plan: SubscriptionPlanConfig, featureKey: string) => {
+    if (plan.enabledFeatures?.includes(featureKey as SubscriptionFeatureDef["key"])) {
+      return true;
+    }
+    if (plan.dbId && planFeaturesMatrix.length > 0) {
+      return planFeaturesMatrix.some(
+        (pf) => pf.planId === plan.dbId && pf.featureKey === featureKey && pf.enabled
+      );
+    }
+    return false;
   };
 
   return (
@@ -491,8 +161,8 @@ export default function Pricing() {
               <Clock size={15} />
             </span>
             <div>
-              <b>14-Day Free Trial</b>
-              <small>No credit card required</small>
+              <b>Live Entitlement Sync</b>
+              <small>Transparent limits &amp; zero surprises</small>
             </div>
           </motion.div>
         </div>
@@ -511,23 +181,23 @@ export default function Pricing() {
             Predictable pricing. <span>0% commission on every order.</span>
           </motion.h1>
           <motion.p variants={rise}>
-            Start with a 14-day free trial—no credit card required. Choose a plan built for your
-            tables, kitchen workflow, and team size, and upgrade anytime as you grow.
+            Choose a plan sized for your dining tables, kitchen workflow, and team seats—and add
+            capacity or upgrade seamlessly as your restaurant grows.
           </motion.p>
 
           {/* Trust Pills */}
           <motion.div variants={rise} className="pr-trust-bar">
             <span>
-              <CheckCircle2 size={15} /> 14-day free trial
+              <CheckCircle2 size={15} /> Free trial on eligible plans
             </span>
             <span>
-              <CheckCircle2 size={15} /> No credit card required
+              <CheckCircle2 size={15} /> No credit card required upfront
             </span>
             <span>
               <CheckCircle2 size={15} /> 0% QR order commission
             </span>
             <span>
-              <CheckCircle2 size={15} /> Upgrade or downgrade anytime
+              <CheckCircle2 size={15} /> Upgrade, downgrade, or add capacity anytime
             </span>
           </motion.div>
 
@@ -547,33 +217,44 @@ export default function Pricing() {
                 onClick={() => setBilling("yearly")}
               >
                 Yearly
-                <em className="pr-save-pill">Save 2 Months</em>
+                <em className="pr-save-pill">Annual Savings</em>
               </button>
             </div>
             <p className="pr-toggle-sub">
               {billing === "yearly"
-                ? "Yearly billing active: Pay for 10 months and get 12 full months of service."
-                : "Switch to Yearly billing to get 2 months free (pay for 10, get 12 months)."}
+                ? "Annual billing active: lock in discounted yearly pricing across plans."
+                : "Switch to Yearly billing for annual discounts over 12 months."}
             </p>
           </motion.div>
         </motion.div>
       </header>
 
       <main>
-        {/* ---------- 4 PRICING CARDS ---------- */}
+        {/* ---------- DYNAMIC PRICING CARDS ---------- */}
         <section className="pr-cards-sec" aria-label="Subscription Plans">
           <div className="pr-grid">
-            {PLANS.map((plan, idx) => {
+            {visiblePlans.map((plan, idx) => {
               const isYearly = billing === "yearly";
-              const isEnterprise = plan.id === "enterprise";
-              const prices = resolvePlanPricing(plan);
-              const displayedPrice = isYearly ? prices.yearly : prices.monthly;
+              const isCustom = plan.isCustomPricing;
+              const displayedPrice = isYearly
+                ? `₹${plan.annualPriceInr.toLocaleString("en-IN")}`
+                : `₹${plan.monthlyPriceInr.toLocaleString("en-IN")}`;
               const periodLabel = isYearly ? "/year" : "/month";
+              const yearlyEq = Math.round(plan.annualPriceInr / 12);
+              const annualSavings = Math.max(0, plan.monthlyPriceInr * 12 - plan.annualPriceInr);
+              const featureLabels =
+                plan.features.length > 0
+                  ? plan.features
+                  : subscriptionFeatures
+                      .filter((f) => isPlanFeatureEnabled(plan, f.key))
+                      .slice(0, 8)
+                      .map((f) => f.name);
 
               return (
                 <motion.article
                   key={plan.id}
-                  className={`pr-card ${plan.popular ? "popular" : ""}`}
+                  data-testid={`pricing-plan-card-${plan.id}`}
+                  className={`pr-card ${plan.highlighted ? "popular" : ""}`}
                   initial={{ opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-40px" }}
@@ -583,35 +264,32 @@ export default function Pricing() {
                     ease: [0.22, 1, 0.36, 1],
                   }}
                 >
-                  {plan.popular && (
+                  {plan.highlighted && (
                     <div className="pr-pop-ribbon">
                       <Sparkles size={13} />
-                      <span>{plan.badge}</span>
+                      <span>MOST POPULAR</span>
                     </div>
                   )}
 
                   <div className="pr-card-head">
                     <div className="pr-plan-title-row">
                       <h2>{plan.name}</h2>
-                      {plan.id === "enterprise" && (
-                        <span className="pr-ent-tag">Multi-Outlet</span>
+                      {(plan.maxOutlets === null || (plan.maxOutlets ?? 1) > 1) && (
+                        <span className="pr-ent-tag">
+                          {plan.maxOutlets === null ? "Multi-Outlet" : `${plan.maxOutlets} Outlets`}
+                        </span>
                       )}
                     </div>
-                    <p className="pr-target">{plan.target}</p>
+                    <p className="pr-target">{plan.tagline}</p>
                   </div>
 
                   {/* Animated Price Block */}
                   <div className="pr-price-box">
-                    {plan.pricePrefix && (!isYearly || !isEnterprise) && (
-                      <small className="pr-prefix">{plan.pricePrefix}</small>
-                    )}
-                    {isEnterprise && isYearly && (
-                      <small className="pr-prefix">Tailored for chains & groups</small>
-                    )}
+                    {isCustom && <small className="pr-prefix">Custom / Starting from</small>}
 
                     <AnimatePresence mode="wait">
                       <motion.div
-                        key={`${plan.id}-${billing}`}
+                        key={`${plan.id}-${billing}-${displayedPrice}`}
                         className="pr-price-line"
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -619,23 +297,28 @@ export default function Pricing() {
                         transition={{ duration: 0.22 }}
                       >
                         <strong className="pr-amount">{displayedPrice}</strong>
-                        {periodLabel && <span className="pr-period">{periodLabel}</span>}
+                        <span className="pr-period">{periodLabel}</span>
                       </motion.div>
                     </AnimatePresence>
 
                     <div className="pr-price-meta">
                       {isYearly ? (
                         <>
-                          <span className="pr-eq">{plan.yearlyMonthlyEq}</span>
-                          {plan.yearlySavings && (
-                            <span className="pr-savings-tag">{plan.yearlySavings}</span>
+                          <span className="pr-eq">
+                            ₹{yearlyEq.toLocaleString("en-IN")}/mo billed yearly
+                          </span>
+                          {annualSavings > 0 && (
+                            <span className="pr-savings-tag">
+                              Save ₹{annualSavings.toLocaleString("en-IN")}/yr
+                            </span>
                           )}
                         </>
                       ) : (
                         <span className="pr-eq">
-                          {isEnterprise
-                            ? "Custom multi-branch billing available"
-                            : `Or ${plan.yearlyPrice}/yr (save 2 months)`}
+                          Or ₹{plan.annualPriceInr.toLocaleString("en-IN")}/yr
+                          {annualSavings > 0
+                            ? ` (save ₹${annualSavings.toLocaleString("en-IN")})`
+                            : ""}
                         </span>
                       )}
                     </div>
@@ -645,53 +328,55 @@ export default function Pricing() {
                   <div className="pr-limits-box">
                     <div className="pr-limit-item">
                       <QrCode size={14} />
-                      <span>{plan.limits.tables}</span>
+                      <span>{formatLimitLabel(plan.maxTables, "tables")}</span>
                     </div>
                     <div className="pr-limit-item">
                       <Layers size={14} />
-                      <span>{plan.limits.orders}</span>
+                      <span>{formatLimitLabel(plan.maxMonthlyOrders, "orders/mo")}</span>
                     </div>
                     <div className="pr-limit-item">
                       <Users size={14} />
-                      <span>{plan.limits.staff}</span>
+                      <span>{formatLimitLabel(plan.maxStaff, "staff accounts")}</span>
                     </div>
                   </div>
 
-                  {/* Aligned CTA Button */}
+                  {/* CTA Slot */}
                   <div className="pr-cta-slot">
-                    {isEnterprise ? (
+                    {isCustom ? (
                       <a
                         className="pr-card-btn ent-btn"
-                        href={`mailto:hello@scanza.in?subject=${plan.ctaSubject}%20(${billing.toUpperCase()})`}
+                        href={`mailto:hello@scanza.in?subject=SCANZA%20${encodeURIComponent(plan.name)}%20Inquiry`}
                       >
-                        <span>{plan.ctaLabel}</span>
+                        <span>Contact Sales</span>
                         <ArrowRight size={15} />
                       </a>
                     ) : (
                       <Link
-                        className={`pr-card-btn ${plan.popular ? "pop-btn" : ""}`}
-                        to="/signup"
+                        className={`pr-card-btn ${plan.highlighted ? "pop-btn" : ""}`}
+                        to={`/signup?plan=${encodeURIComponent(plan.id)}&cycle=${isYearly ? "annual" : "monthly"}`}
                       >
-                        <span>{plan.ctaLabel}</span>
+                        <span>
+                          {plan.trialEnabled && plan.trialDays > 0
+                            ? `Start ${plan.trialDays}-day free trial`
+                            : `Get started with ${plan.name}`}
+                        </span>
                         <ArrowRight size={15} />
                       </Link>
                     )}
                     <small className="pr-trial-micro">
-                      {isEnterprise
-                        ? "Personalized demo & custom onboarding"
-                        : "14-day free trial • No credit card required"}
+                      {isCustom
+                        ? "Custom onboarding & volume agreement"
+                        : plan.trialEnabled && plan.trialDays > 0
+                          ? `${plan.trialDays}-day free trial • No card required`
+                          : "Direct subscription activation via Razorpay"}
                     </small>
                   </div>
 
                   {/* Feature List */}
                   <div className="pr-feat-wrap">
-                    {plan.inheritanceLabel ? (
-                      <p className="pr-inherit">{plan.inheritanceLabel}</p>
-                    ) : (
-                      <p className="pr-inherit">What's included in Starter:</p>
-                    )}
+                    <p className="pr-inherit">Included in {plan.name}:</p>
                     <ul className="pr-feat-list">
-                      {plan.features.map((f) => (
+                      {featureLabels.map((f) => (
                         <li key={f}>
                           <Check size={15} className="pr-chk" />
                           <span>{f}</span>
@@ -709,8 +394,8 @@ export default function Pricing() {
             <div className="pr-fn-item">
               <ShieldCheck size={16} />
               <span>
-                <strong>All prices in INR (₹)</strong> and exclusive of applicable GST. No hidden
-                charges.
+                <strong>All prices in INR (₹)</strong> and exclusive of applicable GST. Live rates
+                synced directly from your workspace catalog.
               </span>
             </div>
             <div className="pr-fn-item">
@@ -728,11 +413,10 @@ export default function Pricing() {
           <div className="pr-yearly-banner">
             <div className="pr-yb-copy">
               <span className="pr-tag">Annual Advantage</span>
-              <h2>Pay for 10 months. Get 12 months of SCANZA.</h2>
+              <h2>Switch to annual billing and maximize margin.</h2>
               <p>
-                Lock in your restaurant operating system for the year and save 2 full months
-                compared to monthly billing—while keeping your 14-day free trial to test everything
-                first.
+                Lock in predictable annual pricing across your dining floor while preserving full
+                upgrade and add-on flexibility anytime during the year.
               </p>
             </div>
             <div className="pr-yb-table-wrap">
@@ -741,105 +425,93 @@ export default function Pricing() {
                   <tr>
                     <th>Plan</th>
                     <th>Monthly Billing</th>
-                    <th>Yearly Billing</th>
-                    <th>Yearly Savings</th>
+                    <th>Annual Billing</th>
+                    <th>Annual Savings</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>
-                      <b>Starter</b>
-                    </td>
-                    <td>₹799/month</td>
-                    <td>₹7,990/year</td>
-                    <td>
-                      <span className="pr-save-badge">Save ₹1,598</span>
-                    </td>
-                  </tr>
-                  <tr className=" YB-pop">
-                    <td>
-                      <b>Growth</b> <em>Most Popular</em>
-                    </td>
-                    <td>₹1,499/month</td>
-                    <td>₹14,990/year</td>
-                    <td>
-                      <span className="pr-save-badge">Save ₹2,998</span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <b>Pro</b>
-                    </td>
-                    <td>₹2,499/month</td>
-                    <td>₹24,990/year</td>
-                    <td>
-                      <span className="pr-save-badge">Save ₹4,998</span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <b>Enterprise</b>
-                    </td>
-                    <td>₹4,999+/month</td>
-                    <td>Custom</td>
-                    <td>
-                      <span className="pr-save-badge">Custom</span>
-                    </td>
-                  </tr>
+                  {visiblePlans.map((plan) => {
+                    const saveInr = Math.max(0, plan.monthlyPriceInr * 12 - plan.annualPriceInr);
+                    return (
+                      <tr key={plan.id} className={plan.highlighted ? "YB-pop" : undefined}>
+                        <td>
+                          <b>{plan.name}</b>{" "}
+                          {plan.highlighted && <em>Most Popular</em>}
+                        </td>
+                        <td>₹{plan.monthlyPriceInr.toLocaleString("en-IN")}/month</td>
+                        <td>₹{plan.annualPriceInr.toLocaleString("en-IN")}/year</td>
+                        <td>
+                          <span className="pr-save-badge">
+                            {saveInr > 0 ? `Save ₹${saveInr.toLocaleString("en-IN")}` : "Standard"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        {/* ---------- OPTIONAL ADD-ONS SECTION ---------- */}
-        <section className="pr-sec" id="addons">
-          <div className="pr-head">
-            <span className="pr-tag">Optional Add-ons</span>
-            <h2>Scale your plan with flexible add-ons.</h2>
-            <p>
-              Need an extra branch, more staff logins, printed acrylic table QR cards, or hands-on
-              setup? Add only what your restaurant requires without overpaying.
-            </p>
-          </div>
+        {/* ---------- CONFIGURABLE ADD-ONS SECTION ---------- */}
+        {visibleAddons.length > 0 && (
+          <section className="pr-sec" id="addons">
+            <div className="pr-head">
+              <span className="pr-tag">Optional Add-ons</span>
+              <h2>Scale your plan with flexible add-ons.</h2>
+              <p>
+                Need extra staff seats, additional outlets, higher monthly order capacity, or
+                expanded storage? Add only what your dining floor needs.
+              </p>
+            </div>
 
-          <div className="pr-addons-grid">
-            {ADDONS.map((item, i) => {
-              const Icon = item.icon;
-              return (
-                <motion.div
-                  key={item.title}
-                  className="pr-addon-card"
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-40px" }}
-                  transition={{ duration: 0.45, delay: (i % 4) * 0.06 }}
-                >
-                  <div className="pr-addon-top">
-                    <span className="pr-addon-ico">
-                      <Icon size={17} />
-                    </span>
-                    <div className="pr-addon-price">
-                      <b>{item.price}</b>
-                      <small>{item.unit}</small>
+            <div className="pr-addons-grid">
+              {visibleAddons.map((item, i) => {
+                const Icon = getAddonIcon(item.slug, item.addonType);
+                const addonPrice =
+                  billing === "yearly" ? item.annualPriceInr : item.monthlyPriceInr;
+                const addonUnit = !item.isRecurring
+                  ? "one-time"
+                  : billing === "yearly"
+                    ? "/year"
+                    : "/month";
+
+                return (
+                  <motion.div
+                    key={item.id}
+                    className="pr-addon-card"
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-40px" }}
+                    transition={{ duration: 0.45, delay: (i % 4) * 0.06 }}
+                  >
+                    <div className="pr-addon-top">
+                      <span className="pr-addon-ico">
+                        <Icon size={17} />
+                      </span>
+                      <div className="pr-addon-price">
+                        <b>₹{addonPrice.toLocaleString("en-IN")}</b>
+                        <small>{addonUnit}</small>
+                      </div>
                     </div>
-                  </div>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
-                </motion.div>
-              );
-            })}
-          </div>
-        </section>
+                    <h3>{item.name}</h3>
+                    <p>{item.description}</p>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-        {/* ---------- CLEAN FEATURE COMPARISON TABLE ---------- */}
+        {/* ---------- DATABASE-DRIVEN FEATURE COMPARISON TABLE ---------- */}
         <section className="pr-sec" id="compare">
           <div className="pr-head">
             <span className="pr-tag">Compare Plans</span>
             <h2>Find the right fit for your dining floor.</h2>
             <p>
-              A clear side-by-side look at table limits, order volumes, kitchen displays, and
-              management tools across every tier.
+              Side-by-side comparison of capacity quotas, display modules, procurement, CRM, and
+              platform entitlements synced live from SCANZA&apos;s plan matrix.
             </p>
           </div>
 
@@ -849,50 +521,95 @@ export default function Pricing() {
                 <thead>
                   <tr>
                     <th className="pr-th-feat">Platform Capabilities</th>
-                    <th>
-                      <span>Starter</span>
-                      <small>
-                        {billing === "yearly"
-                          ? `₹${(starterCfg?.annualPriceInr ?? 14390).toLocaleString("en-IN")}/yr`
-                          : `₹${(starterCfg?.monthlyPriceInr ?? 1499).toLocaleString("en-IN")}/mo`}
-                      </small>
-                    </th>
-                    <th className="pop-col">
-                      <span className="pop-col-badge">Most Popular</span>
-                      <span>Growth</span>
-                      <small>
-                        {billing === "yearly"
-                          ? `₹${(growthCfg?.annualPriceInr ?? 33590).toLocaleString("en-IN")}/yr`
-                          : `₹${(growthCfg?.monthlyPriceInr ?? 3499).toLocaleString("en-IN")}/mo`}
-                      </small>
-                    </th>
-                    <th>
-                      <span>Pro</span>
-                      <small>{billing === "yearly" ? "₹24,990/yr" : "₹2,499/mo"}</small>
-                    </th>
-                    <th>
-                      <span>Enterprise</span>
-                      <small>
-                        {billing === "yearly"
-                          ? `₹${(entCfg?.annualPriceInr ?? 67190).toLocaleString("en-IN")}/yr`
-                          : `₹${(entCfg?.monthlyPriceInr ?? 6999).toLocaleString("en-IN")}/mo`}
-                      </small>
-                    </th>
+                    {visiblePlans.map((plan) => (
+                      <th key={plan.id} className={plan.highlighted ? "pop-col" : undefined}>
+                        {plan.highlighted && <span className="pop-col-badge">Most Popular</span>}
+                        <span>{plan.name}</span>
+                        <small>
+                          {billing === "yearly"
+                            ? `₹${plan.annualPriceInr.toLocaleString("en-IN")}/yr`
+                            : `₹${plan.monthlyPriceInr.toLocaleString("en-IN")}/mo`}
+                        </small>
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {COMPARISON.map((group) => (
-                    <Fragment key={group.category}>
+                  <tr className="pr-cat-row">
+                    <td colSpan={visiblePlans.length + 1}>Usage &amp; Resource Quotas</td>
+                  </tr>
+                  <tr>
+                    <td className="pr-td-feat">Included Dining Tables</td>
+                    {visiblePlans.map((p) => (
+                      <td key={p.id} className={p.highlighted ? "pop-col" : undefined}>
+                        {renderCell(p.maxTables === null ? "Unlimited" : `Up to ${p.maxTables}`)}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="pr-td-feat">Monthly Order Quota</td>
+                    {visiblePlans.map((p) => (
+                      <td key={p.id} className={p.highlighted ? "pop-col" : undefined}>
+                        {renderCell(
+                          p.maxMonthlyOrders === null
+                            ? "Unlimited"
+                            : `Up to ${p.maxMonthlyOrders.toLocaleString("en-IN")}`
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="pr-td-feat">Team &amp; Staff Accounts</td>
+                    {visiblePlans.map((p) => (
+                      <td key={p.id} className={p.highlighted ? "pop-col" : undefined}>
+                        {renderCell(p.maxStaff === null ? "Unlimited" : `Up to ${p.maxStaff}`)}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="pr-td-feat">Restaurant Outlets</td>
+                    {visiblePlans.map((p) => (
+                      <td key={p.id} className={p.highlighted ? "pop-col" : undefined}>
+                        {renderCell(p.maxOutlets === null ? "Unlimited" : String(p.maxOutlets))}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="pr-td-feat">Media Storage</td>
+                    {visiblePlans.map((p) => (
+                      <td key={p.id} className={p.highlighted ? "pop-col" : undefined}>
+                        {renderCell(
+                          p.maxStorageMb === null
+                            ? "Unlimited"
+                            : p.maxStorageMb >= 1024
+                              ? `${Math.round(p.maxStorageMb / 1024)} GB`
+                              : `${p.maxStorageMb} MB`
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="pr-td-feat">QR Order Commission</td>
+                    {visiblePlans.map((p) => (
+                      <td key={p.id} className={p.highlighted ? "pop-col" : undefined}>
+                        {renderCell("0% Commission")}
+                      </td>
+                    ))}
+                  </tr>
+
+                  {featureGroups.map(([category, defs]) => (
+                    <Fragment key={category}>
                       <tr className="pr-cat-row">
-                        <td colSpan={5}>{group.category}</td>
+                        <td colSpan={visiblePlans.length + 1}>{category}</td>
                       </tr>
-                      {group.rows.map((r) => (
-                        <tr key={r.feature}>
-                          <td className="pr-td-feat">{r.feature}</td>
-                          <td>{renderCell(r.starter)}</td>
-                          <td className="pop-col">{renderCell(r.growth)}</td>
-                          <td>{renderCell(r.pro)}</td>
-                          <td>{renderCell(r.enterprise)}</td>
+                      {defs.map((feat) => (
+                        <tr key={feat.key}>
+                          <td className="pr-td-feat">{feat.name}</td>
+                          {visiblePlans.map((p) => (
+                            <td key={p.id} className={p.highlighted ? "pop-col" : undefined}>
+                              {renderCell(isPlanFeatureEnabled(p, feat.key))}
+                            </td>
+                          ))}
                         </tr>
                       ))}
                     </Fragment>
@@ -902,8 +619,8 @@ export default function Pricing() {
             </div>
             <div className="pr-table-foot">
               <span>
-                <HelpCircle size={14} /> Note: Pricing tiers and feature limits represent SCANZA's
-                proposed plan structure. Modules roll out seamlessly as enabled in your workspace.
+                <HelpCircle size={14} /> Note: All limits and feature entitlements above are read
+                live from your SCANZA subscription catalog and enforced automatically across workspaces.
               </span>
             </div>
           </div>
@@ -915,8 +632,11 @@ export default function Pricing() {
             <span className="pr-tag">Pricing Questions</span>
             <h2>Everything you need to know before starting.</h2>
             <p style={{ marginTop: 10 }}>
-              Want full details on roles, multi-tenant security, or KDS workflows?{' '}
-              <Link to="/faq" style={{ color: '#006159', fontWeight: 700, textDecoration: 'underline' }}>
+              Want full details on roles, multi-tenant security, or KDS workflows?{" "}
+              <Link
+                to="/faq"
+                style={{ color: "var(--color-teal)", fontWeight: 700, textDecoration: "underline" }}
+              >
                 Browse all FAQs →
               </Link>
             </p>
@@ -936,18 +656,18 @@ export default function Pricing() {
       <section className="pr-ctaw">
         <div className="pr-cta">
           <div className="pr-ring" />
-          <span className="pr-cta-pill">14-Day Free Trial • 0% Order Commission</span>
+          <span className="pr-cta-pill">Free Trial Available • 0% Order Commission</span>
           <h2>Start modernizing your restaurant today—risk free.</h2>
           <p>
-            Try SCANZA on your tables for 14 days without a credit card, or talk to our team to walk
-            through a live demo for your restaurant.
+            Try SCANZA on your tables without a credit card, or talk to our team to walk through a
+            live demo for your dining floor.
           </p>
           <div className="pr-cta-row">
             <Link className="pr-btn light" to="/signup">
-              Start 14-day free trial <ArrowRight size={16} />
+              Start free trial <ArrowRight size={16} />
             </Link>
-            <Link className="pr-btn line" to={buildTableQrPath("the-punjab-house", "T-05")}>
-              Try live QR menu
+            <Link className="pr-btn line" to="/login">
+              Sign in to workspace
             </Link>
           </div>
         </div>

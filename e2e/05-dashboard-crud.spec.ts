@@ -67,6 +67,7 @@ test.describe('8 & 10. Menu Editing, Table Management, Staff Management & All Da
     const audit = attachErrorAudit(page);
     await signInWithRolePreset(page, 'Owner');
     await page.waitForURL('**/res/the-punjab-house/res-dash');
+    await expect(page.locator('.os-page-title')).toBeVisible();
 
     await page.goto('/res/the-punjab-house/staff');
     await expect(page.locator('h1')).toContainText(/Manager & Staff Operations/i);

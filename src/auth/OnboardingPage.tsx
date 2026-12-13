@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Building2,
   Check,
-  CreditCard,
   Info,
   MapPin,
   Sparkles,
@@ -14,6 +13,7 @@ import { ScanzaLogo } from '../components/ScanzaLogo';
 import { scanzaAuthService } from '../services/authService';
 import { buildRestaurantRoute } from '../services/permissions';
 import { computePlanPriceInr } from '../services/plansService';
+import { restaurantService } from '../services/restaurantService';
 import { useScanzaStore } from '../store/scanzaStore';
 import type { BillingCycle, SubscriptionPlanId } from '../types/scanza';
 import './AuthPages.css';
@@ -33,16 +33,21 @@ export default function OnboardingPage() {
   const {
     state,
     activeRestaurant,
+    pendingInvitations,
+    acceptPendingInvitation,
+    rejectPendingInvitation,
     updateRestaurant,
     updateAuthSession,
     activateSubscription,
     getSubscriptionForRestaurant,
+    hydrateSupabaseUser,
   } = useScanzaStore();
 
-  const existingSub = getSubscriptionForRestaurant(activeRestaurant.id);
+  const isLiveSupabaseSession = state.authSession.signedIn && !state.authSession.isDemoSession;
+  const [inviteBusy, setInviteBusy] = useState<string | null>(null);
+  const existingSub = activeRestaurant.id ? getSubscriptionForRestaurant(activeRestaurant.id) : undefined;
   const [step, setStep] = useState<1 | 2>(1);
 
-  // Stage 1: Clean, minimal Restaurant Name + Restaurant Location ONLY
   const [restaurantName, setRestaurantName] = useState(
     activeRestaurant.onboardingCompleted ? activeRestaurant.name : ''
   );
@@ -50,8 +55,8 @@ export default function OnboardingPage() {
     activeRestaurant.location === 'Location Pending' ? '' : activeRestaurant.location
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Stage 2: Plan Selection & Subscription Activation
   const [billingCycle, setBillingCycle] = useState<BillingCycle>(
     existingSub?.billingCycle || 'monthly'
   );
@@ -63,50 +68,59 @@ export default function OnboardingPage() {
     document.title = 'Restaurant Onboarding · SCANZA';
   }, []);
 
+  // Prevent duplicate workspace creation on refresh if live user already onboarded
+  useEffect(() => {
+    if (isLiveSupabaseSession && state.authSession.restaurantId && activeRestaurant.onboardingCompleted) {
+      navigate(buildRestaurantRoute(activeRestaurant.slug, 'res-dash'), { replace: true });
+    }
+  }, [
+    isLiveSupabaseSession,
+    state.authSession.restaurantId,
+    activeRestaurant.onboardingCompleted,
+    activeRestaurant.slug,
+    navigate,
+  ]);
+
   const nextSlug = useMemo(() => {
-    if (!restaurantName.trim()) return activeRestaurant.slug;
+    if (!restaurantName.trim()) return activeRestaurant.slug || 'your-restaurant';
     const candidate = toSlugPreview(restaurantName);
     const conflict = state.restaurants.some(
       (r) => r.id !== activeRestaurant.id && r.slug === candidate
     );
-    return conflict ? `${candidate}-${activeRestaurant.id.slice(-3)}` : candidate;
+    return conflict ? `${candidate}-new` : candidate;
   }, [restaurantName, activeRestaurant.id, activeRestaurant.slug, state.restaurants]);
 
   const handleSaveDetailsAndContinue = () => {
-    if (!restaurantName.trim()) {
-      setErrorMsg('Please enter your restaurant name.');
+    if (!restaurantName.trim() || restaurantName.trim().length < 2) {
+      setErrorMsg('Please enter your restaurant name (minimum 2 characters).');
       return;
     }
-    if (!location.trim()) {
+    if (!location.trim() || location.trim().length < 2) {
       setErrorMsg('Please enter your restaurant city or location.');
       return;
     }
     setErrorMsg(null);
 
-    const monogram =
-      restaurantName
-        .trim()
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((p) => p[0].toUpperCase())
-        .join('') || 'SC';
+    if (!isLiveSupabaseSession && activeRestaurant.id) {
+      const monogram =
+        restaurantName
+          .trim()
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((p) => p[0].toUpperCase())
+          .join('') || 'SC';
 
-    updateRestaurant(activeRestaurant.id, {
-      name: restaurantName.trim(),
-      slug: nextSlug,
-      monogram,
-      location: location.trim(),
-      address: location.trim(),
-      onboardingCompleted: true,
-    });
+      updateRestaurant(activeRestaurant.id, {
+        name: restaurantName.trim(),
+        slug: nextSlug,
+        monogram,
+        location: location.trim(),
+        address: location.trim(),
+        onboardingCompleted: true,
+      });
 
-    updateAuthSession({
-      restaurantName: restaurantName.trim(),
-      restaurantSlug: nextSlug,
-    });
-    if (state.authSession.email) {
-      scanzaAuthService.updateDevAccountRestaurant(state.authSession.email, {
+      updateAuthSession({
         restaurantName: restaurantName.trim(),
         restaurantSlug: nextSlug,
       });
@@ -115,12 +129,52 @@ export default function OnboardingPage() {
     setStep(2);
   };
 
-  const handleActivatePlan = (startTrial: boolean) => {
-    activateSubscription(activeRestaurant.id, selectedPlanId, billingCycle, startTrial);
-    navigate(buildRestaurantRoute(nextSlug, 'res-dash'));
+  const handleStartTrial = async () => {
+    if (submitting) return;
+
+    if (!isLiveSupabaseSession) {
+      activateSubscription(activeRestaurant.id, selectedPlanId, billingCycle, true);
+      navigate(buildRestaurantRoute(nextSlug, 'res-dash'));
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMsg(null);
+
+    const res = await restaurantService.createRestaurantOnboarding({
+      name: restaurantName,
+      location,
+      planSlug: selectedPlanId,
+      billingCycle,
+    });
+
+    if (!res.ok) {
+      setSubmitting(false);
+      setErrorMsg(res.error);
+      return;
+    }
+
+    const user = await scanzaAuthService.getCurrentUser();
+    if (user) {
+      await hydrateSupabaseUser(user, true);
+    }
+
+    setSubmitting(false);
+    navigate(buildRestaurantRoute(res.data.restaurant.slug, 'res-dash'), { replace: true });
   };
 
-  const activePlans = state.subscriptionPlans.filter((p) => p.active);
+  const activePlans = useMemo(
+    () =>
+      [...state.subscriptionPlans]
+        .filter((p) => p.active && !p.archivedAt && p.isPublic !== false)
+        .sort((a, b) => a.displayOrder - b.displayOrder || a.monthlyPriceInr - b.monthlyPriceInr),
+    [state.subscriptionPlans]
+  );
+
+  const selectedPlanCfg = useMemo(
+    () => activePlans.find((p) => p.id === selectedPlanId) || activePlans[0],
+    [activePlans, selectedPlanId]
+  );
 
   return (
     <div className="auth-page">
@@ -128,12 +182,14 @@ export default function OnboardingPage() {
         <Link to="/" className="auth-brand">
           <ScanzaLogo size="md" subtitle="Workspace Setup" />
         </Link>
-        <Link
-          to={buildRestaurantRoute(activeRestaurant.slug, 'res-dash')}
-          className="auth-back-link"
-        >
-          Go to Dashboard
-        </Link>
+        {activeRestaurant.slug && (
+          <Link
+            to={buildRestaurantRoute(activeRestaurant.slug, 'res-dash')}
+            className="auth-back-link"
+          >
+            Go to Dashboard
+          </Link>
+        )}
       </header>
 
       <main className={`auth-shell ${step === 2 ? 'wide' : 'centered'}`}>
@@ -143,24 +199,90 @@ export default function OnboardingPage() {
               1. Restaurant Details
             </div>
             <div className={`auth-step-pill ${step === 2 ? 'active' : ''}`}>
-              2. Select &amp; Activate Plan
+              2. Select Plan &amp; Launch Trial
             </div>
           </div>
+
+          {errorMsg && (
+            <div className="auth-notice is-error" role="alert">
+              <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {isLiveSupabaseSession && pendingInvitations.length > 0 && (
+            <div className="auth-notice is-info" style={{ flexDirection: 'column', gap: 10 }}>
+              <div style={{ fontWeight: 700 }}>
+                Pending Restaurant Team Invitations ({pendingInvitations.length})
+              </div>
+              {pendingInvitations.map((inv) => (
+                <div
+                  key={inv.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
+                  }}
+                >
+                  <div>
+                    <strong>{inv.restaurantName}</strong> · Role: <strong>{inv.role}</strong>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                      Invited by {inv.invitedByName || 'Management'} · Zone: {inv.zone}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="auth-btn auth-btn-teal"
+                      style={{ width: 'auto', height: 34, padding: '0 14px', fontSize: 12.5 }}
+                      disabled={inviteBusy === inv.id}
+                      onClick={async () => {
+                        setInviteBusy(inv.id);
+                        setErrorMsg(null);
+                        const res = await acceptPendingInvitation(inv.id);
+                        setInviteBusy(null);
+                        if (!res.ok) {
+                          setErrorMsg(res.error || 'Could not accept invitation.');
+                          return;
+                        }
+                        navigate(buildRestaurantRoute(inv.restaurantSlug, 'res-dash'), { replace: true });
+                      }}
+                    >
+                      {inviteBusy === inv.id ? 'Joining...' : 'Accept Invite'}
+                    </button>
+                    <button
+                      type="button"
+                      className="auth-btn auth-btn-secondary"
+                      style={{ width: 'auto', height: 34, padding: '0 12px', fontSize: 12.5 }}
+                      disabled={inviteBusy === inv.id}
+                      onClick={async () => {
+                        setInviteBusy(inv.id);
+                        await rejectPendingInvitation(inv.id);
+                        setInviteBusy(null);
+                      }}
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {step === 1 ? (
             <>
               <h1 className="auth-card-title">Tell us about your restaurant</h1>
               <p className="auth-card-sub">
-                Just two fields to spin up your isolated restaurant URL and dashboard. You can
-                configure tables, menu categories, and QR standees inside your workspace next.
+                Enter your restaurant name and city to provision your tenant workspace, owner
+                membership, and dedicated dashboard URL.
               </p>
-
-              {errorMsg && (
-                <div className="auth-notice is-error" role="alert">
-                  <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
 
               <div className="auth-field">
                 <label htmlFor="onb-rest-name">Restaurant Name</label>
@@ -193,7 +315,7 @@ export default function OnboardingPage() {
               </div>
 
               <div className="onb-slug-preview">
-                Your dedicated workspace URL will be:{' '}
+                Your dedicated workspace URL preview:{' '}
                 <strong>/res/{nextSlug}/res-dash</strong>
               </div>
 
@@ -210,20 +332,32 @@ export default function OnboardingPage() {
             <>
               <h1 className="auth-card-title">Select your SCANZA plan</h1>
               <p className="auth-card-sub">
-                Activate a {state.platformSettings.defaultTrialDays}-day free trial or subscribe
-                immediately to unlock table creation, menu builder, QR codes, and live customer
+                Provision your{' '}
+                {selectedPlanCfg?.trialEnabled && (selectedPlanCfg?.trialDays ?? 0) > 0
+                  ? `${selectedPlanCfg.trialDays}-day free trial`
+                  : `${selectedPlanCfg?.name || 'SCANZA'} workspace`}{' '}
+                in PostgreSQL to unlock table setup, menu builder, QR codes, and live customer
                 ordering for <strong>{restaurantName.trim() || activeRestaurant.name}</strong>.
               </p>
 
               <div className="auth-notice is-info">
                 <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                 <span>
-                  Local dev/demo billing mode: trial &amp; plan activation update local state
-                  immediately without charging a live payment card.
+                  {selectedPlanCfg?.trialEnabled && (selectedPlanCfg?.trialDays ?? 0) > 0
+                    ? `Your ${selectedPlanCfg.name} workspace starts with a verified ${selectedPlanCfg.trialDays}-day trial. You can activate paid Razorpay billing, add-ons, or switch plans anytime in Account & Subscription.`
+                    : `This plan requires activating Razorpay payment inside Account & Subscription after workspace creation.`}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                }}
+              >
                 <div className="onb-billing-toggle" role="group" aria-label="Billing cycle">
                   <button
                     type="button"
@@ -270,7 +404,7 @@ export default function OnboardingPage() {
                       <ul className="onb-plan-features">
                         {plan.features.map((feat) => (
                           <li key={feat}>
-                            <Check size={14} color="#006159" style={{ flexShrink: 0, marginTop: 2 }} />
+                            <Check size={14} color="var(--color-teal, #234E4B)" style={{ flexShrink: 0, marginTop: 2 }} />
                             <span>{feat}</span>
                           </li>
                         ))}
@@ -285,6 +419,7 @@ export default function OnboardingPage() {
                   type="button"
                   className="auth-btn auth-btn-secondary"
                   style={{ width: 'auto', padding: '0 18px' }}
+                  disabled={submitting}
                   onClick={() => setStep(1)}
                 >
                   <ArrowLeft size={15} /> Back
@@ -293,23 +428,17 @@ export default function OnboardingPage() {
                 <button
                   type="button"
                   className="auth-btn auth-btn-teal"
-                  style={{ flex: 1, minWidth: 200 }}
-                  onClick={() => handleActivatePlan(true)}
+                  style={{ flex: 1, minWidth: 240 }}
+                  disabled={submitting}
+                  onClick={() => void handleStartTrial()}
                   data-testid="start-trial-btn"
                 >
                   <Sparkles size={16} />
-                  Start {state.platformSettings.defaultTrialDays}-Day Free Trial
-                </button>
-
-                <button
-                  type="button"
-                  className="auth-btn"
-                  style={{ flex: 1, minWidth: 220 }}
-                  onClick={() => handleActivatePlan(false)}
-                  data-testid="activate-paid-plan-btn"
-                >
-                  <CreditCard size={16} />
-                  Activate Plan (Demo Checkout)
+                  {submitting
+                    ? 'Creating Workspace...'
+                    : selectedPlanCfg?.trialEnabled && (selectedPlanCfg?.trialDays ?? 0) > 0
+                      ? `Create Workspace & Start ${selectedPlanCfg.trialDays}-Day Trial`
+                      : `Create Workspace (${selectedPlanCfg?.name || 'Plan'})`}
                 </button>
               </div>
             </>

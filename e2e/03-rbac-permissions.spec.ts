@@ -55,6 +55,7 @@ test.describe('5. RBAC Permissions & Strict Multi-Tenant Restaurant Isolation', 
 
     await signInWithRolePreset(page, 'Manager');
     await page.waitForURL('**/res/the-punjab-house/res-dash');
+    await expect(page.locator('.os-page-title')).toBeVisible();
     await expect(page.locator('.os-nav-item', { hasText: 'Settings' })).toHaveCount(0);
     await page.goto('/onboarding');
     await expect(page.getByText('Access Restricted')).toBeVisible();

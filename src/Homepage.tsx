@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, Line, RoundedBox } from "@react-three/drei";
 import { ThreePillLabel } from "./components/ThreePillLabel";
+import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import * as THREE from "three";
 import { Link } from "react-router-dom";
-import { buildTableQrPath } from "./services/qrService";
 import {
   Armchair, ArrowRight, BarChart3, Bell, BookOpen, Boxes, ChefHat, CreditCard, QrCode, ShoppingBag, Sparkles as SparkIcon, UserCog, Users,
 } from "lucide-react";
@@ -86,8 +86,8 @@ const POS = MODS.map((_, i) => {
 const CURVE = new THREE.CatmullRomCurve3(POS, true, "catmullrom", 0.5);
 const RING_PTS = CURVE.getPoints(160);
 const EDGES = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.96, 0.96));
-const C_ON = new THREE.Color("#EF8478");
-const C_OFF = new THREE.Color("#FFFFFF");
+const C_ON = new THREE.Color("#EC6745");
+const C_OFF = new THREE.Color("#FAF7F5");
 const TMP = new THREE.Vector3();
 
 function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: boolean; interactive: boolean; onSelect: (i: number) => void }) {
@@ -103,7 +103,7 @@ function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: b
   const p = POS[i];
   return (
     <group>
-      <Line points={[[0, -0.2, 0], [p.x, p.y, p.z]]} color="#435755" lineWidth={active ? 1.6 : 0.7} transparent opacity={active ? 0.85 : 0.3} />
+      <Line points={[[0, -0.2, 0], [p.x, p.y, p.z]]} color="#355D5A" lineWidth={active ? 1.6 : 0.7} transparent opacity={active ? 0.85 : 0.3} />
       <group position={p}>
         <Float speed={1.3} floatIntensity={0.25} rotationIntensity={0.1}>
           <group
@@ -113,10 +113,10 @@ function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: b
             onClick={interactive ? (e) => { e.stopPropagation(); onSelect(i); } : undefined}
           >
             <RoundedBox args={[0.95, 0.95, 0.95]} radius={0.14} smoothness={3}>
-              <meshStandardMaterial ref={mat} color="#FFFFFF" roughness={0.55} metalness={0.04} />
+              <meshStandardMaterial ref={mat} color="#FAF7F5" roughness={0.55} metalness={0.04} />
             </RoundedBox>
             <lineSegments geometry={EDGES}>
-              <lineBasicMaterial color="#006159" transparent opacity={0.55} />
+              <lineBasicMaterial color="#234E4B" transparent opacity={0.55} />
             </lineSegments>
           </group>
           <ThreePillLabel text={MODS[i].id} active={active} position={[0, -0.95, 0]} />
@@ -154,50 +154,50 @@ function Scene({ mode, active, onSelect }: { mode: "hero" | "eco"; active: numbe
   });
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#e0e7e5", 1.1]} />
+      <hemisphereLight args={["#FAF7F5", "#CBBDB6", 1.1]} />
       <directionalLight position={[3, 7, 4]} intensity={1.25} />
       <group scale={k}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.4, 0]}>
           <circleGeometry args={[5.3, 80]} />
-          <meshBasicMaterial color="#F7F9F8" transparent opacity={0.95} />
+          <meshBasicMaterial color="#E9DFDA" transparent opacity={0.95} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.39, 0]}>
           <ringGeometry args={[5.25, 5.3, 96]} />
-          <meshBasicMaterial color="#006159" transparent opacity={0.35} />
+          <meshBasicMaterial color="#234E4B" transparent opacity={0.35} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.39, 0]}>
           <ringGeometry args={[2.2, 2.23, 96]} />
-          <meshBasicMaterial color="#EF8478" transparent opacity={0.45} />
+          <meshBasicMaterial color="#EC6745" transparent opacity={0.45} />
         </mesh>
         <group ref={rig}>
           <mesh position={[0, -0.45, 0]}>
             <cylinderGeometry args={[1.05, 1.25, 0.32, 48]} />
-            <meshStandardMaterial color="#FFFFFF" roughness={0.55} />
+            <meshStandardMaterial color="#FAF7F5" roughness={0.55} />
           </mesh>
           <mesh position={[0, -0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.12, 0.035, 12, 64]} />
-            <meshStandardMaterial color="#EF8478" />
+            <meshStandardMaterial color="#EC6745" />
           </mesh>
           <mesh ref={gem} position={[0, 0.45, 0]}>
             <icosahedronGeometry args={[0.6, 0]} />
-            <meshStandardMaterial color="#006159" roughness={0.35} metalness={0.12} flatShading />
+            <meshStandardMaterial color="#234E4B" roughness={0.35} metalness={0.12} flatShading />
           </mesh>
           <mesh ref={wire} position={[0, 0.45, 0]}>
             <icosahedronGeometry args={[0.95, 1]} />
-            <meshBasicMaterial color="#006159" wireframe transparent opacity={0.35} />
+            <meshBasicMaterial color="#234E4B" wireframe transparent opacity={0.35} />
           </mesh>
-          <Line points={RING_PTS} color="#006159" lineWidth={1} transparent opacity={0.4} />
+          <Line points={RING_PTS} color="#234E4B" lineWidth={1} transparent opacity={0.4} />
           {MODS.map((_, i) => (
             <ModuleNode key={i} i={i} active={active === i} interactive={mode === "eco"} onSelect={onSelect} />
           ))}
           <group ref={tok}>
             <mesh>
               <sphereGeometry args={[0.13, 20, 20]} />
-              <meshStandardMaterial color="#006159" />
+              <meshStandardMaterial color="#234E4B" />
             </mesh>
             <mesh ref={halo}>
               <sphereGeometry args={[0.26, 20, 20]} />
-              <meshBasicMaterial color="#EF8478" transparent opacity={0.55} />
+              <meshBasicMaterial color="#EC6745" transparent opacity={0.55} />
             </mesh>
           </group>
         </group>
@@ -210,9 +210,21 @@ function Stage({ mode, active, onSelect }: { mode: "hero" | "eco"; active: numbe
   const [ref, vis] = useInView<HTMLDivElement>("100px");
   return (
     <div ref={ref} className={"stage stage-" + mode}>
-      <Canvas dpr={[1, 1.5]} frameloop={vis ? "always" : "never"} camera={{ position: [0, 4.6, 9.5], fov: 38 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
-        <Scene mode={mode} active={active} onSelect={onSelect} />
-      </Canvas>
+      <AppErrorBoundary
+        compact
+        fallback={
+          <div className="stage-fallback glass" style={{ padding: 24, borderRadius: 18, textAlign: "center" }}>
+            <strong style={{ display: "block", marginBottom: 6 }}>Interactive 3D Order Journey</strong>
+            <span style={{ fontSize: 13, opacity: 0.8 }}>
+              {MODS[active]?.id}: {MODS[active]?.s}
+            </span>
+          </div>
+        }
+      >
+        <Canvas dpr={[1, 1.5]} frameloop={vis ? "always" : "never"} camera={{ position: [0, 4.6, 9.5], fov: 38 }} gl={{ antialias: true, powerPreference: "high-performance" }}>
+          <Scene mode={mode} active={active} onSelect={onSelect} />
+        </Canvas>
+      </AppErrorBoundary>
     </div>
   );
 }
@@ -357,13 +369,13 @@ function Hero() {
           <motion.h1 variants={rise}>Your restaurant.<br /><span>One smarter system.</span></motion.h1>
           <motion.p variants={rise}>From the first scan to the final serve. Connect your customers, kitchen, team and business with one powerful restaurant operating platform.</motion.p>
           <motion.div variants={rise} className="cta-row">
-            <Link className="btn primary" to={buildTableQrPath("the-punjab-house", "T-05")}>Try live QR menu <ArrowRight size={16} /></Link>
+            <Link className="btn primary" to="/signup">Start free trial <ArrowRight size={16} /></Link>
             <Link className="btn ghost" to="/login">Sign in to workspace</Link>
           </motion.div>
           <motion.div variants={rise} className="journey">
             <div className="journey-ticks">{MODS.map((m, i) => <i key={m.id} className={i <= stage ? "on" : ""} />)}</div>
             <div className="journey-text">
-              <small>Order #2041, live demo</small>
+              <small>Order #2041 · workflow preview</small>
               <AnimatePresence mode="wait">
                 <motion.p key={stage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.3 }}>{MODS[stage].s}</motion.p>
               </AnimatePresence>
@@ -499,7 +511,7 @@ function Dashboard() {
       </div>
       <div className="dash-stage" ref={ref}>
         <motion.div className="dash glass" initial={{ rotateX: 28, opacity: 0.2 }} whileInView={{ rotateX: 9, opacity: 1 }} viewport={{ once: true, margin: "-120px" }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}>
-          <div className="dash-head"><b>Evening service</b><span className="live"><i />Live demo</span><em>Sample data</em></div>
+          <div className="dash-head"><b>Evening service</b><span className="live"><i />Sample preview</span><em>Illustrative figures</em></div>
           <div className="kpis">
             <div><small>Revenue today</small><b>₹{Math.round(rev).toLocaleString("en-IN")}</b></div>
             <div><small>Orders</small><b>{Math.round(orders)}</b></div>
@@ -510,9 +522,9 @@ function Dashboard() {
             <div className="panel chart">
               <small>Sales trend, last 12 hours</small>
               <svg viewBox="0 0 400 140" preserveAspectRatio="none">
-                <defs><linearGradient id="sz-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#EF8478" stopOpacity="0.45" /><stop offset="1" stopColor="#EF8478" stopOpacity="0" /></linearGradient></defs>
+                <defs><linearGradient id="sz-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#EC6745" stopOpacity="0.45" /><stop offset="1" stopColor="#EC6745" stopOpacity="0" /></linearGradient></defs>
                 <path d={line + " L400,140 L0,140 Z"} fill="url(#sz-g)" />
-                <motion.path d={line} fill="none" stroke="#006159" strokeWidth="2.5" initial={{ pathLength: 0 }} animate={{ pathLength: vis ? 1 : 0 }} transition={{ duration: 1.6 }} />
+                <motion.path d={line} fill="none" stroke="#234E4B" strokeWidth="2.5" initial={{ pathLength: 0 }} animate={{ pathLength: vis ? 1 : 0 }} transition={{ duration: 1.6 }} />
               </svg>
             </div>
             <div className="panel">
@@ -536,10 +548,10 @@ function CTA() {
       <div className="cta">
         <div className="cta-ring" />
         <h2>Your restaurant deserves a smarter way to operate.</h2>
-        <p>Launch your digital QR menu, kitchen display, and floor dashboard in minutes—or test the live connected demo right now.</p>
+        <p>Launch your digital QR menu, kitchen display, and floor dashboard in minutes with full multi-tenant security.</p>
         <div className="cta-row">
           <Link className="btn primary" to="/signup">Start free trial <ArrowRight size={16} /></Link>
-          <Link className="btn ghost" to={buildTableQrPath("the-punjab-house", "T-05")}>Try Customer QR Menu</Link>
+          <Link className="btn ghost" to="/pricing">View pricing &amp; plans</Link>
         </div>
       </div>
     </section>

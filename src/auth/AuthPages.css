@@ -1,15 +1,15 @@
 /* ==========================================================================
    SCANZA Authentication, Onboarding & Account Suite
-   Unified Dusty Coral (#EF8478) & Deep Teal (#006159) Design System
+   Warm Ivory (#E9DFDA), Deep Teal (#234E4B) & Coral Orange (#EC6745)
    ========================================================================== */
 
 .auth-page {
   min-height: 100vh;
   background:
-    radial-gradient(circle at 12% 10%, rgba(239, 132, 120, 0.14), transparent 36%),
-    radial-gradient(circle at 88% 12%, rgba(0, 97, 89, 0.10), transparent 38%),
-    var(--scz-bg-secondary, #f7f9f8);
-  color: var(--scz-text, #0e2422);
+    radial-gradient(circle at 12% 10%, rgba(236, 103, 69, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(35, 78, 75, 0.08), transparent 38%),
+    var(--color-background, #E9DFDA);
+  color: var(--color-text-primary, #234E4B);
   font-family: var(--scz-font);
   display: flex;
   flex-direction: column;
@@ -44,9 +44,9 @@
   gap: 6px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid var(--scz-border-strong);
-  background: #ffffff;
-  color: var(--scz-teal, #006159);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface, #FAF7F5);
+  color: var(--color-teal, #234E4B);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -130,8 +130,8 @@
 }
 
 .auth-role-box {
-  background: #ffffff;
-  border: 1px solid var(--scz-border);
+  background: var(--color-surface, #FAF7F5);
+  border: 1px solid var(--color-border);
   border-radius: 18px;
   padding: 18px;
   box-shadow: var(--scz-shadow-sm);
@@ -190,18 +190,18 @@
 
 .auth-role-btn.admin-fixture {
   grid-column: 1 / -1;
-  background: #006159;
-  border-color: #004842;
-  color: #ffffff;
+  background: var(--color-teal, #234E4B);
+  border-color: var(--color-teal-deep, #163331);
+  color: var(--color-ivory-surface, #FAF7F5);
 }
 
 .auth-role-btn.admin-fixture:hover {
-  background: #004842;
-  border-color: #ef8478;
+  background: var(--color-teal-hover, #1C403D);
+  border-color: var(--color-coral, #EC6745);
 }
 
 .auth-role-btn.admin-fixture small {
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(250, 247, 245, 0.84);
 }
 
 .auth-role-btn strong {
@@ -218,8 +218,8 @@
 }
 
 .auth-card {
-  background: #ffffff;
-  border: 1px solid var(--scz-border);
+  background: var(--color-surface, #FAF7F5);
+  border: 1px solid var(--color-border);
   border-radius: 22px;
   padding: 28px;
   box-shadow: var(--scz-shadow-md);
@@ -312,9 +312,9 @@
   height: 44px;
   padding: 0 14px;
   border-radius: 11px;
-  border: 1px solid var(--scz-border-strong);
-  background: #ffffff;
-  color: var(--scz-text);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface, #FAF7F5);
+  color: var(--color-text-primary);
   font-size: 14px;
   font-family: inherit;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -330,8 +330,8 @@
 
 .auth-input:focus {
   outline: none;
-  border-color: var(--scz-teal);
-  box-shadow: 0 0 0 3px rgba(0, 97, 89, 0.14);
+  border-color: var(--color-teal);
+  box-shadow: 0 0 0 3px rgba(35, 78, 75, 0.14);
 }
 
 .auth-field.has-error .auth-input {
@@ -391,9 +391,9 @@
   width: 100%;
   height: 44px;
   border-radius: 12px;
-  border: 1px solid var(--scz-coral-border);
-  background: var(--scz-coral, #ef8478);
-  color: var(--scz-coral-ink, #0e2422);
+  border: 1px solid var(--color-coral-border);
+  background: var(--color-coral, #EC6745);
+  color: var(--color-coral-ink, #FAF7F5);
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -418,20 +418,20 @@
 }
 
 .auth-btn-teal {
-  background: var(--scz-teal, #006159);
-  border-color: var(--scz-teal-deep);
-  color: #ffffff;
+  background: var(--color-teal, #234E4B);
+  border-color: var(--color-teal-deep);
+  color: var(--color-teal-ink, #FAF7F5);
 }
 
 .auth-btn-teal:hover:not(:disabled) {
-  background: var(--scz-teal-hover);
+  background: var(--color-teal-hover);
   box-shadow: var(--scz-shadow-md);
 }
 
 .auth-btn-secondary {
-  background: #ffffff;
-  border-color: var(--scz-border-strong);
-  color: var(--scz-teal);
+  background: var(--color-surface, #FAF7F5);
+  border-color: var(--color-border-strong);
+  color: var(--color-teal);
 }
 
 .auth-btn-secondary:hover:not(:disabled) {
@@ -496,9 +496,9 @@
 }
 
 .auth-step-pill.active {
-  background: var(--scz-teal);
-  border-color: var(--scz-teal-deep);
-  color: #ffffff;
+  background: var(--color-teal);
+  border-color: var(--color-teal-deep);
+  color: var(--color-teal-ink, #FAF7F5);
 }
 
 .auth-step-pill.done {
@@ -536,8 +536,8 @@
 }
 
 .onb-billing-btn.active {
-  background: var(--scz-teal);
-  color: #ffffff;
+  background: var(--color-teal);
+  color: var(--color-teal-ink, #FAF7F5);
 }
 
 .onb-plans-grid {
@@ -551,8 +551,8 @@
   text-align: left;
   padding: 18px;
   border-radius: 16px;
-  border: 1.5px solid var(--scz-border);
-  background: #ffffff;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface, #FAF7F5);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -561,13 +561,13 @@
 }
 
 .onb-plan-card:hover {
-  border-color: var(--scz-teal);
+  border-color: var(--color-teal);
   transform: translateY(-2px);
 }
 
 .onb-plan-card.selected {
-  border-color: var(--scz-teal);
-  background: linear-gradient(180deg, #ffffff 0%, #edf6f5 100%);
+  border-color: var(--color-teal);
+  background: var(--color-ivory-light, #F3ECE8);
   box-shadow: var(--scz-shadow-md);
 }
 
@@ -575,8 +575,8 @@
   align-self: flex-start;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--scz-coral);
-  color: #0e2422;
+  background: var(--color-coral);
+  color: var(--color-coral-ink, #FAF7F5);
   font-size: 11px;
   font-weight: 800;
 }

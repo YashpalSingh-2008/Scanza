@@ -36,19 +36,166 @@ export type PlatformAdminNavId =
   | 'overview'
   | 'restaurants'
   | 'subscriptions'
+  | 'payments'
   | 'plans'
   | 'analytics'
   | 'orders'
   | 'reviews'
   | 'support'
+  | 'announcements'
   | 'activity-logs'
   | 'settings';
 
-export type SubscriptionPlanId = 'starter' | 'growth' | 'enterprise';
+export type SubscriptionPlanId = string;
 export type BillingCycle = 'monthly' | 'annual';
-export type SubscriptionStatus = 'trial' | 'active' | 'past_due' | 'expired' | 'cancelled';
+export type SubscriptionStatus =
+  | 'trial'
+  | 'pending_payment'
+  | 'active'
+  | 'past_due'
+  | 'grace_period'
+  | 'expired'
+  | 'cancelled'
+  | 'suspended';
+
+export type SubscriptionFeatureKey =
+  | 'qr_menu'
+  | 'qr_ordering'
+  | 'menu_management'
+  | 'menu_customizations'
+  | 'menu_scheduling'
+  | 'table_management'
+  | 'manual_orders'
+  | 'order_management'
+  | 'billing_pos'
+  | 'kitchen_display'
+  | 'waiter_display'
+  | 'staff_display'
+  | 'staff_management'
+  | 'staff_invitations'
+  | 'staff_shifts'
+  | 'basic_analytics'
+  | 'advanced_analytics'
+  | 'csv_exports'
+  | 'inventory_management'
+  | 'suppliers_purchasing'
+  | 'reservations'
+  | 'customer_crm'
+  | 'verified_reviews'
+  | 'loyalty_program'
+  | 'marketing_campaigns'
+  | 'custom_branding'
+  | 'custom_integrations'
+  | 'multi_outlet'
+  | 'custom_domain'
+  | 'priority_support';
+
+export type ResourceLimitKey =
+  | 'max_tables'
+  | 'max_monthly_orders'
+  | 'max_staff'
+  | 'max_outlets'
+  | 'max_storage_mb'
+  | 'max_menu_items'
+  | 'max_reservations';
+
+export interface SubscriptionFeatureDef {
+  key: SubscriptionFeatureKey;
+  name: string;
+  category:
+    | 'Ordering & Menu'
+    | 'Operations & Displays'
+    | 'Analytics & Insights'
+    | 'Inventory & Procurement'
+    | 'Guest CRM & Growth'
+    | 'Platform & Scale';
+  description: string;
+  sortOrder: number;
+}
+
+export interface PlanFeatureMapping {
+  planId: string;
+  featureKey: SubscriptionFeatureKey;
+  enabled: boolean;
+}
+
+export interface AddonConfig {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  addonType: 'resource_capacity' | 'feature_unlock' | 'service';
+  monthlyPriceInr: number;
+  annualPriceInr: number;
+  isRecurring: boolean;
+  applicablePlanSlugs: string[];
+  grantedFeatureKeys: SubscriptionFeatureKey[];
+  resourceDeltas: Partial<Record<ResourceLimitKey, number>>;
+  maxQuantityPerRestaurant: number;
+  isActive: boolean;
+  isPublic: boolean;
+  displayOrder: number;
+}
+
+export interface RestaurantAddonRecord {
+  id: string;
+  restaurantId: string;
+  addonId: string;
+  slug: string;
+  name: string;
+  addonType: 'resource_capacity' | 'feature_unlock' | 'service';
+  quantity: number;
+  status: 'pending_payment' | 'active' | 'past_due' | 'cancelled' | 'expired';
+  billingCycle: 'monthly' | 'annual' | 'one_time';
+  grantedFeatureKeys: SubscriptionFeatureKey[];
+  resourceDeltas: Partial<Record<ResourceLimitKey, number>>;
+  startedAt: string | null;
+  currentPeriodEnd: string | null;
+}
+
+export interface SubscriptionEventRecord {
+  id: string;
+  restaurantId: string;
+  eventType: string;
+  fromStatus: string | null;
+  toStatus: string | null;
+  fromPlanSlug: string | null;
+  toPlanSlug: string | null;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface SubscriptionEntitlementsSnapshot {
+  restaurantId: string;
+  effectiveStatus: string;
+  isOperational: boolean;
+  isReadOnly: boolean;
+  isTrial: boolean;
+  inGracePeriod: boolean;
+  trialDaysLeft: number;
+  graceDaysLeft: number;
+  enabledFeatures: SubscriptionFeatureKey[];
+  planFeatures: SubscriptionFeatureKey[];
+  addonFeatures: SubscriptionFeatureKey[];
+  activeAddons: RestaurantAddonRecord[];
+  limits: Record<ResourceLimitKey, number | null>;
+  usage: {
+    tables: number;
+    menu_items: number;
+    staff: number;
+    monthly_orders: number;
+    outlets: number;
+    storage_bytes: number;
+    storage_mb: number;
+    reservations: number;
+    billingPeriodStart: string | null;
+    billingPeriodEnd: string | null;
+  };
+  computedAt: string;
+}
 
 export interface SubscriptionPlanConfig {
+  dbId?: string;
   id: SubscriptionPlanId;
   name: string;
   tagline: string;
@@ -57,19 +204,39 @@ export interface SubscriptionPlanConfig {
   maxTables: number | null;
   maxMenuItems: number | null;
   maxStaff: number | null;
+  maxMonthlyOrders: number | null;
+  maxOutlets: number | null;
+  maxStorageMb: number | null;
+  maxReservations: number | null;
   trialDays: number;
+  trialEnabled: boolean;
+  gracePeriodDays: number;
+  displayOrder: number;
+  isPublic: boolean;
+  isCustomPricing: boolean;
+  archivedAt?: string | null;
   highlighted?: boolean;
   active: boolean;
   features: string[];
+  enabledFeatures?: SubscriptionFeatureKey[];
 }
 
 export interface RestaurantSubscription {
   id: string;
   restaurantId: string;
   planId: SubscriptionPlanId;
+  planUuid?: string;
   billingCycle: BillingCycle;
   status: SubscriptionStatus;
   trialEndsAt?: string;
+  gracePeriodEndsAt?: string;
+  graceDaysOverride?: number | null;
+  scheduledPlanId?: string | null;
+  scheduledPlanSlug?: string | null;
+  scheduledBillingCycle?: BillingCycle | null;
+  scheduledChangeAt?: string | null;
+  suspendedAt?: string | null;
+  suspensionReason?: string;
   currentPeriodStart: string;
   currentPeriodEnd: string;
   cancelAtPeriodEnd: boolean;
@@ -83,9 +250,17 @@ export interface SubscriptionInvoice {
   id: string;
   restaurantId: string;
   restaurantName: string;
+  restaurantSlug?: string;
   planId: SubscriptionPlanId;
+  invoiceType?: 'subscription' | 'upgrade' | 'renewal' | 'addon';
+  addonId?: string | null;
   billingCycle: BillingCycle;
   amountInr: number;
+  subtotalInr?: number;
+  taxRatePct?: number;
+  taxAmountInr?: number;
+  paymentMode?: 'test' | 'live';
+  failureReason?: string;
   status: 'Paid' | 'Pending' | 'Failed' | 'Refunded';
   issuedAt: string;
   periodLabel: string;
@@ -116,6 +291,140 @@ export interface PlatformSettings {
   allowNewSignups: boolean;
   enforceVerifiedReviews: boolean;
   requireActiveSubscriptionForQr: boolean;
+  billingGstPercentage?: number;
+  defaultGracePeriodDays?: number;
+  paymentMode?: 'test' | 'live';
+}
+
+export interface PlatformOverviewSummary {
+  totalRestaurants: number;
+  activeRestaurants: number;
+  trialRestaurants: number;
+  graceRestaurants: number;
+  suspendedRestaurants: number;
+  cancelledSubscriptions: number;
+  expiredSubscriptions: number;
+  activeSubscriptionsCount: number;
+  expiringTrialsCount: number;
+  newRegistrationsLast7Days: number;
+  newRegistrationsLast30Days: number;
+  totalUsers: number;
+  activeStaffCount: number;
+  totalTables: number;
+  totalOrders: number;
+  restaurantSalesGmvInr: number;
+  subscriptionRevenueInr: number;
+  mrrInr: number;
+  renewalsCount: number;
+  failedPaymentsCount: number;
+  pendingPaymentsCount: number;
+  refundedPaymentsCount: number;
+  openSupportTicketsCount: number;
+  totalWebhookEventsCount: number;
+  verifiedWebhookEventsCount: number;
+  dbServerTime?: string;
+  verifiedOwnerEmail?: string;
+}
+
+export interface PlatformOverviewRestaurant {
+  id: string;
+  name: string;
+  slug: string;
+  email: string;
+  phone: string;
+  city: string;
+  state: string;
+  country: string;
+  cuisine: string;
+  status: RestaurantStatus;
+  platformSuspended: boolean;
+  createdAt: string;
+  ownerId: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  ownerOutletsCount: number;
+  staffCount: number;
+  tableCount: number;
+  menuItemCount: number;
+  orderCount: number;
+  completedOrderCount: number;
+  salesGmvInr: number;
+  storageMb: number;
+  subscriptionRevenueInr: number;
+  paidInvoicesCount: number;
+  failedInvoicesCount: number;
+  subscription: {
+    id?: string;
+    planSlug: SubscriptionPlanId;
+    planName: string;
+    status: SubscriptionStatus | string;
+    billingCycle: BillingCycle;
+    currentPeriodStart?: string;
+    currentPeriodEnd?: string;
+    trialEnd?: string;
+    cancelAtPeriodEnd: boolean;
+    autoRenew: boolean;
+    suspensionReason?: string;
+  };
+}
+
+export interface PlatformOverviewWebhookEvent {
+  id: string;
+  provider: string;
+  eventId: string;
+  eventType: string;
+  signatureVerified: boolean;
+  processedAt: string;
+  orderId: string;
+  paymentId: string;
+}
+
+export interface PlatformAdminAuditLog {
+  id: string;
+  adminUserId?: string | null;
+  adminEmail: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  restaurantId?: string | null;
+  summary: string;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface PlatformAnnouncement {
+  id: string;
+  title: string;
+  message: string;
+  severity: 'info' | 'warning' | 'critical' | 'maintenance';
+  targetAudience: 'all_restaurants' | 'owners_only' | 'trial_restaurants';
+  isActive: boolean;
+  startsAt: string;
+  endsAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlatformOverviewSnapshot {
+  summary: PlatformOverviewSummary;
+  restaurants: PlatformOverviewRestaurant[];
+  invoices: SubscriptionInvoice[];
+  webhookEvents: PlatformOverviewWebhookEvent[];
+  subscriptionEvents: Array<{
+    id: string;
+    restaurantId: string;
+    restaurantName: string;
+    eventType: string;
+    fromStatus?: string;
+    toStatus?: string;
+    fromPlanSlug?: string;
+    toPlanSlug?: string;
+    createdAt: string;
+  }>;
+  activityLogs: ActivityLogRecord[];
+  auditLogs: PlatformAdminAuditLog[];
+  announcements: PlatformAnnouncement[];
 }
 
 export type RestaurantStatus = 'open' | 'paused' | 'closed';
@@ -433,6 +742,8 @@ export interface DiningTable {
   isActive?: boolean;
   qrActive: boolean;
   qrCreatedAt: string;
+  qrToken?: string;
+  qrTokenVersion?: number;
 }
 
 export interface ReservationRecord {
@@ -639,6 +950,78 @@ export interface ForecastPoint {
   low: number;
   high: number;
   expectedOrders: number;
+}
+
+export interface PendingStaffInvitation {
+  id: string;
+  restaurantId: string;
+  restaurantName: string;
+  restaurantSlug: string;
+  email: string;
+  fullName: string;
+  role: StaffRole;
+  zone: string;
+  shift: string;
+  invitedByName: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface PurchaseOrderRecord {
+  id: string;
+  restaurantId: string;
+  poNumber: string;
+  supplierId?: string;
+  supplierName: string;
+  status: 'draft' | 'ordered' | 'received' | 'cancelled';
+  totalCost: number;
+  expectedDate?: string;
+  receivedAt?: string;
+  notes: string;
+  createdAt: string;
+}
+
+export interface RestaurantAnalyticsData {
+  summary: {
+    totalOrders: number;
+    completedOrders: number;
+    cancelledOrders: number;
+    grossRevenue: number;
+    paidRevenue: number;
+    avgOrderValue: number;
+  };
+  series: Array<{
+    day_date: string;
+    label: string;
+    revenue: number;
+    orders: number;
+  }>;
+  topDishes: Array<{
+    name: string;
+    quantity: number;
+    revenue: number;
+  }>;
+}
+
+export interface PlatformAnalyticsData {
+  kpis: {
+    totalRestaurants: number;
+    suspendedRestaurants: number;
+    activeSubscriptions: number;
+    paidMrrInr: number;
+    windowOrders: number;
+    windowGmv: number;
+    settledSubscriptionRevenueInr: number;
+    openTickets: number;
+    flaggedReviews: number;
+  };
+  planBreakdown: Array<{
+    slug: SubscriptionPlanId;
+    name: string;
+    total_tenants: number;
+    active_tenants: number;
+    trial_tenants: number;
+  }>;
 }
 
 export interface ScanzaAuthSession {

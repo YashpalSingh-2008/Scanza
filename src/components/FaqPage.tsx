@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown, HelpCircle, Search } from 'lucide-react';
-import { buildTableQrPath } from '../services/qrService';
 import './FaqPage.css';
 
 interface FaqItem {
@@ -94,7 +93,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'Security & Isolation',
     question: 'How are Staff, Waiter, Kitchen, and Platform Admin roles separated?',
     answer:
-      'Waiters are scoped to /res/:slug/waiter, Kitchen Staff to /res/:slug/kds, Owners/Managers to /res/:slug/res-dash and staff operations, and SaaS platform operators have a completely separate /platform-admin control plane.',
+      'Waiters have dedicated table service views, Kitchen Staff access Kitchen Display (KDS), and Owners/Managers run their restaurant workspace with strict database-level tenant isolation.',
   },
 ];
 
@@ -211,8 +210,7 @@ export default function FaqPage() {
             <div>
               <h2>Ready to launch your restaurant on SCANZA?</h2>
               <p>
-                Start a 14-day free trial in under two minutes or preview a live customer QR table
-                menu right now.
+                Start a 14-day free trial in under two minutes or compare plans built for independent kitchens and multi-outlet groups.
               </p>
             </div>
             <div className="faq-cta-actions">
@@ -220,10 +218,10 @@ export default function FaqPage() {
                 Start Free Trial <ArrowRight size={15} />
               </Link>
               <Link
-                to={buildTableQrPath('the-punjab-house', 'T-05')}
+                to="/pricing"
                 className="faq-btn-teal"
               >
-                Preview QR Menu
+                Compare Plans
               </Link>
             </div>
           </div>

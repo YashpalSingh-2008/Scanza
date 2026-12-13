@@ -7,9 +7,12 @@ import { useScanzaStore } from '../store/scanzaStore';
 import './Footer.css';
 
 export default function Footer() {
-  const { activeRestaurant } = useScanzaStore();
+  const { state, activeRestaurant } = useScanzaStore();
+  const isMemberSignedIn =
+    state.authSession.signedIn &&
+    state.authSession.role !== 'Platform Admin' &&
+    Boolean(activeRestaurant.slug);
   const slug = activeRestaurant.slug;
-  const demoQrPreview = buildTableQrPath(slug, activeRestaurant.defaultTableNumber || 'T-05');
 
   const columns: { title: string; links: { label: string; to: string }[] }[] = [
     {
@@ -22,22 +25,35 @@ export default function Footer() {
         { label: 'FAQ', to: '/faq' },
       ],
     },
+    isMemberSignedIn
+      ? {
+          title: 'Workspace',
+          links: [
+            {
+              label: 'Customer QR Preview',
+              to: buildTableQrPath(slug, activeRestaurant.defaultTableNumber || 'T-05'),
+            },
+            { label: 'Restaurant Dashboard', to: buildRestaurantRoute(slug, 'res-dash') },
+            { label: 'Waiter Display', to: buildRestaurantRoute(slug, 'waiter') },
+            { label: 'Staff Operations', to: buildRestaurantRoute(slug, 'staff') },
+            { label: 'Kitchen Display (KDS)', to: buildRestaurantRoute(slug, 'kds') },
+          ],
+        }
+      : {
+          title: 'Product',
+          links: [
+            { label: 'QR Menu Scanner', to: '/menu' },
+            { label: 'Explore Solutions', to: '/solutions' },
+            { label: 'How It Works', to: '/how-it-works' },
+            { label: 'Compare Plans', to: '/pricing' },
+          ],
+        },
     {
-      title: 'Workspaces',
-      links: [
-        { label: 'Customer QR Preview', to: demoQrPreview },
-        { label: 'Restaurant Dashboard', to: buildRestaurantRoute(slug, 'res-dash') },
-        { label: 'Waiter Display', to: buildRestaurantRoute(slug, 'waiter') },
-        { label: 'Staff Operations', to: buildRestaurantRoute(slug, 'staff') },
-        { label: 'Kitchen Display (KDS)', to: buildRestaurantRoute(slug, 'kds') },
-      ],
-    },
-    {
-      title: 'Account & Governance',
+      title: 'Account',
       links: [
         { label: 'Sign in', to: '/login' },
         { label: 'Create account', to: '/signup' },
-        { label: 'Platform Admin', to: '/platform-admin' },
+        { label: 'Reset password', to: '/forgot-password' },
       ],
     },
   ];

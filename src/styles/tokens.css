@@ -1,74 +1,129 @@
 /* ==========================================================================
    SCANZA Unified Design System Tokens
-   Brand Identity: Dusty Coral (#EF8478) & Deep Teal (#006159)
+   Primary Brand Palette:
+     - Warm Ivory:   #E9DFDA
+     - Deep Teal:    #234E4B
+     - Coral Orange: #EC6745
    ========================================================================== */
 
 :root {
-  /* Mandatory Brand Palette */
-  --scz-coral: #EF8478;
-  --scz-coral-hover: #E57265;
-  --scz-coral-active: #D85F51;
-  --scz-coral-deep: #B84539;
-  --scz-coral-soft: rgba(239, 132, 120, 0.16);
-  --scz-coral-tint: #FDF2F0;
-  --scz-coral-border: rgba(239, 132, 120, 0.45);
-  --scz-coral-ink: #0E2422;
+  /* Primary Brand Tokens */
+  --color-ivory: #E9DFDA;
+  --color-teal: #234E4B;
+  --color-coral: #EC6745;
 
-  --scz-teal: #006159;
-  --scz-teal-hover: #00756B;
-  --scz-teal-deep: #004842;
-  --scz-teal-ink-dark: #003530;
-  --scz-teal-soft: rgba(0, 97, 89, 0.11);
-  --scz-teal-tint: #EDF6F5;
-  --scz-teal-border: rgba(0, 97, 89, 0.24);
-  --scz-teal-ink: #FFFFFF;
+  /* Derived Ivory Surfaces & Borders */
+  --color-ivory-light: #F3ECE8;
+  --color-ivory-surface: #FAF7F5;
+  --color-ivory-muted: #DED1CB;
+  --color-ivory-border: #CBBDB6;
 
-  /* Light Theme Neutral Surfaces */
-  --scz-bg: #FFFFFF;
-  --scz-bg-secondary: #F7F9F8;
-  --scz-bg-soft: #EFF3F2;
-  --scz-surface-elevated: #FFFFFF;
+  /* Derived Deep Teal Shades */
+  --color-teal-hover: #1C403D;
+  --color-teal-deep: #163331;
+  --color-teal-ink: #FAF7F5;
+  --color-teal-soft: rgba(35, 78, 75, 0.10);
+  --color-teal-tint: #E0DBD6;
+  --color-teal-border: rgba(35, 78, 75, 0.24);
+
+  /* Derived Coral Orange Shades */
+  --color-coral-hover: #DF5634;
+  --color-coral-active: #CB4929;
+  --color-coral-deep: #9E3419;
+  --color-coral-soft: rgba(236, 103, 69, 0.15);
+  --color-coral-tint: #F6E4DE;
+  --color-coral-border: rgba(236, 103, 69, 0.52);
+  --color-coral-ink: #FAF7F5;
+
+  /* Semantic System Tokens */
+  --color-background: var(--color-ivory);
+  --color-surface: var(--color-ivory-surface);
+  --color-surface-muted: var(--color-ivory-light);
+  --color-border: var(--color-ivory-border);
+  --color-border-strong: rgba(35, 78, 75, 0.30);
+  --color-text-primary: var(--color-teal);
+  --color-text-secondary: #355D5A;
+  --color-text-muted: #527370;
+  --color-primary-action: var(--color-coral);
+  --color-primary-action-hover: var(--color-coral-hover);
+  --color-primary-action-ink: var(--color-coral-ink);
+
+  /* Navbar Geometry Tokens */
+  --nav-top: 16px;
+  --nav-h: 64px;
+  --nav-top-s: 10px;
+  --nav-h-s: 56px;
+  --nav-space: calc(var(--nav-top) + var(--nav-h) + 28px);
+
+  /* Compatibility SCZ Design System Aliases */
+  --scz-ivory: var(--color-ivory);
+  --scz-coral: var(--color-coral);
+  --scz-coral-hover: var(--color-coral-hover);
+  --scz-coral-active: var(--color-coral-active);
+  --scz-coral-deep: var(--color-coral-deep);
+  --scz-coral-soft: var(--color-coral-soft);
+  --scz-coral-tint: var(--color-coral-tint);
+  --scz-coral-border: var(--color-coral-border);
+  --scz-coral-ink: var(--color-coral-ink);
+
+  --scz-teal: var(--color-teal);
+  --scz-teal-hover: var(--color-teal-hover);
+  --scz-teal-deep: var(--color-teal-deep);
+  --scz-teal-ink-dark: #102624;
+  --scz-teal-soft: var(--color-teal-soft);
+  --scz-teal-tint: var(--color-teal-tint);
+  --scz-teal-border: var(--color-teal-border);
+  --scz-teal-ink: var(--color-teal-ink);
+
+  /* Warm Ivory Theme Surfaces */
+  --scz-bg: var(--color-background);
+  --scz-bg-secondary: var(--color-ivory-light);
+  --scz-bg-soft: var(--color-ivory-muted);
+  --scz-surface-elevated: var(--color-surface);
 
   /* Accessible Typography Colors */
-  --scz-text: #0E2422;
-  --scz-text-secondary: #435755;
-  --scz-text-muted: #6C7E7B;
+  --scz-text: var(--color-text-primary);
+  --scz-text-secondary: var(--color-text-secondary);
+  --scz-text-muted: var(--color-text-muted);
 
   /* Hairline Borders */
-  --scz-border: #E0E7E5;
-  --scz-border-strong: #C5D2CF;
+  --scz-border: var(--color-border);
+  --scz-border-strong: var(--color-border-strong);
 
-  /* Compatibility Semantic Aliases */
-  --scz-accent: var(--scz-coral);
-  --scz-accent-hover: var(--scz-coral-hover);
-  --scz-accent-border: var(--scz-coral-border);
-  --scz-accent-soft: var(--scz-coral-soft);
-  --scz-accent-ink: var(--scz-coral-ink);
+  /* Semantic Aliases */
+  --scz-accent: var(--color-coral);
+  --scz-accent-hover: var(--color-coral-hover);
+  --scz-accent-border: var(--color-coral-border);
+  --scz-accent-soft: var(--color-coral-soft);
+  --scz-accent-ink: var(--color-coral-ink);
 
-  --scz-secondary: var(--scz-teal);
-  --scz-secondary-hover: var(--scz-teal-hover);
-  --scz-secondary-soft: var(--scz-teal-soft);
-  --scz-secondary-ink: var(--scz-teal-ink);
+  --scz-secondary: var(--color-teal);
+  --scz-secondary-hover: var(--color-teal-hover);
+  --scz-secondary-soft: var(--color-teal-soft);
+  --scz-secondary-ink: var(--color-teal-ink);
 
-  /* Semantic Status Colors */
-  --scz-green: #15803D;
-  --scz-success: #15803D;
-  --scz-green-bg: #ECFDF3;
-  --scz-amber: #B45309;
-  --scz-amber-bg: #FFFBEB;
-  --scz-red: #B91C1C;
-  --scz-red-bg: #FEF2F2;
-  --scz-blue: #1D4ED8;
-  --scz-blue-bg: #EFF6FF;
+  /* Semantic Status Colors (Harmonized with Warm Ivory & Deep Teal) */
+  --scz-green: #1E6B4B;
+  --scz-success: #1E6B4B;
+  --scz-success-bg: #E1EFE8;
+  --scz-green-bg: #E1EFE8;
+  --scz-amber: #A65314;
+  --scz-warning: #A65314;
+  --scz-amber-bg: #F6EAD8;
+  --scz-warning-bg: #F6EAD8;
+  --scz-red: #B23322;
+  --scz-red-bg: #F7E1DD;
+  --scz-blue: #234E4B;
+  --scz-blue-bg: #DCE6E5;
 
   /* Shadows */
-  --scz-shadow-xs: 0 1px 2px rgba(14, 36, 34, 0.05);
-  --scz-shadow-sm: 0 4px 12px rgba(14, 36, 34, 0.06);
-  --scz-shadow-md: 0 12px 28px rgba(0, 97, 89, 0.09);
-  --scz-shadow-lg: 0 22px 48px rgba(0, 97, 89, 0.14);
-  --scz-shadow-coral: 0 10px 26px rgba(239, 132, 120, 0.28);
+  --scz-shadow-xs: 0 1px 2px rgba(22, 51, 49, 0.06);
+  --scz-shadow-sm: 0 4px 14px rgba(22, 51, 49, 0.08);
+  --scz-shadow-md: 0 12px 28px rgba(22, 51, 49, 0.12);
+  --scz-shadow-lg: 0 22px 48px rgba(22, 51, 49, 0.16);
+  --scz-shadow-coral: 0 10px 26px rgba(236, 103, 69, 0.28);
 
-  /* Radii & Spacing */
+  /* Radii */
   --scz-radius-sm: 8px;
   --scz-radius-md: 12px;
   --scz-radius-lg: 16px;
@@ -95,7 +150,7 @@
 
 /* Smooth focus ring across entire platform */
 :where(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--scz-teal);
+  outline: 2px solid var(--color-coral);
   outline-offset: 2px;
 }
 
