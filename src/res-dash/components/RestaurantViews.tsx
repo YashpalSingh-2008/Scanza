@@ -18,8 +18,8 @@ import {
 import { Link } from 'react-router-dom';
 import { buildTableQrPath } from '../../services/qrService';
 import { storageService } from '../../services/storageService';
+import { QrCodeSvg } from '../../components/ui';
 import {
-  buildQrMatrix,
   buildQrSvgMarkup,
   downloadQrPng,
   downloadSvgFile,
@@ -193,7 +193,7 @@ export const MenuManagementView: FC<{
       )}
 
       {editingItem && (
-        <div className="os-card" style={{ marginBottom: 14, borderColor: 'var(--os-teal, #234E4B)' }}>
+        <div className="os-card" style={{ marginBottom: 14, borderColor: 'var(--color-primary-border)' }}>
           <h2 className="os-card-title" style={{ marginBottom: 10 }}>
             Edit Dish: {editingItem.name}
           </h2>
@@ -540,7 +540,6 @@ export const QrManagementView: FC<{
         {tables.map((t) => {
           const relUrl = getRelativeUrl(t.number, t.qrToken);
           const fullUrl = `${origin}${relUrl}`;
-          const matrix = buildQrMatrix(fullUrl);
           const svgMarkup = buildQrSvgMarkup(fullUrl, activeRestaurant.name, t.number);
 
           return (
@@ -569,16 +568,7 @@ export const QrManagementView: FC<{
               </div>
 
               <div className="os-qr-preview">
-                <svg width="112" height="112" viewBox={`0 0 ${matrix.length} ${matrix.length}`}>
-                  <rect width="100%" height="100%" fill="#FAF7F5" />
-                  {matrix.map((row, r) =>
-                    row.map((filled, c) =>
-                      filled ? (
-                        <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#234E4B" />
-                      ) : null
-                    )
-                  )}
-                </svg>
+                <QrCodeSvg value={fullUrl} size={120} label={`QR code for Table ${t.number}`} />
               </div>
 
               <div

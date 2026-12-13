@@ -47,17 +47,29 @@ function RouteLoadingFallback() {
       style={{
         minHeight: '60vh',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'var(--color-background, #E9DFDA)',
-        color: 'var(--color-teal, #234E4B)',
-        fontFamily: 'var(--scz-font, sans-serif)',
+        gap: 12,
+        background: 'var(--color-background)',
+        color: 'var(--color-text-secondary)',
+        fontFamily: 'var(--font-sans)',
         fontSize: 14,
         fontWeight: 600,
         padding: 24,
       }}
     >
-      Loading SCANZA workspace...
+      <div
+        style={{
+          width: 28,
+          height: 28,
+          borderRadius: '50%',
+          border: '2.5px solid var(--color-border)',
+          borderTopColor: 'var(--color-primary)',
+        }}
+        className="scz-spin"
+      />
+      <span>Loading SCANZA workspace...</span>
     </div>
   );
 }

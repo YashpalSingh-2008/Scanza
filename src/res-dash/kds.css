@@ -1,29 +1,29 @@
 /* ==========================================================================
-   SCANZA Kitchen Display System (KDS) — Warm Ivory, Deep Teal & Coral Orange
+   SCANZA Kitchen Display System (KDS) — Crisp Light Operational UI
    ========================================================================== */
 
 .kds-page {
   min-height: 100vh;
   max-width: 100vw;
   overflow-x: clip;
-  background: var(--color-background, #E9DFDA);
-  color: var(--color-text-primary, #234E4B);
-  font-family: var(--scz-font-sans);
-  padding: 20px 24px 36px;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  padding: 18px 22px 36px;
 }
 
 .kds-topbar {
-  background: var(--color-teal, #234E4B);
-  border: 1px solid rgba(250, 247, 245, 0.16);
-  border-radius: var(--scz-radius-lg);
-  padding: 16px 20px;
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 14px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
-  color: #FAF7F5;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .kds-brand {
@@ -35,10 +35,10 @@
 .kds-brand-badge {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  background: var(--color-coral, #EC6745);
-  border: 1px solid var(--color-coral-border);
-  color: var(--color-coral-ink, #FAF7F5);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary-border);
+  color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -46,23 +46,24 @@
 }
 
 .kds-brand h1 {
+  font-family: var(--font-heading);
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
-  color: #FAF7F5;
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .kds-brand p {
   font-size: 12px;
-  color: rgba(250, 247, 245, 0.8);
+  color: var(--color-text-secondary);
   margin: 2px 0 0;
 }
 
 .kds-toolbar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -70,42 +71,41 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: var(--scz-bg-soft);
-  border: 1px solid var(--scz-border);
-  border-radius: var(--scz-radius-pill);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
   padding: 4px;
 }
 
 .kds-tab {
   border: none;
   background: transparent;
-  color: var(--scz-text-secondary);
+  color: var(--color-text-secondary);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   padding: 6px 12px;
-  border-radius: var(--scz-radius-pill);
+  border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
 .kds-tab:hover {
-  color: var(--scz-text);
+  color: var(--color-text-primary);
 }
 
 .kds-tab.active {
-  background: var(--scz-bg);
-  color: var(--scz-text);
-  box-shadow: 0 1px 2px rgba(23, 25, 20, 0.08);
+  background: var(--color-primary);
+  color: #FFFFFF;
 }
 
 .kds-select {
   height: 36px;
   padding: 0 12px;
-  border-radius: var(--scz-radius-md);
-  border: 1px solid var(--scz-border);
-  background: var(--scz-bg);
-  color: var(--scz-text);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -118,45 +118,47 @@
   align-items: center;
   gap: 6px;
   height: 36px;
-  padding: 0 14px;
-  border-radius: var(--scz-radius-md);
-  border: 1px solid var(--scz-border);
-  background: var(--scz-bg);
-  color: var(--scz-text);
+  padding: 0 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .kds-action-link:hover,
 .kds-action-btn:hover {
-  background: var(--scz-bg-soft);
-  border-color: #d6dcd0;
+  background: var(--color-surface-elevated);
+  border-color: var(--color-border-strong);
 }
 
 .kds-action-link.primary {
-  background: var(--scz-accent);
-  border-color: var(--scz-accent-border);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
 }
 
 .kds-action-link.primary:hover {
-  background: var(--scz-accent-hover);
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 
 .kds-summary-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .kds-stat-card {
-  background: var(--color-surface, #FAF7F5);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--scz-radius-md);
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
   display: flex;
   align-items: center;
@@ -167,29 +169,33 @@
 .kds-stat-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--scz-text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .kds-stat-value {
+  font-family: var(--font-heading);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  color: var(--scz-text);
+  color: var(--color-text-primary);
   margin-top: 2px;
 }
 
 .kds-stat-pill {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 4px 10px;
-  border-radius: var(--scz-radius-pill);
-  background: var(--scz-bg-soft);
-  color: var(--scz-text-secondary);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 .kds-stat-pill.accent {
-  background: var(--scz-accent);
-  color: var(--scz-text);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
 }
 
 .kds-columns {
@@ -200,9 +206,9 @@
 }
 
 .kds-col {
-  background: var(--color-surface, #FAF7F5);
+  background: var(--color-background-secondary);
   border: 1px solid var(--color-border);
-  border-radius: var(--scz-radius-lg);
+  border-radius: var(--radius-xl);
   padding: 14px;
   min-height: 480px;
 }
@@ -212,7 +218,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px 4px 12px;
-  border-bottom: 1px solid var(--scz-border);
+  border-bottom: 1px solid var(--color-border);
   margin-bottom: 12px;
 }
 
@@ -220,18 +226,19 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: var(--scz-text);
+  color: var(--color-text-primary);
 }
 
 .kds-col-count {
   font-size: 12px;
   font-weight: 700;
   padding: 2px 9px;
-  border-radius: var(--scz-radius-pill);
-  background: var(--scz-bg-soft);
-  color: var(--scz-text);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
 }
 
 .kds-ticket-list {
@@ -241,25 +248,29 @@
 }
 
 .kds-ticket {
-  background: var(--color-ivory-light, #F3ECE8);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--scz-radius-md);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-lg);
   padding: 14px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .kds-ticket:hover {
-  border-color: var(--color-teal-border);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
 }
 
 .kds-ticket.rush {
-  border-color: var(--color-coral-border);
-  background: var(--color-coral-tint, #F6E4DE);
+  border-color: var(--color-danger-border);
+  border-left-color: var(--color-danger);
+  background: var(--color-danger-soft);
 }
 
 .kds-ticket.ready {
-  border-color: var(--color-teal-border);
-  background: var(--color-surface, #FAF7F5);
+  border-color: var(--color-success-border);
+  border-left-color: var(--color-success);
+  background: var(--color-success-soft);
 }
 
 .kds-ticket-top {
@@ -278,19 +289,20 @@
 }
 
 .kds-ticket-num {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--scz-text);
+  font-family: var(--font-heading);
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--color-text-primary);
 }
 
 .kds-table-chip {
   font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--scz-bg);
-  border: 1px solid var(--scz-border);
-  color: var(--scz-text);
+  border-radius: var(--radius-sm);
+  background: var(--color-secondary-soft);
+  border: 1px solid var(--color-secondary-border);
+  color: var(--color-secondary);
 }
 
 .kds-rush-chip {
@@ -300,9 +312,10 @@
   font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: var(--scz-radius-pill);
-  background: #fee2e2;
-  color: #b42318;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-soft);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
 }
 
 .kds-timer {
@@ -311,23 +324,24 @@
   gap: 4px;
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--scz-bg);
-  border: 1px solid var(--scz-border);
-  color: var(--scz-text-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 .kds-timer.warn {
-  background: #fef3c7;
-  border-color: #fde68a;
-  color: #92400e;
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
 }
 
 .kds-timer.urgent {
-  background: #fee2e2;
-  border-color: #fecaca;
-  color: #b42318;
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
 }
 
 .kds-ticket-meta {
@@ -335,7 +349,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: var(--scz-text-secondary);
+  color: var(--color-text-secondary);
   margin-bottom: 10px;
 }
 
@@ -353,67 +367,71 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  background: var(--scz-bg);
-  border: 1px solid var(--scz-border);
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-border);
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .kds-item-row:hover {
-  border-color: #cfd6c9;
+  border-color: var(--color-primary-border);
 }
 
 .kds-item-row.done {
-  background: var(--scz-bg-soft);
-  opacity: 0.72;
+  background: var(--color-success-soft);
+  border-color: var(--color-success-border);
+  opacity: 0.85;
 }
 
 .kds-item-row.done .kds-item-name {
   text-decoration: line-through;
+  color: var(--color-text-muted);
 }
 
 .kds-item-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--scz-text);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-text-primary);
 }
 
 .kds-item-mods {
-  font-size: 11px;
-  color: var(--scz-text-secondary);
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
   margin-top: 2px;
 }
 
 .kds-item-check {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   border-radius: 5px;
-  border: 1.5px solid #cbd2c5;
+  border: 1.5px solid var(--color-border-strong);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   margin-top: 1px;
-  background: var(--scz-bg);
-  color: var(--scz-text);
+  background: var(--color-surface);
+  color: #FFFFFF;
 }
 
 .kds-item-row.done .kds-item-check {
-  background: var(--scz-accent);
-  border-color: var(--scz-accent-border);
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: #FFFFFF;
 }
 
 .kds-note-box {
   font-size: 12px;
-  color: #854d0e;
-  background: #fef9c3;
-  border: 1px solid #fde047;
-  border-radius: 8px;
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-sm);
   padding: 7px 10px;
   margin-bottom: 12px;
+  font-weight: 600;
 }
 
 .kds-ticket-actions {
@@ -424,39 +442,42 @@
 
 .kds-btn {
   flex: 1;
-  height: 36px;
-  border-radius: 9px;
-  border: 1px solid var(--scz-border);
-  background: var(--scz-bg);
-  color: var(--scz-text);
+  height: 38px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .kds-btn:hover {
-  background: var(--scz-bg-soft);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 .kds-btn.primary {
-  background: var(--scz-accent);
-  border-color: var(--scz-accent-border);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
 }
 
 .kds-btn.primary:hover {
-  background: var(--scz-accent-hover);
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 
 .kds-empty {
   text-align: center;
   padding: 40px 16px;
-  color: var(--scz-text-muted);
+  color: var(--color-text-muted);
   font-size: 13px;
 }
 

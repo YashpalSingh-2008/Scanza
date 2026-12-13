@@ -6,22 +6,22 @@
    ============================================================ */
 
 .sol-page {
-  --bg: var(--scz-bg);
-  --bg2: var(--scz-bg-secondary);
-  --card: var(--scz-surface-elevated);
-  --soft: var(--scz-bg-soft);
-  --sage: var(--scz-teal);
-  --deep: var(--scz-text);
-  --sage2: var(--scz-border-strong);
-  --mut: var(--scz-text-secondary);
-  --line: var(--scz-border);
-  --dline: rgba(233, 223, 218, 0.22);
-  --accent: var(--scz-coral);
-  --sh: var(--scz-shadow-sm);
+  --bg: var(--color-background);
+  --bg2: var(--color-background-secondary);
+  --card: var(--color-surface);
+  --soft: var(--color-surface-muted);
+  --sage: var(--color-secondary);
+  --deep: var(--color-text-primary);
+  --sage2: var(--color-border-strong);
+  --mut: var(--color-text-secondary);
+  --line: var(--color-border);
+  --dline: var(--color-border-strong);
+  --accent: var(--color-primary);
+  --sh: var(--shadow-sm);
 
   background: var(--bg);
   color: var(--deep);
-  font-family: var(--scz-font-sans);
+  font-family: var(--font-sans);
   overflow-x: hidden;
 }
 
@@ -114,8 +114,8 @@
 }
 
 .sol-toggle button.on {
-  background: var(--accent);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .sol-actions {
@@ -149,26 +149,26 @@
 }
 
 .sol-btn-solid {
-  background: var(--scz-coral);
-  border-color: var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .sol-btn-ghost {
-  background: var(--scz-teal-tint);
-  color: var(--scz-teal);
-  border-color: var(--scz-teal-border);
+  background: var(--card);
+  color: var(--deep);
+  border-color: var(--sage2);
 }
 
 .sol-btn-ghost:hover {
-  background: var(--card);
-  border-color: var(--scz-teal);
+  background: var(--color-surface-elevated);
+  border-color: var(--color-primary-border);
 }
 
 .sol-btn-light {
-  background: var(--scz-coral);
-  border-color: var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .sol-btn-outline {
@@ -250,9 +250,9 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: var(--scz-coral);
-  border: 1px solid var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-border);
+  color: var(--color-primary);
 }
 
 .sol-caption-body strong {
@@ -437,9 +437,9 @@
 }
 
 .sol-side-good {
-  background: var(--deep);
-  border-color: var(--dline);
-  color: var(--bg2);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  color: var(--deep);
 }
 
 .sol-side-head {
@@ -456,7 +456,7 @@
 }
 
 .sol-side-good .sol-side-head span {
-  color: rgba(233, 223, 218, 0.78);
+  color: var(--color-primary);
 }
 
 .sol-side-head b {
@@ -486,9 +486,9 @@
 }
 
 .sol-step-chip.good {
-  background: rgba(233, 223, 218, 0.12);
-  border: 1px solid var(--dline);
-  color: var(--bg2);
+  background: var(--card);
+  border: 1px solid var(--color-primary-border);
+  color: var(--deep);
 }
 
 /* ---------- Formats ---------- */
@@ -542,8 +542,8 @@
 }
 
 .sol-fmt.on .sol-fmt-icon {
-  background: var(--deep);
-  color: var(--bg2);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .sol-fmt-text {
@@ -687,18 +687,18 @@
 }
 
 .tone-new {
-  background: var(--accent);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .tone-wait {
-  background: var(--scz-warning-bg);
-  color: var(--scz-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
 }
 
 .tone-ok {
-  background: var(--scz-success-bg);
-  color: var(--scz-success);
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .sol-mock-foot {

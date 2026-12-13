@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { attachErrorAudit, assertNoCriticalErrors, signInWithRolePreset } from './helpers';
 
 test.describe('10. Theme Tokens, Navbar Spacing & Dashboard Sidebar Non-Overlap Audit', () => {
-  test('verifies Warm Ivory / Deep Teal / Coral Orange tokens across public, auth, dashboard & QR menu', async ({
+  test('verifies Crisp Porcelain Light SaaS tokens across public, auth, dashboard & QR menu', async ({
     page,
   }) => {
     const audit = attachErrorAudit(page);
@@ -13,31 +13,31 @@ test.describe('10. Theme Tokens, Navbar Spacing & Dashboard Sidebar Non-Overlap 
     const tokens = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
       return {
-        ivory: root.getPropertyValue('--color-ivory').trim().toUpperCase(),
-        teal: root.getPropertyValue('--color-teal').trim().toUpperCase(),
-        coral: root.getPropertyValue('--color-coral').trim().toUpperCase(),
+        background: root.getPropertyValue('--color-background').trim().toUpperCase(),
+        primary: root.getPropertyValue('--color-primary').trim().toUpperCase(),
+        secondary: root.getPropertyValue('--color-secondary').trim().toUpperCase(),
         bodyBg: getComputedStyle(document.body).backgroundColor,
       };
     });
 
-    expect(tokens.ivory).toBe('#E9DFDA');
-    expect(tokens.teal).toBe('#234E4B');
-    expect(tokens.coral).toBe('#EC6745');
-    expect(tokens.bodyBg).toBe('rgb(233, 223, 218)');
+    expect(tokens.background).toBe('#F8FAFC');
+    expect(tokens.primary).toBe('#2563EB');
+    expect(tokens.secondary).toBe('#0F766E');
+    expect(tokens.bodyBg).toBe('rgb(248, 250, 252)');
 
     await signInWithRolePreset(page, 'Owner');
     await page.waitForURL('**/res/the-punjab-house/res-dash');
     const dashBg = await page
       .locator('.scanza-os-root')
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(dashBg).toBe('rgb(233, 223, 218)');
+    expect(dashBg).toBe('rgb(248, 250, 252)');
 
     await page.goto('/res/the-punjab-house/menu/T-05');
     await expect(page.locator('.sm-brand-name')).toBeVisible();
     const menuBg = await page
       .locator('.scanza-menu-root')
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(menuBg).toBe('rgb(233, 223, 218)');
+    expect(menuBg).toBe('rgb(248, 250, 252)');
 
     assertNoCriticalErrors(audit, 'Brand Theme Audit');
   });

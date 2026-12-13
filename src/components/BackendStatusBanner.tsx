@@ -17,9 +17,9 @@ export function BackendStatusBanner() {
             marginBottom: 14,
             padding: '10px 14px',
             borderRadius: 12,
-            background: 'var(--color-coral-tint, #F6E4DE)',
-            border: '1px solid var(--color-coral-border, rgba(236, 103, 69, 0.52))',
-            color: 'var(--color-coral-deep, #9E3419)',
+            background: 'var(--color-danger-soft)',
+            border: '1px solid var(--color-danger-border)',
+            color: 'var(--color-danger)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -30,26 +30,13 @@ export function BackendStatusBanner() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 220 }}>
             <AlertTriangle size={16} style={{ flexShrink: 0 }} />
-            <span>{backendError}</span>
+            <span style={{ color: 'var(--color-text-primary)' }}>{backendError}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               type="button"
               onClick={() => void refreshWorkspace()}
-              style={{
-                height: 30,
-                padding: '0 10px',
-                borderRadius: 8,
-                border: '1px solid var(--color-coral-border)',
-                background: 'var(--color-surface, #FAF7F5)',
-                color: 'var(--color-coral-deep, #9E3419)',
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-              }}
+              className="scz-btn scz-btn--sm"
             >
               <RefreshCw size={12} /> Retry Sync
             </button>
@@ -57,18 +44,7 @@ export function BackendStatusBanner() {
               type="button"
               onClick={clearBackendError}
               aria-label="Dismiss error"
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                border: 'none',
-                background: 'transparent',
-                color: 'var(--color-coral-deep, #9E3419)',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+              className="scz-icon-btn scz-icon-btn--sm"
             >
               <X size={14} />
             </button>
@@ -83,9 +59,9 @@ export function BackendStatusBanner() {
             marginBottom: 12,
             padding: '8px 12px',
             borderRadius: 10,
-            background: 'var(--color-surface, #FAF7F5)',
+            background: 'var(--color-surface)',
             border: '1px solid var(--color-border-strong)',
-            color: 'var(--color-teal, #234E4B)',
+            color: 'var(--color-secondary)',
             fontSize: 12.5,
             display: 'flex',
             alignItems: 'center',

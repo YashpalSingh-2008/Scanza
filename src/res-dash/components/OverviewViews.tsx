@@ -345,7 +345,7 @@ export const CommandCenterView: FC<OverviewViewsProps> = ({
                   padding: '10px 12px',
                   borderRadius: 10,
                   border: '1px solid var(--os-border)',
-                  background: req.status !== 'completed' ? 'var(--color-coral-tint, #F6E4DE)' : 'var(--os-bg)',
+                  background: req.status !== 'completed' ? 'var(--color-primary-soft)' : 'var(--os-bg)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',

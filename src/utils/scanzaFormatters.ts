@@ -5,6 +5,23 @@ import type {
   ServiceRequestStatus,
   TableStatus,
 } from '../types/scanza';
+import { encodeQrMatrix } from './qrEncoder.ts';
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function sanitizeHexColor(raw: string | undefined, fallback = '#0F172A'): string {
+  const trimmed = (raw || '').trim();
+  return HEX_COLOR_RE.test(trimmed) ? trimmed : fallback;
+}
+
+function escapeXmlText(raw: string): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export function formatMoney(amount: number, currency: CurrencyCode = 'INR', compact = false): string {
   const symbols: Record<CurrencyCode, string> = {
@@ -138,21 +155,31 @@ export function isExpiringSoon(expiryDate: string): boolean {
   return diffDays <= 4;
 }
 
+/**
+ * Neutralizes spreadsheet formula injection (=, +, -, @, \t, \r) and applies RFC 4180 quoting.
+ */
+export function sanitizeCsvCell(val: string | number): string {
+  const raw = String(val ?? '');
+  const formulaNeutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (
+    formulaNeutralized.includes(',') ||
+    formulaNeutralized.includes('"') ||
+    formulaNeutralized.includes('\n') ||
+    formulaNeutralized.includes('\r')
+  ) {
+    return `"${formulaNeutralized.replace(/"/g, '""')}"`;
+  }
+  return formulaNeutralized;
+}
+
 export function downloadCSV(
   filename: string,
   headers: string[],
   rows: (string | number)[][]
 ): void {
-  const escapeCell = (val: string | number) => {
-    const str = String(val ?? '');
-    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
   const csvContent = [
-    headers.map(escapeCell).join(','),
-    ...rows.map((row) => row.map(escapeCell).join(',')),
+    headers.map(sanitizeCsvCell).join(','),
+    ...rows.map((row) => row.map(sanitizeCsvCell).join(',')),
   ].join('\n');
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -167,79 +194,44 @@ export function downloadCSV(
 }
 
 export function buildQrMatrix(payload: string): boolean[][] {
-  const size = 21;
-  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-
-  const drawFinder = (r0: number, c0: number) => {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
-        const isCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        grid[r0 + r][c0 + c] = isBorder || isCore;
-      }
-    }
-  };
-
-  drawFinder(0, 0);
-  drawFinder(0, size - 7);
-  drawFinder(size - 7, 0);
-
-  let hash = 2166136261;
-  for (let i = 0; i < payload.length; i++) {
-    hash ^= payload.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const inTopLeft = r < 8 && c < 8;
-      const inTopRight = r < 8 && c >= size - 8;
-      const inBottomLeft = r >= size - 8 && c < 8;
-      if (inTopLeft || inTopRight || inBottomLeft) continue;
-
-      if (r === 6 || c === 6) {
-        grid[r][c] = (r + c) % 2 === 0;
-        continue;
-      }
-      hash = Math.imul(hash ^ (r * 31 + c * 17), 16777619);
-      grid[r][c] = ((hash >>> 0) % 100) < 48;
-    }
-  }
-  return grid;
+  return encodeQrMatrix(payload);
 }
 
 export function buildQrSvgMarkup(
   url: string,
   restaurantName: string,
   tableLabel: string,
-  accentColor = '#234E4B'
+  accentColor = '#0F172A'
 ): string {
   const matrix = buildQrMatrix(url);
-  const cell = 8;
-  const pad = 20;
+  const safeAccent = sanitizeHexColor(accentColor, '#0F172A');
+  const cell = 6;
+  const quiet = 3 * cell;
+  const pad = 16;
   const qrSize = matrix.length * cell;
-  const width = qrSize + pad * 2;
-  const height = width + 58;
+  const width = qrSize + (pad + quiet) * 2;
+  const height = width + 62;
 
   const rects: string[] = [];
+  const start = pad + quiet;
   matrix.forEach((row, r) => {
     row.forEach((filled, c) => {
       if (filled) {
         rects.push(
-          `<rect x="${pad + c * cell}" y="${pad + r * cell}" width="${cell}" height="${cell}" rx="1.5" fill="${accentColor}"/>`
+          `<rect x="${start + c * cell}" y="${start + r * cell}" width="${cell}" height="${cell}" fill="${safeAccent}"/>`
         );
       }
     });
   });
 
-  const safeName = restaurantName.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const safeTable = tableLabel.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const safeName = escapeXmlText(restaurantName);
+  const safeTable = escapeXmlText(tableLabel);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect width="100%" height="100%" rx="16" fill="#FAF7F5" stroke="#CBBDB6"/>
+  <rect width="100%" height="100%" rx="12" fill="#FFFFFF" stroke="#CBD5E1"/>
   ${rects.join('')}
-  <text x="${width / 2}" y="${width + 20}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#234E4B">${safeName}</text>
-  <text x="${width / 2}" y="${width + 40}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#355D5A">SCANZA · ${safeTable}</text>
+  <text x="${width / 2}" y="${width + 20}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">${safeName}</text>
+  <text x="${width / 2}" y="${width + 40}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#475569">SCANZA · ${safeTable}</text>
 </svg>`;
 }
 
@@ -266,7 +258,7 @@ export function downloadQrPng(filename: string, svgMarkup: string): void {
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.scale(2, 2);
-      ctx.fillStyle = '#FAF7F5';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, img.width, img.height);
       ctx.drawImage(img, 0, 0);
       const pngUrl = canvas.toDataURL('image/png');

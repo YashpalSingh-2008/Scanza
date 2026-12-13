@@ -200,7 +200,7 @@ export const SubscriptionManagementView: FC<{
       prefill: {
         email: orderRes.data.prefillEmail || activeRestaurant.email,
       },
-      theme: { color: '#234E4B' },
+      theme: { color: '#2563EB' },
       handler: async (response: {
         razorpay_order_id: string;
         razorpay_payment_id: string;
@@ -429,12 +429,16 @@ export const SubscriptionManagementView: FC<{
             marginBottom: 16,
             borderColor:
               gatewayNotice.kind === 'error'
-                ? 'var(--color-coral-border)'
-                : 'var(--color-teal-border)',
+                ? 'var(--color-danger-border)'
+                : gatewayNotice.kind === 'success'
+                  ? 'var(--color-success-border)'
+                  : 'var(--color-primary-border)',
             background:
               gatewayNotice.kind === 'error'
-                ? 'var(--color-coral-tint)'
-                : 'var(--color-surface-muted)',
+                ? 'var(--color-danger-soft)'
+                : gatewayNotice.kind === 'success'
+                  ? 'var(--color-success-soft)'
+                  : 'var(--color-surface-elevated)',
             fontSize: 13,
           }}
         >
@@ -474,7 +478,7 @@ export const SubscriptionManagementView: FC<{
             <div
               style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap' }}
             >
-              <strong style={{ fontSize: 20, color: 'var(--os-teal, #234E4B)' }}>
+              <strong style={{ fontSize: 20, color: 'var(--color-text-primary)' }}>
                 {currentPlan ? `${currentPlan.name} Plan` : 'No Active Plan'}
               </strong>
               <span
@@ -503,7 +507,7 @@ export const SubscriptionManagementView: FC<{
                 : 'Select a plan below to unlock table setup, menu builder, QR ordering, and team tools.'}
             </div>
             {subscription?.cancelAtPeriodEnd && (
-              <div style={{ fontSize: 12.5, color: 'var(--color-coral)', marginTop: 4, fontWeight: 600 }}>
+              <div style={{ fontSize: 12.5, color: 'var(--color-warning)', marginTop: 4, fontWeight: 600 }}>
                 <Clock size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
                 Scheduled to cancel on {subscription.currentPeriodEnd.slice(0, 10)} (full access stays
                 on until then).
@@ -520,7 +524,7 @@ export const SubscriptionManagementView: FC<{
               </div>
             )}
             {effStatus === 'suspended' && (
-              <div style={{ fontSize: 12.5, color: 'var(--color-coral)', marginTop: 4, fontWeight: 600 }}>
+              <div style={{ fontSize: 12.5, color: 'var(--color-danger)', marginTop: 4, fontWeight: 600 }}>
                 <ShieldAlert size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
                 Workspace suspended: {subscription?.suspensionReason || 'Contact platform admin.'}
               </div>
@@ -632,8 +636,8 @@ export const SubscriptionManagementView: FC<{
                 style={{
                   padding: '10px 12px',
                   borderRadius: 12,
-                  border: `1px solid ${atOrNearLimit ? 'var(--color-coral-border)' : 'var(--color-border)'}`,
-                  background: 'var(--color-background, #E9DFDA)',
+                  border: `1px solid ${atOrNearLimit ? 'var(--color-warning-border)' : 'var(--color-border)'}`,
+                  background: 'var(--color-background-secondary)',
                 }}
               >
                 <div
@@ -642,7 +646,7 @@ export const SubscriptionManagementView: FC<{
                     justifyContent: 'space-between',
                     fontSize: 12,
                     fontWeight: 700,
-                    color: 'var(--os-teal, #234E4B)',
+                    color: 'var(--color-text-primary)',
                     marginBottom: 6,
                   }}
                 >
@@ -656,7 +660,7 @@ export const SubscriptionManagementView: FC<{
                   style={{
                     height: 6,
                     borderRadius: 999,
-                    background: 'rgba(35, 78, 75, 0.14)',
+                    background: 'var(--color-surface-elevated)',
                     overflow: 'hidden',
                   }}
                 >
@@ -666,8 +670,8 @@ export const SubscriptionManagementView: FC<{
                       height: '100%',
                       borderRadius: 999,
                       background: atOrNearLimit
-                        ? 'var(--color-coral, #EC6745)'
-                        : 'var(--color-teal, #234E4B)',
+                        ? 'var(--color-warning)'
+                        : 'var(--color-primary)',
                       transition: 'width 0.25s ease',
                     }}
                   />
@@ -703,14 +707,14 @@ export const SubscriptionManagementView: FC<{
               data-testid={`billing-plan-card-${plan.id}`}
               className="os-card"
               style={{
-                borderColor: isCurrent ? 'var(--os-teal, #234E4B)' : undefined,
+                borderColor: isCurrent ? 'var(--color-primary-border)' : undefined,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 12,
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: 17, color: 'var(--os-teal-deep, #163331)' }}>
+                <strong style={{ fontSize: 17, color: 'var(--color-text-primary)' }}>
                   {plan.name}
                 </strong>
                 {isCurrent && <span className="os-badge green">Current</span>}
@@ -719,7 +723,7 @@ export const SubscriptionManagementView: FC<{
               <p style={{ margin: 0, fontSize: 12.5, color: 'var(--os-text-soft)' }}>
                 {plan.tagline}
               </p>
-              <div style={{ fontSize: 25, fontWeight: 800, color: 'var(--os-teal, #234E4B)' }}>
+              <div style={{ fontSize: 25, fontWeight: 800, color: 'var(--color-secondary)' }}>
                 {formatINR(price)}
                 <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--os-muted)' }}>
                   /{cycle === 'annual' ? 'year' : 'month'}
@@ -747,7 +751,7 @@ export const SubscriptionManagementView: FC<{
                   <li key={f} style={{ display: 'flex', gap: 7, alignItems: 'flex-start' }}>
                     <Check
                       size={14}
-                      color="var(--os-teal, #234E4B)"
+                      color="var(--color-secondary)"
                       style={{ flexShrink: 0, marginTop: 2 }}
                     />
                     <span>{f}</span>
@@ -812,8 +816,8 @@ export const SubscriptionManagementView: FC<{
           data-testid="checkout-review-card"
           style={{
             marginBottom: 18,
-            border: '2px solid var(--os-teal)',
-            background: 'var(--color-surface, #FAF7F5)',
+            border: '2px solid var(--color-primary-border)',
+            background: 'var(--color-surface)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -848,7 +852,7 @@ export const SubscriptionManagementView: FC<{
                   style={{
                     padding: 14,
                     borderRadius: 12,
-                    background: 'var(--color-surface-muted, #F3ECE8)',
+                    background: 'var(--color-surface-elevated)',
                     border: '1px solid var(--color-border)',
                     display: 'grid',
                     gap: 8,
@@ -867,7 +871,7 @@ export const SubscriptionManagementView: FC<{
                     <span>{formatINR(checkoutReview.basePriceInr)}</span>
                   </div>
                   {checkoutReview.prorationCreditEstimateInr > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-success)' }}>
                       <span>Unused Period Credit (Estimated)</span>
                       <span>-{formatINR(checkoutReview.prorationCreditEstimateInr)}</span>
                     </div>
@@ -895,7 +899,7 @@ export const SubscriptionManagementView: FC<{
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--os-muted)' }}>
-                  <ShieldCheck size={14} color="#234E4B" />
+                  <ShieldCheck size={14} color="var(--color-secondary)" />
                   <span>
                     Billing Terms: Plan renews on your chosen {cycle} cycle unless cancelled before renewal date. Subscription activates only after backend Razorpay HMAC &amp; amount verification.
                   </span>
@@ -982,8 +986,8 @@ export const SubscriptionManagementView: FC<{
                   style={{
                     padding: 14,
                     borderRadius: 12,
-                    border: `1px solid ${activePurchased ? 'var(--os-teal)' : 'var(--color-border)'}`,
-                    background: 'var(--color-background, #E9DFDA)',
+                    border: `1px solid ${activePurchased ? 'var(--color-secondary-border)' : 'var(--color-border)'}`,
+                    background: 'var(--color-background-secondary)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 8,
@@ -1154,7 +1158,7 @@ export const ReportsExportsView: FC<{
 
       <div className="os-grid-3">
         <div className="os-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--os-teal, #234E4B)', fontWeight: 700, marginBottom: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-primary)', fontWeight: 700, marginBottom: 8 }}>
             <FileSpreadsheet size={18} /> Full Orders Ledger
           </div>
           <p style={{ fontSize: 13, color: 'var(--os-text-soft)', margin: '0 0 14px' }}>
@@ -1187,7 +1191,7 @@ export const ReportsExportsView: FC<{
         </div>
 
         <div className="os-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--os-teal, #234E4B)', fontWeight: 700, marginBottom: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-secondary)', fontWeight: 700, marginBottom: 8 }}>
             <FileSpreadsheet size={18} /> Menu Catalog &amp; Velocity
           </div>
           <p style={{ fontSize: 13, color: 'var(--os-text-soft)', margin: '0 0 14px' }}>
@@ -1217,7 +1221,7 @@ export const ReportsExportsView: FC<{
         </div>
 
         <div className="os-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--os-teal, #234E4B)', fontWeight: 700, marginBottom: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-highlight)', fontWeight: 700, marginBottom: 8 }}>
             <FileSpreadsheet size={18} /> Payments Reconciliation
           </div>
           <p style={{ fontSize: 13, color: 'var(--os-text-soft)', margin: '0 0 14px' }}>
@@ -1293,11 +1297,11 @@ export const SupportTicketsView: FC<{
 
       <div className="os-grid-2">
         <form className="os-card" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: 'var(--os-teal, #234E4B)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: 'var(--color-primary)' }}>
             <LifeBuoy size={17} /> Submit Support Ticket
           </div>
           {sentNotice && (
-            <div style={{ padding: 10, borderRadius: 10, background: '#ecfdf5', color: '#065f46', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ padding: 10, borderRadius: 10, background: 'var(--color-success-soft)', border: '1px solid var(--color-success-border)', color: 'var(--color-success)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
               <CheckCircle2 size={15} /> Ticket submitted to Platform Admin queue.
             </div>
           )}
@@ -1391,8 +1395,9 @@ export const SupportTicketsView: FC<{
                     style={{
                       padding: 8,
                       borderRadius: 8,
-                      background: 'var(--os-soft, #F3ECE8)',
-                      color: 'var(--os-teal-deep, #163331)',
+                      background: 'var(--color-surface-elevated)',
+                      color: 'var(--color-text-primary)',
+                      border: '1px solid var(--color-border)',
                       fontSize: 12,
                     }}
                   >

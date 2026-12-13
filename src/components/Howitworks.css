@@ -4,22 +4,22 @@
    ============================================================ */
 
 .hw-page {
-  --bg: var(--scz-bg);
-  --bg2: var(--scz-bg-secondary);
-  --card: var(--scz-surface-elevated);
-  --soft: var(--scz-bg-soft);
-  --sage: var(--scz-teal);
-  --deep: var(--scz-text);
-  --sage2: var(--scz-border-strong);
-  --mut: var(--scz-text-secondary);
-  --line: var(--scz-border);
-  --dline: var(--scz-border);
-  --accent: var(--scz-coral);
-  --sh: var(--scz-shadow-sm);
+  --bg: var(--color-background);
+  --bg2: var(--color-background-secondary);
+  --card: var(--color-surface);
+  --soft: var(--color-surface-muted);
+  --sage: var(--color-secondary);
+  --deep: var(--color-text-primary);
+  --sage2: var(--color-border-strong);
+  --mut: var(--color-text-secondary);
+  --line: var(--color-border);
+  --dline: var(--color-border-strong);
+  --accent: var(--color-primary);
+  --sh: var(--shadow-sm);
 
   background: var(--bg);
   color: var(--deep);
-  font-family: var(--scz-font-sans);
+  font-family: var(--font-sans);
   overflow-x: hidden;
 }
 
@@ -64,9 +64,9 @@
 }
 
 .hw-eyebrow-dark {
-  background: var(--scz-coral);
-  border-color: var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
 }
 
 .hw-actions {
@@ -102,26 +102,26 @@
 }
 
 .hw-btn-solid {
-  background: var(--scz-coral);
-  border-color: var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .hw-btn-ghost {
-  background: var(--scz-teal-tint);
-  color: var(--scz-teal);
-  border-color: var(--scz-teal-border);
+  background: var(--card);
+  color: var(--deep);
+  border-color: var(--sage2);
 }
 
 .hw-btn-ghost:hover {
-  background: var(--card);
-  border-color: var(--scz-teal);
+  background: var(--color-surface-elevated);
+  border-color: var(--color-primary-border);
 }
 
 .hw-btn-light {
-  background: var(--scz-coral);
-  border-color: var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .hw-btn-outline {
@@ -222,9 +222,9 @@
 }
 
 .hw-chip.on {
-  background: var(--deep);
-  border-color: var(--deep);
-  color: var(--bg2);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .hw-caption {
@@ -396,8 +396,8 @@
   text-align: center;
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--deep);
-  color: var(--bg2);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
   font-size: 13px;
 }
 
@@ -409,7 +409,7 @@
   border-radius: 999px;
   background: linear-gradient(
     to right,
-    var(--sage) var(--p),
+    var(--color-primary) var(--p),
     var(--line) var(--p)
   );
   outline-offset: 6px;
@@ -421,18 +421,18 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--deep);
+  background: var(--color-primary);
   border: 3px solid var(--card);
-  box-shadow: 0 0 0 1px var(--sage2);
+  box-shadow: 0 0 0 1px var(--color-primary-border);
 }
 
 .hw-slider input[type="range"]::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--deep);
+  background: var(--color-primary);
   border: 3px solid var(--card);
-  box-shadow: 0 0 0 1px var(--sage2);
+  box-shadow: 0 0 0 1px var(--color-primary-border);
 }
 
 .hw-note {
@@ -627,9 +627,10 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
-  background: var(--deep);
-  color: var(--bg2);
+  border-radius: 10px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-border);
+  color: var(--color-primary);
 }
 
 .hw-arch-detail strong {

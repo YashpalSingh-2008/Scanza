@@ -5,25 +5,25 @@
    ========================================================================== */
 
 .scanza-menu-root {
-  --sm-primary: var(--color-teal, #234E4B);
-  --sm-secondary: #15803d;
-  --sm-accent: var(--color-coral, #EC6745);
-  --sm-accent-hover: var(--color-coral-hover, #DF5634);
-  --sm-bg: var(--color-background, #E9DFDA);
-  --sm-surface: var(--color-surface, #FAF7F5);
-  --sm-soft: var(--color-surface-muted, #F3ECE8);
-  --sm-text: var(--color-text-primary, #234E4B);
-  --sm-muted: var(--color-text-secondary, #355D5A);
-  --sm-muted-light: var(--color-text-muted, #527370);
-  --sm-border: var(--color-border, #CBBDB6);
-  --sm-font: var(--scz-font-sans);
-  --sm-heading-font: var(--scz-font-sans);
-  --sm-radius: 16px;
-  --sm-radius-sm: 10px;
-  --sm-btn-radius: 999px;
-  --sm-shadow-sm: var(--scz-shadow-xs);
-  --sm-shadow-md: var(--scz-shadow-md);
-  --sm-shadow-lg: var(--scz-shadow-lg);
+  --sm-primary: var(--color-primary);
+  --sm-secondary: var(--color-secondary);
+  --sm-accent: var(--color-primary);
+  --sm-accent-hover: var(--color-primary-hover);
+  --sm-bg: var(--color-background);
+  --sm-surface: var(--color-surface);
+  --sm-soft: var(--color-surface-elevated);
+  --sm-text: var(--color-text-primary);
+  --sm-muted: var(--color-text-secondary);
+  --sm-muted-light: var(--color-text-muted);
+  --sm-border: var(--color-border);
+  --sm-font: var(--font-sans);
+  --sm-heading-font: var(--font-heading);
+  --sm-radius: 10px;
+  --sm-radius-sm: 6px;
+  --sm-btn-radius: 8px;
+  --sm-shadow-sm: var(--shadow-sm);
+  --sm-shadow-md: var(--shadow-md);
+  --sm-shadow-lg: var(--shadow-lg);
 
   position: relative;
   min-height: 100vh;
@@ -78,9 +78,9 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: color-mix(in srgb, var(--sm-surface) 92%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--sm-border);
 }
 
@@ -104,9 +104,9 @@
   width: 42px;
   height: 42px;
   border-radius: var(--sm-radius-sm);
-  background: var(--sm-primary);
-  border: 1px solid var(--color-teal-deep, #163331);
-  color: var(--color-teal-ink, #FAF7F5);
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  color: #FFFFFF;
   font-family: var(--sm-heading-font);
   font-weight: 800;
   font-size: 15px;
@@ -158,9 +158,9 @@
   text-transform: uppercase;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--sm-accent);
-  border: 1px solid var(--color-coral-border, rgba(236, 103, 69, 0.52));
-  color: var(--color-coral-ink, #FAF7F5);
+  background: var(--color-secondary-soft);
+  border: 1px solid var(--color-secondary-border);
+  color: var(--color-secondary);
 }
 
 .scanza-menu-root .sm-table-select {
@@ -264,13 +264,14 @@
 
 .scanza-menu-root .sm-hero {
   position: relative;
-  border-radius: calc(var(--sm-radius) + 4px);
+  border-radius: var(--sm-radius);
   overflow: hidden;
-  min-height: 250px;
+  min-height: 240px;
   display: flex;
   align-items: flex-end;
-  background: #1f2623;
-  box-shadow: var(--sm-shadow-md);
+  background: var(--color-background-secondary);
+  border: 1px solid var(--sm-border);
+  box-shadow: var(--sm-shadow-sm);
 }
 
 @media (min-width: 768px) {
@@ -292,9 +293,9 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(16, 20, 18, 0.18) 0%,
-    rgba(16, 20, 18, 0.52) 48%,
-    rgba(16, 20, 18, 0.9) 100%
+    rgba(15, 23, 42, 0.12) 0%,
+    rgba(15, 23, 42, 0.48) 52%,
+    rgba(15, 23, 42, 0.84) 100%
   );
 }
 
@@ -541,9 +542,9 @@
 }
 
 .scanza-menu-root .sm-cat-tab.active {
-  color: var(--color-teal-ink, #FAF7F5);
+  color: #FFFFFF;
   background: var(--sm-primary);
-  border-color: var(--color-teal-deep, #163331);
+  border-color: var(--color-primary-border);
 }
 
 .scanza-menu-root .sm-cat-count {
@@ -1432,9 +1433,9 @@
   height: 46px;
   padding: 0 20px;
   border-radius: var(--sm-btn-radius);
-  border: 1px solid var(--color-coral-border, rgba(236, 103, 69, 0.52));
+  border: 1px solid var(--color-primary-border);
   background: var(--sm-accent);
-  color: var(--color-coral-ink, #FAF7F5);
+  color: #FFFFFF;
   font-size: 14px;
   font-weight: 700;
   display: inline-flex;
@@ -1680,9 +1681,9 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: var(--sm-accent);
-  border: 1px solid var(--color-coral-border, rgba(236, 103, 69, 0.52));
-  color: var(--color-coral-ink, #FAF7F5);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-border);
+  color: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1744,7 +1745,12 @@
 
 /* Loading Skeleton */
 .scanza-menu-root .sm-skeleton {
-  background: linear-gradient(90deg, #e8e5dd 25%, #f3f1eb 50%, #e8e5dd 75%);
+  background: linear-gradient(
+    90deg,
+    var(--color-background-secondary) 25%,
+    var(--color-border) 50%,
+    var(--color-background-secondary) 75%
+  );
   background-size: 200% 100%;
   animation: sm-shimmer 1.4s infinite;
   border-radius: var(--sm-radius);

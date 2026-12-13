@@ -34,9 +34,9 @@ export function ProtectedRoute({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'var(--color-background, #E9DFDA)',
-          color: 'var(--color-teal, #234E4B)',
-          fontFamily: 'var(--scz-font)',
+          background: 'var(--color-background)',
+          color: 'var(--color-text-secondary)',
+          fontFamily: 'var(--font-sans)',
           fontSize: 14,
           fontWeight: 600,
         }}
@@ -86,24 +86,24 @@ export function ProtectedRoute({
       <div
         style={{
           minHeight: '100vh',
-          background: 'var(--color-background, #E9DFDA)',
-          color: 'var(--color-text-primary, #234E4B)',
+          background: 'var(--color-background)',
+          color: 'var(--color-text-primary)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           padding: 24,
-          fontFamily: 'var(--scz-font)',
+          fontFamily: 'var(--font-sans)',
         }}
       >
         <div
           style={{
             maxWidth: 480,
             width: '100%',
-            background: 'var(--color-surface, #FAF7F5)',
-            border: '1px solid var(--color-border, #CBBDB6)',
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
             borderRadius: 18,
             padding: 28,
-            boxShadow: 'var(--scz-shadow-md)',
+            boxShadow: 'var(--shadow-lg)',
           }}
         >
           <div
@@ -111,9 +111,9 @@ export function ProtectedRoute({
               width: 44,
               height: 44,
               borderRadius: 12,
-              background: 'var(--color-coral-tint, #F6E4DE)',
-              border: '1px solid var(--color-coral-border)',
-              color: 'var(--color-coral-deep, #9E3419)',
+              background: 'var(--color-danger-soft)',
+              border: '1px solid var(--color-danger-border)',
+              color: 'var(--color-danger)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -126,7 +126,7 @@ export function ProtectedRoute({
           <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>
             Access Restricted
           </h1>
-          <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--scz-text-secondary)', lineHeight: 1.55 }}>
+          <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.55 }}>
             Your signed-in role (<strong>{session.role}</strong>) does not have permission to open{' '}
             <code>{location.pathname}</code>.
           </p>
@@ -135,10 +135,10 @@ export function ProtectedRoute({
             style={{
               padding: 12,
               borderRadius: 10,
-              background: 'var(--color-surface-muted, #F3ECE8)',
-              border: '1px solid var(--scz-teal-border)',
+              background: 'var(--color-background-secondary)',
+              border: '1px solid var(--color-border)',
               fontSize: 12.5,
-              color: 'var(--scz-teal)',
+              color: 'var(--color-text-secondary)',
               marginBottom: 20,
             }}
           >
@@ -149,22 +149,8 @@ export function ProtectedRoute({
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <Link
               to={homeRoute}
-              style={{
-                flex: 1,
-                minWidth: 160,
-                height: 42,
-                borderRadius: 10,
-                background: 'var(--color-coral, #EC6745)',
-                border: '1px solid var(--color-coral-border)',
-                color: 'var(--color-coral-ink, #FAF7F5)',
-                fontWeight: 700,
-                fontSize: 13.5,
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
+              className="scz-btn scz-btn--md scz-btn--primary"
+              style={{ flex: 1, minWidth: 160 }}
             >
               <ArrowLeft size={15} />
               Go to My Workspace
@@ -173,20 +159,7 @@ export function ProtectedRoute({
             <button
               type="button"
               onClick={signOutDemo}
-              style={{
-                height: 42,
-                padding: '0 16px',
-                borderRadius: 10,
-                background: 'var(--color-surface, #FAF7F5)',
-                border: '1px solid var(--color-border-strong)',
-                color: 'var(--color-teal, #234E4B)',
-                fontWeight: 600,
-                fontSize: 13.5,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
+              className="scz-btn scz-btn--md"
             >
               <LogOut size={15} />
               Switch Account
@@ -206,24 +179,24 @@ export function ProtectedRoute({
         <div
           style={{
             minHeight: '100vh',
-            background: 'var(--color-background, #E9DFDA)',
-            color: 'var(--color-text-primary, #234E4B)',
+            background: 'var(--color-background)',
+            color: 'var(--color-text-primary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: 24,
-            fontFamily: 'var(--scz-font)',
+            fontFamily: 'var(--font-sans)',
           }}
         >
           <div
             style={{
               maxWidth: 490,
               width: '100%',
-              background: 'var(--color-surface, #FAF7F5)',
-              border: '1px solid var(--color-border, #CBBDB6)',
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
               borderRadius: 18,
               padding: 28,
-              boxShadow: 'var(--scz-shadow-md)',
+              boxShadow: 'var(--shadow-lg)',
             }}
           >
             <div
@@ -231,9 +204,9 @@ export function ProtectedRoute({
                 width: 44,
                 height: 44,
                 borderRadius: 12,
-                background: 'var(--color-coral-tint, #F6E4DE)',
-                border: '1px solid var(--color-coral-border)',
-                color: 'var(--color-coral-deep, #9E3419)',
+                background: 'var(--color-danger-soft)',
+                border: '1px solid var(--color-danger-border)',
+                color: 'var(--color-danger)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -246,7 +219,7 @@ export function ProtectedRoute({
             <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em' }}>
               {check.reason === 'not-found' ? 'Restaurant Workspace Not Found' : 'Tenant Isolation Enforced'}
             </h1>
-            <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--scz-text-secondary)', lineHeight: 1.55 }}>
+            <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.55 }}>
               {check.reason === 'not-found' ? (
                 <>
                   No restaurant matches <code>{params.restaurantSlug}</code>.
@@ -263,21 +236,8 @@ export function ProtectedRoute({
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <Link
                 to={homeRoute}
-                style={{
-                  flex: 1,
-                  minWidth: 180,
-                  height: 42,
-                  borderRadius: 10,
-                  background: 'var(--color-teal, #234E4B)',
-                  color: 'var(--color-teal-ink, #FAF7F5)',
-                  fontWeight: 700,
-                  fontSize: 13.5,
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                }}
+                className="scz-btn scz-btn--md scz-btn--primary"
+                style={{ flex: 1, minWidth: 180 }}
               >
                 <ArrowLeft size={15} />
                 Return to {session.role === 'Platform Admin' ? 'Platform Admin' : session.restaurantName}
@@ -285,20 +245,7 @@ export function ProtectedRoute({
               <button
                 type="button"
                 onClick={signOutDemo}
-                style={{
-                  height: 42,
-                  padding: '0 16px',
-                  borderRadius: 10,
-                  background: 'var(--color-surface, #FAF7F5)',
-                  border: '1px solid var(--color-border-strong)',
-                  color: 'var(--color-text-primary, #234E4B)',
-                  fontWeight: 600,
-                  fontSize: 13.5,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
+                className="scz-btn scz-btn--md"
               >
                 <LogOut size={15} />
                 Sign Out

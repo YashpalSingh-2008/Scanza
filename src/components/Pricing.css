@@ -1,16 +1,16 @@
 .pr {
-  --bg: var(--scz-bg);
-  --bg2: var(--scz-bg-secondary);
-  --card: var(--scz-surface-elevated);
-  --soft: var(--scz-bg-soft);
-  --sage: var(--scz-teal);
-  --deep: var(--scz-text);
-  --sage2: var(--scz-border-strong);
-  --mut: var(--scz-text-secondary);
-  --line: var(--scz-border);
-  --accent: var(--scz-coral);
-  --sh: var(--scz-shadow-sm);
-  --sans: var(--scz-font-sans);
+  --bg: var(--color-background);
+  --bg2: var(--color-background-secondary);
+  --card: var(--color-surface);
+  --soft: var(--color-surface-muted);
+  --sage: var(--color-secondary);
+  --deep: var(--color-text-primary);
+  --sage2: var(--color-border-strong);
+  --mut: var(--color-text-secondary);
+  --line: var(--color-border);
+  --accent: var(--color-primary);
+  --sh: var(--shadow-sm);
+  --sans: var(--font-sans);
 
   background: var(--bg);
   color: var(--deep);
@@ -68,12 +68,7 @@
 }
 
 .pr-hero::before {
-  content: "";
-  position: absolute;
-  inset: -80px 0 auto 0;
-  height: 620px;
-  pointer-events: none;
-  background: radial-gradient(50% 55% at 50% 45%, var(--bg2), transparent 70%);
+  display: none;
 }
 
 .pr-hero-copy {
@@ -96,11 +91,11 @@
   display: inline-flex;
   align-items: center;
   gap: 11px;
-  padding: 12px 16px;
-  border-radius: 18px;
-  background: rgba(250, 247, 245, 0.94);
-  border: 1px solid var(--line);
-  box-shadow: var(--scz-shadow-md);
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-md);
   text-align: left;
 }
 
@@ -120,9 +115,9 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: var(--accent);
-  border: 1px solid var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-border);
+  color: var(--color-primary);
   flex-shrink: 0;
 }
 
@@ -237,9 +232,9 @@
 }
 
 .pr-toggle button.on {
-  background: var(--accent);
-  color: var(--scz-coral-ink);
-  box-shadow: var(--scz-shadow-xs);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
+  box-shadow: var(--shadow-xs);
 }
 
 .pr-save-pill {
@@ -299,10 +294,10 @@
 
 /* MOST POPULAR — Growth Plan Highlight (Unified Light Theme) */
 .pr-card.popular {
-  background: var(--bg2);
+  background: var(--color-surface-elevated);
   color: var(--deep);
-  border: 2px solid var(--deep);
-  box-shadow: var(--scz-shadow-lg);
+  border: 2px solid var(--color-primary);
+  box-shadow: var(--shadow-primary);
   transform: translateY(-8px);
 }
 
@@ -321,9 +316,9 @@
   gap: 6px;
   padding: 5px 15px;
   border-radius: 999px;
-  background: var(--accent);
-  border: 1px solid var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary-border);
+  color: var(--color-primary-ink);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -456,8 +451,8 @@
 }
 
 .pr-card.popular .pr-savings-tag {
-  background: var(--accent);
-  color: var(--scz-coral-ink);
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary);
 }
 
 /* Key Usage Limits Box */
@@ -530,14 +525,14 @@
 }
 
 .pr-card-btn.pop-btn {
-  background: var(--scz-coral);
-  border-color: var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .pr-card-btn.pop-btn:hover {
-  background: var(--scz-coral-hover);
-  box-shadow: var(--scz-shadow-coral);
+  background: var(--color-primary-hover);
+  box-shadow: var(--shadow-primary);
 }
 
 .pr-card-btn.ent-btn {
@@ -745,8 +740,8 @@
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
   margin-left: 6px;
 }
 
@@ -808,8 +803,8 @@
 }
 
 .pr-addon-card:hover .pr-addon-ico {
-  background: var(--accent);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .pr-addon-price {
@@ -899,8 +894,8 @@
   margin-bottom: 6px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--scz-coral-ink);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
   font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
@@ -1010,9 +1005,9 @@
   margin-bottom: 16px;
   padding: 6px 16px;
   border-radius: 999px;
-  background: var(--scz-coral);
-  border: 1px solid var(--scz-coral-border);
-  color: var(--scz-coral-ink);
+  background: var(--color-secondary-soft);
+  border: 1px solid var(--color-secondary-border);
+  color: var(--color-secondary);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -1060,25 +1055,25 @@
 }
 
 .pr-btn.light {
-  background: var(--scz-coral);
-  color: var(--scz-coral-ink);
-  border-color: var(--scz-coral-border);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
+  border-color: var(--color-primary);
 }
 
 .pr-btn.light:hover {
-  background: var(--scz-coral-hover);
-  box-shadow: var(--scz-shadow-coral);
+  background: var(--color-primary-hover);
+  box-shadow: var(--shadow-primary);
 }
 
 .pr-btn.line {
-  background: var(--scz-teal);
-  color: #ffffff;
-  border-color: var(--scz-teal-deep);
+  background: var(--card);
+  color: var(--deep);
+  border-color: var(--sage2);
 }
 
 .pr-btn.line:hover {
-  background: var(--scz-teal-hover);
-  border-color: var(--scz-teal-deep);
+  background: var(--color-surface-elevated);
+  border-color: var(--color-primary-border);
 }
 
 .pr-ring {

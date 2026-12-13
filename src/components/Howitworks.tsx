@@ -180,11 +180,11 @@ const HERO_MS = 4600;
 const ARCH_MS = 4800;
 
 const C = {
-  ivory: "#FAF7F5",
-  sage: "#355D5A",
-  sage2: "#EC6745",
-  deep: "#234E4B",
-  mint: "#F3ECE8",
+  ivory: "#FFFFFF",
+  sage: "#0F766E",
+  sage2: "#2563EB",
+  deep: "#334155",
+  mint: "#F8FAFC",
 };
 
 /* ================================================================== */
@@ -915,7 +915,7 @@ function KdsScene() {
           </mesh>
           <mesh position={[0, 0, 0.11]}>
             <planeGeometry args={[6.25, 3.35]} />
-            <meshStandardMaterial color="#163331" roughness={0.8} />
+            <meshStandardMaterial color="#F1F5F9" roughness={0.6} />
           </mesh>
           {LANE_X.map((x, k) => (
             <group key={k}>
@@ -926,7 +926,7 @@ function KdsScene() {
               {k > 0 && (
                 <mesh position={[x - 1, -0.1, 0.12]}>
                   <boxGeometry args={[0.015, 2.8, 0.01]} />
-                  <meshBasicMaterial color="#355D5A" />
+                  <meshBasicMaterial color="#CBD5E1" />
                 </mesh>
               )}
             </group>

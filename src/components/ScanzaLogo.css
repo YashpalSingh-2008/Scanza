@@ -21,9 +21,10 @@
 }
 
 .scz-brand__wordmark {
+  font-family: var(--font-display);
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: var(--color-teal);
+  color: var(--color-text-primary);
   font-size: 15px;
 }
 
@@ -35,11 +36,6 @@
   font-size: 17px;
 }
 
-.scz-brand--dark .scz-brand__wordmark,
-.scz-brand--teal .scz-brand__wordmark {
-  color: var(--color-ivory-surface);
-}
-
 .scz-brand__subtitle {
   font-size: 11px;
   font-weight: 500;
@@ -47,9 +43,4 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.scz-brand--dark .scz-brand__subtitle,
-.scz-brand--teal .scz-brand__subtitle {
-  color: rgba(233, 223, 218, 0.82);
 }

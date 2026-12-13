@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { attachErrorAudit, assertNoCriticalErrors, signInWithRolePreset } from './helpers';
 
 const VIEWPORTS = [
+  { name: 'LargeDesktop', width: 1920, height: 1080 },
   { name: 'Desktop', width: 1440, height: 900 },
   { name: 'Laptop', width: 1366, height: 768 },
   { name: 'TabletLandscape', width: 1024, height: 768 },
@@ -10,7 +11,7 @@ const VIEWPORTS = [
   { name: 'CompactMobile', width: 360, height: 800 },
 ];
 
-test.describe('9. Responsive Layout Audit (Desktop, Laptop, Tablet, Mobile, 360px)', () => {
+test.describe('9. Responsive Layout Audit (1920px, Desktop, Laptop, Tablet, Mobile, 360px)', () => {
   for (const vp of VIEWPORTS) {
     test(`checks ${vp.name} (${vp.width}x${vp.height}) without horizontal overflow or duplicate toggles`, async ({
       page,

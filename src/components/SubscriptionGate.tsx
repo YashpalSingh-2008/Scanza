@@ -81,14 +81,14 @@ export function SubscriptionGate({
     <div
       data-testid={`subscription-gate-${feature || requiredFeature || resource || 'general'}`}
       style={{
-        background: 'var(--color-surface, #FAF7F5)',
-        border: '1.5px solid var(--color-coral-border, rgba(236, 103, 69, 0.52))',
+        background: 'var(--color-surface)',
+        border: '1px solid var(--color-warning-border)',
         borderRadius: 16,
         padding: compact ? 16 : 24,
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
-        boxShadow: '0 8px 24px rgba(35, 78, 75, 0.08)',
+        boxShadow: 'var(--shadow-sm)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -97,8 +97,9 @@ export function SubscriptionGate({
             width: 40,
             height: 40,
             borderRadius: 11,
-            background: 'var(--color-teal, #234E4B)',
-            color: 'var(--color-teal-ink, #FAF7F5)',
+            background: 'var(--color-primary-soft)',
+            border: '1px solid var(--color-primary-border)',
+            color: 'var(--color-primary)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -109,24 +110,14 @@ export function SubscriptionGate({
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <strong style={{ fontSize: compact ? 14.5 : 16, color: 'var(--color-text-primary, #234E4B)' }}>
+            <strong style={{ fontSize: compact ? 14.5 : 16, color: 'var(--color-text-primary)' }}>
               {missingFeatureLabel
                 ? `${missingFeatureLabel} Locked`
                 : result.code === 'RESOURCE_LIMIT_REACHED'
                   ? 'Plan Quota Reached'
                   : 'Subscription Action Required'}
             </strong>
-            <span
-              style={{
-                padding: '2px 9px',
-                borderRadius: 999,
-                background: 'var(--color-coral, #EC6745)',
-                color: 'var(--color-coral-ink, #FAF7F5)',
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-              }}
-            >
+            <span className="scz-badge scz-badge--warning" style={{ textTransform: 'uppercase', fontSize: 11 }}>
               {effectiveStatus === 'none' ? 'Unassigned' : effectiveStatus.replace('_', ' ')}
             </span>
           </div>
@@ -134,7 +125,7 @@ export function SubscriptionGate({
             style={{
               margin: '6px 0 0',
               fontSize: 13.5,
-              color: 'var(--color-text-secondary, #355D5A)',
+              color: 'var(--color-text-secondary)',
               lineHeight: 1.5,
             }}
           >

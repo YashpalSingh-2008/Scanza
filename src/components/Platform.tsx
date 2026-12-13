@@ -62,9 +62,9 @@ const SPOS = STAGES.map((_, i) => new THREE.Vector3((i - 2.5) * 2.7, 0, Math.sin
 const TPATH = new THREE.CatmullRomCurve3(SPOS.map((p) => new THREE.Vector3(p.x, 0.14, p.z + 1.45)));
 const TPTS = TPATH.getPoints(90);
 const TMP = new THREE.Vector3();
-const C_ON = new THREE.Color("#EC6745");
-const C_OFF = new THREE.Color("#FAF7F5");
-const IV = "#FAF7F5", SG = "#355D5A", DP = "#234E4B";
+const C_ON = new THREE.Color("#2563EB");
+const C_OFF = new THREE.Color("#E2E8F0");
+const IV = "#FFFFFF", SG = "#0F766E", DP = "#334155";
 const QR: [number, number][] = [];
 for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
   if ((r * 5 + c) * 7 % 3 === 0 || (r % 4 === 0 && c % 4 === 0)) QR.push([(c - 2) * 0.095, (2 - r) * 0.095]);
@@ -89,8 +89,8 @@ function Prop({ k }: { k: number }) {
     case 1: return (
       <group position={[0, 0.72, 0]} rotation={[-0.15, 0.3, 0]}>
         <RoundedBox args={[0.6, 1.1, 0.09]} radius={0.07} smoothness={3}><M c={DP} /></RoundedBox>
-        <mesh position={[0, 0, 0.05]}><planeGeometry args={[0.5, 0.98]} /><meshBasicMaterial color="#F8F8F3" /></mesh>
-        {[0.3, 0.1, -0.1].map((y) => <mesh key={y} position={[0, y, 0.055]}><planeGeometry args={[0.4, 0.14]} /><meshBasicMaterial color="#D2DDD0" /></mesh>)}
+        <mesh position={[0, 0, 0.05]}><planeGeometry args={[0.5, 0.98]} /><meshBasicMaterial color="#F8FAFC" /></mesh>
+        {[0.3, 0.1, -0.1].map((y) => <mesh key={y} position={[0, y, 0.055]}><planeGeometry args={[0.4, 0.14]} /><meshBasicMaterial color="#E2E8F0" /></mesh>)}
         <mesh position={[0, -0.35, 0.055]}><planeGeometry args={[0.4, 0.12]} /><meshBasicMaterial color={SG} /></mesh>
       </group>
     );
@@ -147,7 +147,7 @@ function Station({ i, active, onSelect }: { i: number; active: boolean; onSelect
       >
         <mesh position={[0, -0.02, 0]}>
           <cylinderGeometry args={[1.15, 1.2, 0.14, 48]} />
-          <meshStandardMaterial ref={base} color="#FFFFFF" roughness={0.6} />
+          <meshStandardMaterial ref={base} color="#E2E8F0" roughness={0.4} metalness={0.08} />
         </mesh>
         <group position={[0, 0.05, 0]}><Prop k={i} /></group>
       </group>
@@ -178,14 +178,14 @@ function Scene({ active, onSelect }: { active: number; onSelect: (i: number) => 
   });
   return (
     <>
-      <hemisphereLight args={["#FAF7F5", "#CBBDB6", 1.1]} />
-      <directionalLight position={[3, 7, 5]} intensity={1.25} />
-      <mesh position={[0, -0.17, 0.2]}><boxGeometry args={[18, 0.1, 4.8]} /><meshStandardMaterial color="#E9DFDA" roughness={0.9} /></mesh>
-      <Line points={TPTS} color="#234E4B" lineWidth={1} transparent opacity={0.45} dashed dashSize={0.18} gapSize={0.14} />
+      <hemisphereLight args={["#FFFFFF", "#E2E8F0", 1.35]} />
+      <directionalLight position={[3, 7, 5]} intensity={1.3} color="#FFFFFF" />
+      <mesh position={[0, -0.17, 0.2]}><boxGeometry args={[18, 0.1, 4.8]} /><meshStandardMaterial color="#F1F5F9" roughness={0.85} /></mesh>
+      <Line points={TPTS} color="#0F766E" lineWidth={1} transparent opacity={0.55} dashed dashSize={0.18} gapSize={0.14} />
       {STAGES.map((_, i) => <Station key={i} i={i} active={active === i} onSelect={onSelect} />)}
       <group ref={tok}>
-        <mesh><sphereGeometry args={[0.15, 20, 20]} /><meshStandardMaterial color="#234E4B" /></mesh>
-        <mesh ref={halo}><sphereGeometry args={[0.3, 20, 20]} /><meshBasicMaterial color="#EC6745" transparent opacity={0.55} /></mesh>
+        <mesh><sphereGeometry args={[0.15, 20, 20]} /><meshStandardMaterial color="#0F766E" /></mesh>
+        <mesh ref={halo}><sphereGeometry args={[0.3, 20, 20]} /><meshBasicMaterial color="#2563EB" transparent opacity={0.35} /></mesh>
       </group>
     </>
   );

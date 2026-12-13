@@ -59,8 +59,8 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
         marginTop: 32,
         padding: 20,
         borderRadius: 18,
-        background: 'var(--sm-surface, #FAF7F5)',
-        border: '1px solid var(--sm-border, #CBBDB6)',
+        background: 'var(--color-surface)',
+        border: '1px solid var(--color-border)',
       }}
     >
       <div
@@ -75,7 +75,7 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
       >
         <div>
           <h2 className="sm-section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <MessageSquare size={19} color="var(--sm-primary, #234E4B)" />
+            <MessageSquare size={19} color="var(--color-primary)" />
             Verified Guest Reviews
           </h2>
           <p className="sm-section-desc" style={{ marginTop: 2 }}>
@@ -91,13 +91,13 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
               gap: 6,
               padding: '6px 12px',
               borderRadius: 999,
-              background: 'var(--sm-soft, #F3ECE8)',
-              color: 'var(--sm-primary, #234E4B)',
+              background: 'var(--color-surface-elevated)',
+              color: 'var(--color-text-primary)',
               fontWeight: 700,
               fontSize: 13,
             }}
           >
-            <Star size={14} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" />
+            <Star size={14} fill="var(--color-highlight)" color="var(--color-highlight)" />
             {restaurant.rating > 0 ? restaurant.rating.toFixed(1) : '—'} ({visibleReviews.length}{' '}
             reviews)
           </div>
@@ -111,15 +111,15 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
           style={{
             padding: 16,
             borderRadius: 14,
-            background: 'var(--sm-soft, #F3ECE8)',
-            border: '1px solid var(--color-teal-border, rgba(35, 78, 75, 0.24))',
+            background: 'var(--color-background-secondary)',
+            border: '1px solid var(--color-primary-border)',
             marginBottom: 18,
             display: 'flex',
             flexDirection: 'column',
             gap: 10,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, color: 'var(--sm-primary, #234E4B)', fontSize: 13.5 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, color: 'var(--color-primary)', fontSize: 13.5 }}>
             <ShieldCheck size={16} /> Leave a Verified Review for Served Order
           </div>
 
@@ -131,9 +131,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                 height: 38,
                 padding: '0 10px',
                 borderRadius: 9,
-                border: '1px solid var(--color-border-strong)',
-                background: 'var(--sm-surface, #FAF7F5)',
-                color: 'var(--sm-text, #234E4B)',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-primary)',
               }}
               aria-label="Select served order"
             >
@@ -153,9 +153,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                 height: 38,
                 padding: '0 12px',
                 borderRadius: 9,
-                border: '1px solid var(--color-border-strong)',
-                background: 'var(--sm-surface, #FAF7F5)',
-                color: 'var(--sm-text, #234E4B)',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-primary)',
               }}
             />
 
@@ -175,8 +175,8 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                 >
                   <Star
                     size={20}
-                    fill={star <= rating ? 'var(--sm-accent, #EC6745)' : 'none'}
-                    color={star <= rating ? 'var(--sm-accent, #EC6745)' : 'var(--sm-muted-light, #527370)'}
+                    fill={star <= rating ? 'var(--color-highlight)' : 'none'}
+                    color={star <= rating ? 'var(--color-highlight)' : 'var(--color-text-muted)'}
                   />
                 </button>
               ))}
@@ -193,9 +193,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
               width: '100%',
               padding: 10,
               borderRadius: 10,
-              border: '1px solid var(--color-border-strong)',
-              background: 'var(--sm-surface, #FAF7F5)',
-              color: 'var(--sm-text, #234E4B)',
+              border: '1px solid var(--color-border)',
+              background: 'var(--color-surface)',
+              color: 'var(--color-text-primary)',
               resize: 'vertical',
             }}
           />
@@ -213,10 +213,10 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
           style={{
             padding: '10px 14px',
             borderRadius: 12,
-            background: 'var(--sm-bg, #E9DFDA)',
-            border: '1px solid var(--sm-border, #CBBDB6)',
+            background: 'var(--color-background-secondary)',
+            border: '1px solid var(--color-border)',
             fontSize: 12.5,
-            color: 'var(--sm-muted, #355D5A)',
+            color: 'var(--color-text-secondary)',
             marginBottom: 14,
           }}
         >
@@ -232,7 +232,7 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
             borderRadius: 12,
             border: '1px dashed var(--color-border-strong)',
             textAlign: 'center',
-            color: 'var(--sm-muted-light, #527370)',
+            color: 'var(--color-text-muted)',
             fontSize: 13,
           }}
         >
@@ -246,8 +246,8 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
               style={{
                 padding: 14,
                 borderRadius: 14,
-                background: 'var(--sm-soft, #F3ECE8)',
-                border: '1px solid var(--sm-border, #CBBDB6)',
+                background: 'var(--color-background-secondary)',
+                border: '1px solid var(--color-border)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -259,19 +259,19 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                     gap: 4,
                     padding: '2px 8px',
                     borderRadius: 999,
-                    background: 'var(--color-coral-tint, #F6E4DE)',
-                    color: 'var(--color-coral-deep, #9E3419)',
+                    background: 'var(--color-highlight-soft)',
+                    color: 'var(--color-highlight)',
                     fontSize: 11.5,
                     fontWeight: 700,
                   }}
                 >
-                  <Star size={11} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" /> {rev.overall.toFixed(1)}
+                  <Star size={11} fill="var(--color-highlight)" color="var(--color-highlight)" /> {rev.overall.toFixed(1)}
                 </span>
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--sm-muted-light, #527370)', marginTop: 2 }}>
+              <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginTop: 2 }}>
                 Order {rev.orderNumber} · {rev.date}
               </div>
-              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--sm-text, #234E4B)', lineHeight: 1.5 }}>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--color-text-primary)', lineHeight: 1.5 }}>
                 {rev.comment}
               </p>
               {rev.reply && (
@@ -280,9 +280,9 @@ export const VerifiedGuestReviewsSection: FC<VerifiedGuestReviewsSectionProps> =
                     marginTop: 8,
                     padding: 8,
                     borderRadius: 8,
-                    background: 'var(--sm-surface, #FAF7F5)',
-                    border: '1px solid var(--sm-border)',
-                    color: 'var(--sm-primary, #234E4B)',
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text-secondary)',
                     fontSize: 12,
                   }}
                 >

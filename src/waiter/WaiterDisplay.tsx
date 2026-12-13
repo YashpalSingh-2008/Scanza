@@ -245,11 +245,11 @@ export default function WaiterDisplay() {
             style={{
               padding: '8px 10px',
               borderRadius: 9,
-              background: '#fffbeb',
-              border: '1px solid #fde68a',
+              background: 'var(--color-warning-soft)',
+              border: '1px solid var(--color-warning-border)',
               fontSize: 12,
               fontWeight: 600,
-              color: '#92400e',
+              color: 'var(--color-warning)',
             }}
           >
             Request: {t.customerRequest}
@@ -488,7 +488,7 @@ export default function WaiterDisplay() {
                       </div>
 
                       {order.notes && (
-                        <div style={{ fontSize: 12, color: '#854d0e', background: '#fef9c3', padding: '6px 9px', borderRadius: 8 }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-warning)', background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning-border)', padding: '6px 9px', borderRadius: 8 }}>
                           Note: {order.notes}
                         </div>
                       )}
@@ -680,7 +680,7 @@ export default function WaiterDisplay() {
                     </div>
 
                     {order.notes && (
-                      <div style={{ fontSize: 12, background: '#fef9c3', color: '#854d0e', padding: '7px 9px', borderRadius: 8 }}>
+                      <div style={{ fontSize: 12, background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning-border)', color: 'var(--color-warning)', padding: '7px 9px', borderRadius: 8 }}>
                         Special instructions: {order.notes}
                       </div>
                     )}
@@ -952,7 +952,7 @@ export default function WaiterDisplay() {
                       padding: 12,
                       borderRadius: 12,
                       border: '1px solid var(--wt-border)',
-                      background: n.read ? 'var(--wt-surface)' : 'var(--color-coral-tint, #F6E4DE)',
+                      background: n.read ? 'var(--wt-surface)' : 'var(--color-primary-soft)',
                       cursor: 'pointer',
                     }}
                   >
@@ -971,7 +971,7 @@ export default function WaiterDisplay() {
 
       {toast && (
         <div className="wt-toast" role="status" aria-live="polite">
-          <CheckCircle2 size={16} color="#15803d" />
+          <CheckCircle2 size={16} color="var(--color-success)" />
           <span>{toast}</span>
         </div>
       )}

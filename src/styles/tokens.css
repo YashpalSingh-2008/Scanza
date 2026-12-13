@@ -1,138 +1,179 @@
 /* ==========================================================================
-   SCANZA Unified Design System Tokens
-   Primary Brand Palette:
-     - Warm Ivory:   #E9DFDA
-     - Deep Teal:    #234E4B
-     - Coral Orange: #EC6745
+   SCANZA Design System Tokens — Crisp Porcelain Light SaaS
+   Palette: Porcelain White (#F8FAFC / #FFFFFF), Ink Slate (#0F172A),
+   Precision Cobalt (#2563EB), Forest Sage (#0F766E)
    ========================================================================== */
 
 :root {
-  /* Primary Brand Tokens */
-  --color-ivory: #E9DFDA;
-  --color-teal: #234E4B;
-  --color-coral: #EC6745;
+  color-scheme: light;
 
-  /* Derived Ivory Surfaces & Borders */
-  --color-ivory-light: #F3ECE8;
-  --color-ivory-surface: #FAF7F5;
-  --color-ivory-muted: #DED1CB;
-  --color-ivory-border: #CBBDB6;
+  /* Core 4-Color System + Neutral Scale */
+  --color-background: #F8FAFC;
+  --color-background-secondary: #F1F5F9;
+  --color-surface: #FFFFFF;
+  --color-surface-elevated: #FFFFFF;
+  --color-surface-muted: #F1F5F9;
+  --color-surface-hover: #F8FAFC;
+  --color-surface-glass: rgba(255, 255, 255, 0.94);
 
-  /* Derived Deep Teal Shades */
-  --color-teal-hover: #1C403D;
-  --color-teal-deep: #163331;
-  --color-teal-ink: #FAF7F5;
-  --color-teal-soft: rgba(35, 78, 75, 0.10);
-  --color-teal-tint: #E0DBD6;
-  --color-teal-border: rgba(35, 78, 75, 0.24);
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-primary-active: #1E40AF;
+  --color-primary-ink: #FFFFFF;
+  --color-primary-soft: #EFF6FF;
+  --color-primary-border: #BFDBFE;
 
-  /* Derived Coral Orange Shades */
-  --color-coral-hover: #DF5634;
-  --color-coral-active: #CB4929;
-  --color-coral-deep: #9E3419;
-  --color-coral-soft: rgba(236, 103, 69, 0.15);
-  --color-coral-tint: #F6E4DE;
-  --color-coral-border: rgba(236, 103, 69, 0.52);
-  --color-coral-ink: #FAF7F5;
+  --color-secondary: #0F766E;
+  --color-secondary-hover: #115E59;
+  --color-secondary-ink: #FFFFFF;
+  --color-secondary-soft: #F0FDFA;
+  --color-secondary-border: #99F6E4;
 
-  /* Semantic System Tokens */
-  --color-background: var(--color-ivory);
-  --color-surface: var(--color-ivory-surface);
-  --color-surface-muted: var(--color-ivory-light);
-  --color-border: var(--color-ivory-border);
-  --color-border-strong: rgba(35, 78, 75, 0.30);
-  --color-text-primary: var(--color-teal);
-  --color-text-secondary: #355D5A;
-  --color-text-muted: #527370;
-  --color-primary-action: var(--color-coral);
-  --color-primary-action-hover: var(--color-coral-hover);
-  --color-primary-action-ink: var(--color-coral-ink);
+  --color-highlight: #0F766E;
+  --color-highlight-soft: #F0FDFA;
+  --color-highlight-border: #99F6E4;
+
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748B;
+  --color-text-inverse: #FFFFFF;
+
+  --color-border: #E2E8F0;
+  --color-border-subtle: #F1F5F9;
+  --color-border-strong: #CBD5E1;
+
+  /* Subtle Semantic Status Tokens */
+  --color-success: #15803D;
+  --color-success-soft: #F0FDF4;
+  --color-success-border: #BBF7D0;
+
+  --color-warning: #B45309;
+  --color-warning-soft: #FFFBEB;
+  --color-warning-border: #FDE68A;
+
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEF2F2;
+  --color-danger-border: #FECACA;
+
+  --color-info: #1D4ED8;
+  --color-info-soft: #EFF6FF;
+  --color-info-border: #BFDBFE;
+
+  /* Semantic Action Aliases */
+  --color-primary-action: var(--color-primary);
+  --color-primary-action-hover: var(--color-primary-hover);
+  --color-primary-action-ink: var(--color-primary-ink);
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.5rem;
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
 
   /* Navbar Geometry Tokens */
-  --nav-top: 16px;
+  --nav-top: 12px;
   --nav-h: 64px;
-  --nav-top-s: 10px;
+  --nav-top-s: 8px;
   --nav-h-s: 56px;
   --nav-space: calc(var(--nav-top) + var(--nav-h) + 28px);
 
-  /* Compatibility SCZ Design System Aliases */
-  --scz-ivory: var(--color-ivory);
-  --scz-coral: var(--color-coral);
-  --scz-coral-hover: var(--color-coral-hover);
-  --scz-coral-active: var(--color-coral-active);
-  --scz-coral-deep: var(--color-coral-deep);
-  --scz-coral-soft: var(--color-coral-soft);
-  --scz-coral-tint: var(--color-coral-tint);
-  --scz-coral-border: var(--color-coral-border);
-  --scz-coral-ink: var(--color-coral-ink);
+  /* Crisp Enterprise Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
 
-  --scz-teal: var(--color-teal);
-  --scz-teal-hover: var(--color-teal-hover);
-  --scz-teal-deep: var(--color-teal-deep);
-  --scz-teal-ink-dark: #102624;
-  --scz-teal-soft: var(--color-teal-soft);
-  --scz-teal-tint: var(--color-teal-tint);
-  --scz-teal-border: var(--color-teal-border);
-  --scz-teal-ink: var(--color-teal-ink);
+  /* Clean Subtle Light Shadows */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.08), 0 4px 8px rgba(15, 23, 42, 0.04);
+  --shadow-primary: 0 2px 8px rgba(37, 99, 235, 0.18);
+  --shadow-secondary: 0 2px 8px rgba(15, 118, 110, 0.14);
 
-  /* Warm Ivory Theme Surfaces */
+  /* Transitions */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Unified SCZ System Aliases */
+  --scz-font: var(--font-sans);
+  --scz-font-sans: var(--font-sans);
+  --scz-font-display: var(--font-display);
+  --scz-font-mono: var(--font-mono);
+
   --scz-bg: var(--color-background);
-  --scz-bg-secondary: var(--color-ivory-light);
-  --scz-bg-soft: var(--color-ivory-muted);
-  --scz-surface-elevated: var(--color-surface);
+  --scz-bg-secondary: var(--color-background-secondary);
+  --scz-bg-soft: var(--color-surface-muted);
+  --scz-surface: var(--color-surface);
+  --scz-surface-elevated: var(--color-surface-elevated);
 
-  /* Accessible Typography Colors */
   --scz-text: var(--color-text-primary);
   --scz-text-secondary: var(--color-text-secondary);
   --scz-text-muted: var(--color-text-muted);
 
-  /* Hairline Borders */
   --scz-border: var(--color-border);
   --scz-border-strong: var(--color-border-strong);
 
-  /* Semantic Aliases */
-  --scz-accent: var(--color-coral);
-  --scz-accent-hover: var(--color-coral-hover);
-  --scz-accent-border: var(--color-coral-border);
-  --scz-accent-soft: var(--color-coral-soft);
-  --scz-accent-ink: var(--color-coral-ink);
+  --scz-accent: var(--color-primary);
+  --scz-accent-hover: var(--color-primary-hover);
+  --scz-accent-border: var(--color-primary-border);
+  --scz-accent-soft: var(--color-primary-soft);
+  --scz-accent-ink: var(--color-primary-ink);
 
-  --scz-secondary: var(--color-teal);
-  --scz-secondary-hover: var(--color-teal-hover);
-  --scz-secondary-soft: var(--color-teal-soft);
-  --scz-secondary-ink: var(--color-teal-ink);
+  --scz-secondary: var(--color-secondary);
+  --scz-secondary-hover: var(--color-secondary-hover);
+  --scz-secondary-soft: var(--color-secondary-soft);
+  --scz-secondary-ink: var(--color-secondary-ink);
 
-  /* Semantic Status Colors (Harmonized with Warm Ivory & Deep Teal) */
-  --scz-green: #1E6B4B;
-  --scz-success: #1E6B4B;
-  --scz-success-bg: #E1EFE8;
-  --scz-green-bg: #E1EFE8;
-  --scz-amber: #A65314;
-  --scz-warning: #A65314;
-  --scz-amber-bg: #F6EAD8;
-  --scz-warning-bg: #F6EAD8;
-  --scz-red: #B23322;
-  --scz-red-bg: #F7E1DD;
-  --scz-blue: #234E4B;
-  --scz-blue-bg: #DCE6E5;
+  --scz-green: var(--color-success);
+  --scz-success: var(--color-success);
+  --scz-success-bg: var(--color-success-soft);
+  --scz-green-bg: var(--color-success-soft);
+  --scz-amber: var(--color-warning);
+  --scz-warning: var(--color-warning);
+  --scz-amber-bg: var(--color-warning-soft);
+  --scz-warning-bg: var(--color-warning-soft);
+  --scz-red: var(--color-danger);
+  --scz-red-bg: var(--color-danger-soft);
+  --scz-blue: var(--color-info);
+  --scz-blue-bg: var(--color-info-soft);
 
-  /* Shadows */
-  --scz-shadow-xs: 0 1px 2px rgba(22, 51, 49, 0.06);
-  --scz-shadow-sm: 0 4px 14px rgba(22, 51, 49, 0.08);
-  --scz-shadow-md: 0 12px 28px rgba(22, 51, 49, 0.12);
-  --scz-shadow-lg: 0 22px 48px rgba(22, 51, 49, 0.16);
-  --scz-shadow-coral: 0 10px 26px rgba(236, 103, 69, 0.28);
+  --scz-shadow-xs: var(--shadow-xs);
+  --scz-shadow-sm: var(--shadow-sm);
+  --scz-shadow-md: var(--shadow-md);
+  --scz-shadow-lg: var(--shadow-lg);
+  --scz-shadow-primary: var(--shadow-primary);
 
-  /* Radii */
-  --scz-radius-sm: 8px;
-  --scz-radius-md: 12px;
-  --scz-radius-lg: 16px;
-  --scz-radius-xl: 22px;
-  --scz-radius-pill: 999px;
-
-  /* Typography */
-  --scz-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --scz-font-sans: var(--scz-font);
+  --scz-radius-sm: var(--radius-sm);
+  --scz-radius-md: var(--radius-md);
+  --scz-radius-lg: var(--radius-lg);
+  --scz-radius-xl: var(--radius-xl);
+  --scz-radius-pill: var(--radius-pill);
 }
 
 @keyframes scz-spin {
@@ -144,25 +185,32 @@
   }
 }
 
+@keyframes scz-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 .scz-spin {
   animation: scz-spin 0.9s linear infinite;
 }
 
-/* Smooth focus ring across entire platform */
-:where(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--color-coral);
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-/* Consistent utility classes */
-.scz-badge-coral {
-  background: var(--scz-coral-tint);
-  color: var(--scz-coral-deep);
-  border: 1px solid var(--scz-coral-border);
+.scz-badge-primary {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-border);
 }
 
-.scz-badge-teal {
-  background: var(--scz-teal-tint);
-  color: var(--scz-teal);
-  border: 1px solid var(--scz-teal-border);
+.scz-badge-secondary {
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary);
+  border: 1px solid var(--color-secondary-border);
 }

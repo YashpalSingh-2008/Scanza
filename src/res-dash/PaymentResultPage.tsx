@@ -73,7 +73,6 @@ export default function PaymentResultPage() {
     } else if (res.data.status === 'Failed') {
       setResultState('failed');
     } else if (initialState === 'success') {
-      // Never claim active success until invoice row is marked Paid by backend verification/webhook
       setResultState('pending');
     }
   };
@@ -124,47 +123,47 @@ export default function PaymentResultPage() {
       title: 'Payment Verified & Subscription Active',
       subtitle:
         'Your Razorpay payment was cryptographically verified on the server and workspace entitlements are active.',
-      bg: 'rgba(35, 78, 75, 0.1)',
-      border: 'rgba(35, 78, 75, 0.3)',
-      color: '#163331',
-      icon: <CheckCircle2 size={32} color="#234E4B" />,
+      bg: 'var(--color-success-soft)',
+      border: 'var(--color-success-border)',
+      color: 'var(--color-success)',
+      icon: <CheckCircle2 size={32} color="var(--color-success)" />,
     },
     processing: {
       title: 'Processing Payment Verification',
       subtitle:
         'We are confirming your Razorpay signature and syncing subscription entitlements with the billing backend.',
-      bg: 'rgba(35, 78, 75, 0.08)',
-      border: 'rgba(35, 78, 75, 0.25)',
-      color: '#234E4B',
-      icon: <Loader2 size={32} className="animate-spin" color="#234E4B" />,
+      bg: 'var(--color-info-soft)',
+      border: 'var(--color-info-border)',
+      color: 'var(--color-info)',
+      icon: <Loader2 size={32} className="scz-spin" color="var(--color-info)" />,
     },
     pending: {
       title: 'Payment Verification Pending',
       subtitle:
         'Your bank or Razorpay confirmation is still pending. Access activates automatically once webhook or server verification completes.',
-      bg: 'rgba(236, 165, 69, 0.14)',
-      border: 'rgba(236, 165, 69, 0.4)',
-      color: '#7A4B0A',
-      icon: <Clock size={32} color="#B45309" />,
+      bg: 'var(--color-warning-soft)',
+      border: 'var(--color-warning-border)',
+      color: 'var(--color-warning)',
+      icon: <Clock size={32} color="var(--color-warning)" />,
     },
     failed: {
       title: 'Payment Failed',
       subtitle:
         displayReason ||
         'Razorpay did not capture this payment. Your existing data remains safe and you can retry checkout anytime.',
-      bg: 'rgba(236, 103, 69, 0.14)',
-      border: 'rgba(236, 103, 69, 0.35)',
-      color: '#9E3419',
-      icon: <XCircle size={32} color="#EC6745" />,
+      bg: 'var(--color-danger-soft)',
+      border: 'var(--color-danger-border)',
+      color: 'var(--color-danger)',
+      icon: <XCircle size={32} color="var(--color-danger)" />,
     },
     cancelled: {
       title: 'Checkout Cancelled',
       subtitle:
         'You closed the Razorpay payment window before completing payment. No charge was captured.',
-      bg: 'rgba(130, 120, 114, 0.12)',
-      border: 'var(--color-border-strong, #CBBDB6)',
-      color: '#234E4B',
-      icon: <AlertTriangle size={32} color="#527370" />,
+      bg: 'var(--color-surface-elevated)',
+      border: 'var(--color-border-strong)',
+      color: 'var(--color-text-secondary)',
+      icon: <AlertTriangle size={32} color="var(--color-text-secondary)" />,
     },
   };
 
@@ -174,25 +173,25 @@ export default function PaymentResultPage() {
     <div
       style={{
         minHeight: '100vh',
-        background: 'var(--color-background, #E9DFDA)',
-        color: 'var(--color-teal-deep, #163331)',
+        background: 'var(--color-background)',
+        color: 'var(--color-text-primary)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
-        fontFamily: 'var(--scz-font, sans-serif)',
+        fontFamily: 'var(--font-sans)',
       }}
     >
       <div
         style={{
           width: '100%',
           maxWidth: 560,
-          background: 'var(--color-surface, #FAF7F5)',
-          border: '1px solid var(--color-border-strong, #CBBDB6)',
+          background: 'var(--color-surface)',
+          border: '1px solid var(--color-border-strong)',
           borderRadius: 20,
           padding: 28,
-          boxShadow: 'var(--scz-shadow-md)',
+          boxShadow: 'var(--shadow-lg)',
           display: 'flex',
           flexDirection: 'column',
           gap: 18,
@@ -201,14 +200,7 @@ export default function PaymentResultPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <ScanzaLogo size="sm" subtitle="Billing Status" />
           <span
-            style={{
-              fontSize: 11.5,
-              fontWeight: 700,
-              padding: '4px 10px',
-              borderRadius: 999,
-              background: modeParam === 'test' ? 'rgba(35, 78, 75, 0.1)' : 'rgba(236, 103, 69, 0.14)',
-              color: modeParam === 'test' ? '#234E4B' : '#9E3419',
-            }}
+            className={`scz-badge ${modeParam === 'test' ? 'scz-badge--info' : 'scz-badge--primary'}`}
           >
             {modeParam === 'test' ? 'Razorpay Test Mode' : 'Razorpay Live'}
           </span>
@@ -230,7 +222,7 @@ export default function PaymentResultPage() {
             <h1 style={{ margin: '0 0 6px', fontSize: 20, color: currentMeta.color }}>
               {currentMeta.title}
             </h1>
-            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: 'var(--color-teal)' }}>
+            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
               {currentMeta.subtitle}
             </p>
           </div>
@@ -240,7 +232,7 @@ export default function PaymentResultPage() {
           style={{
             padding: 14,
             borderRadius: 12,
-            background: 'var(--color-surface-muted, #F3ECE8)',
+            background: 'var(--color-background-secondary)',
             border: '1px solid var(--color-border)',
             display: 'grid',
             gap: 8,
@@ -248,11 +240,11 @@ export default function PaymentResultPage() {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>Workspace</span>
+            <span style={{ color: 'var(--color-text-secondary)' }}>Workspace</span>
             <strong>{activeRestaurant.name}</strong>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>Plan / Item</span>
+            <span style={{ color: 'var(--color-text-secondary)' }}>Plan / Item</span>
             <strong style={{ textTransform: 'capitalize' }}>
               {invoice ? `${invoice.planId} (${billingCycle})` : `${planName} (${billingCycle})`}
             </strong>
@@ -260,37 +252,37 @@ export default function PaymentResultPage() {
           {subtotalParam > 0 && taxParam > 0 && (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Subtotal</span>
+                <span style={{ color: 'var(--color-text-secondary)' }}>Subtotal</span>
                 <span>{formatINR(subtotalParam)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>GST / Tax</span>
+                <span style={{ color: 'var(--color-text-secondary)' }}>GST / Tax</span>
                 <span>{formatINR(taxParam)}</span>
               </div>
             </>
           )}
           {displayAmount > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Total Amount</span>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Total Amount</span>
               <strong>{formatINR(displayAmount)}</strong>
             </div>
           )}
           {(invoice?.reference || paymentId || orderId) && (
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Payment Reference</span>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Payment Reference</span>
               <code>{invoice?.reference || paymentId || orderId}</code>
             </div>
           )}
           {invoiceId && (
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span>Invoice ID</span>
+              <span style={{ color: 'var(--color-text-secondary)' }}>Invoice ID</span>
               <code>{invoiceId.slice(0, 12)}</code>
             </div>
           )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--color-text-muted)' }}>
-          <ShieldCheck size={14} color="#234E4B" />
+          <ShieldCheck size={14} color="var(--color-secondary)" />
           Subscriptions activate only after server-side Razorpay signature &amp; amount verification.
         </div>
 
@@ -300,21 +292,8 @@ export default function PaymentResultPage() {
               type="button"
               onClick={() => void reconcileFromServer()}
               disabled={checking}
-              style={{
-                flex: 1,
-                minWidth: 160,
-                height: 42,
-                borderRadius: 10,
-                border: '1px solid var(--color-teal)',
-                background: 'var(--color-surface)',
-                color: 'var(--color-teal)',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
+              className="scz-btn scz-btn--md scz-btn--secondary"
+              style={{ flex: 1, minWidth: 160 }}
             >
               <RefreshCw size={14} /> {checking ? 'Checking...' : 'Check Live Status'}
             </button>
@@ -324,21 +303,8 @@ export default function PaymentResultPage() {
             <button
               type="button"
               onClick={() => navigate(`${dashboardHome}?section=subscription`)}
-              style={{
-                flex: 1,
-                minWidth: 160,
-                height: 42,
-                borderRadius: 10,
-                border: 'none',
-                background: 'var(--color-coral, #EC6745)',
-                color: '#FAF7F5',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
+              className="scz-btn scz-btn--md scz-btn--primary"
+              style={{ flex: 1, minWidth: 160 }}
             >
               <CreditCard size={15} /> Retry Billing &amp; Plans
             </button>
@@ -347,21 +313,8 @@ export default function PaymentResultPage() {
           <button
             type="button"
             onClick={() => navigate(dashboardHome)}
-            style={{
-              flex: 1,
-              minWidth: 160,
-              height: 42,
-              borderRadius: 10,
-              border: 'none',
-              background: 'var(--color-teal, #234E4B)',
-              color: '#FAF7F5',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-            }}
+            className="scz-btn scz-btn--md scz-btn--primary"
+            style={{ flex: 1, minWidth: 160 }}
           >
             <ArrowLeft size={15} /> Return to Dashboard
           </button>

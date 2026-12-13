@@ -61,7 +61,7 @@ export const subscriptionService = {
       const { data, error } = await client
         .from('subscription_features')
         .select('*')
-        .order('sort_order', { ascending: true });
+        .order('display_order', { ascending: true });
       if (error) {
         return { ok: false, error: formatBackendError(error, 'Failed to load feature catalog.') };
       }
@@ -72,7 +72,7 @@ export const subscriptionService = {
           name: row.name,
           category: row.category as SubscriptionFeatureDef['category'],
           description: row.description,
-          sortOrder: Number(row.sort_order || 1),
+          sortOrder: Number(row.display_order || 1),
         })),
       };
     } catch (err) {

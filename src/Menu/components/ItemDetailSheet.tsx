@@ -212,9 +212,9 @@ export const ItemDetailSheet: React.FC<ItemDetailSheetProps> = ({
                     >
                       <span className="sm-custom-opt-left">
                         {isSelected ? (
-                          <CheckCircle2 size={18} color="var(--sm-primary, #234E4B)" />
+                          <CheckCircle2 size={18} color="var(--color-primary)" />
                         ) : (
-                          <Circle size={18} color="var(--sm-muted-light, #527370)" />
+                          <Circle size={18} color="var(--color-text-muted)" />
                         )}
                         {opt.dietary && <DietaryMark dietary={opt.dietary} />}
                         <span className="sm-custom-opt-name">
@@ -275,7 +275,7 @@ export const ItemDetailSheet: React.FC<ItemDetailSheetProps> = ({
 
         <div className="sm-sheet-footer">
           {missingRequiredGroup && (
-            <p style={{ margin: '0 0 8px', fontSize: 12, color: '#dc2626', fontWeight: 600 }}>
+            <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--color-danger)', fontWeight: 600 }}>
               Please complete required selection: {missingRequiredGroup.name}
             </p>
           )}

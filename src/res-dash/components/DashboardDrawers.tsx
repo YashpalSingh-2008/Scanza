@@ -113,7 +113,9 @@ export const OrderDetailDrawer: FC<{
           <div
             style={{
               padding: '8px 10px',
-              background: '#fef9c3',
+              background: 'var(--color-warning-soft)',
+              border: '1px solid var(--color-warning-border)',
+              color: 'var(--color-warning)',
               borderRadius: 8,
               fontSize: 12,
               marginBottom: 14,
@@ -340,7 +342,7 @@ export const NotificationsDrawer: FC<{
                 padding: 12,
                 borderRadius: 10,
                 border: '1px solid var(--os-border)',
-                background: n.read ? 'var(--os-surface)' : 'var(--color-coral-tint, #F6E4DE)',
+                background: n.read ? 'var(--os-surface)' : 'var(--color-primary-soft)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -734,9 +736,9 @@ export const EntityFormModal: FC<{
               style={{
                 padding: '9px 12px',
                 borderRadius: 9,
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
-                color: '#b91c1c',
+                background: 'var(--color-danger-soft)',
+                border: '1px solid var(--color-danger-border)',
+                color: 'var(--color-danger)',
                 fontSize: 12.5,
                 fontWeight: 600,
                 marginBottom: 12,

@@ -404,7 +404,7 @@ export default function OnboardingPage() {
                       <ul className="onb-plan-features">
                         {plan.features.map((feat) => (
                           <li key={feat}>
-                            <Check size={14} color="var(--color-teal, #234E4B)" style={{ flexShrink: 0, marginTop: 2 }} />
+                            <Check size={14} color="var(--color-secondary)" style={{ flexShrink: 0, marginTop: 2 }} />
                             <span>{feat}</span>
                           </li>
                         ))}

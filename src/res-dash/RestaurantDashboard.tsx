@@ -1169,9 +1169,9 @@ export const RestaurantDashboard: FC = () => {
                   style={{
                     height: 30,
                     fontSize: 12,
-                    background: 'rgba(255,255,255,0.1)',
-                    color: '#FAF7F5',
-                    borderColor: 'rgba(255,255,255,0.2)',
+                    background: 'var(--color-surface-elevated)',
+                    color: 'var(--color-text-primary)',
+                    borderColor: 'var(--color-border)',
                   }}
                   value={activeRestaurant.id}
                   onChange={(e) => {
@@ -1183,7 +1183,7 @@ export const RestaurantDashboard: FC = () => {
                   }}
                 >
                   {state.restaurants.map((r) => (
-                    <option key={r.id} value={r.id} style={{ color: '#234E4B' }}>
+                    <option key={r.id} value={r.id} style={{ background: 'var(--color-surface)', color: 'var(--color-text-primary)' }}>
                       {r.name} ({r.location})
                     </option>
                   ))}
@@ -1196,9 +1196,9 @@ export const RestaurantDashboard: FC = () => {
                   style={{
                     width: '100%',
                     justifyContent: 'center',
-                    background: 'rgba(255,255,255,0.1)',
-                    color: '#FAF7F5',
-                    borderColor: 'rgba(255,255,255,0.2)',
+                    background: 'var(--color-surface-elevated)',
+                    color: 'var(--color-text-primary)',
+                    borderColor: 'var(--color-border)',
                   }}
                   onClick={() => openModalGuarded('add-restaurant')}
                 >
@@ -1232,7 +1232,7 @@ export const RestaurantDashboard: FC = () => {
                     {item.icon}
                     {!sidebarCollapsed && <span className="os-nav-label">{item.label}</span>}
                     {!sidebarCollapsed && isLocked ? (
-                      <Lock size={12} style={{ opacity: 0.72, color: 'var(--color-coral)' }} />
+                      <Lock size={12} style={{ opacity: 0.78, color: 'var(--color-warning)' }} />
                     ) : (
                       !sidebarCollapsed &&
                       badge !== undefined &&
@@ -1417,9 +1417,9 @@ export const RestaurantDashboard: FC = () => {
                 marginBottom: 12,
                 padding: '10px 14px',
                 borderRadius: 12,
-                background: 'rgba(236, 103, 69, 0.14)',
-                border: '1px solid rgba(236, 103, 69, 0.35)',
-                color: '#9E3419',
+                background: 'var(--color-danger-soft)',
+                border: '1px solid var(--color-danger-border)',
+                color: 'var(--color-danger)',
                 fontSize: 13,
                 fontWeight: 600,
               }}
@@ -1451,11 +1451,17 @@ export const RestaurantDashboard: FC = () => {
                   borderRadius: 12,
                   background:
                     ann.severity === 'critical'
-                      ? 'rgba(236, 103, 69, 0.14)'
+                      ? 'var(--color-danger-soft)'
                       : ann.severity === 'warning' || ann.severity === 'maintenance'
-                        ? 'rgba(236, 165, 69, 0.16)'
-                        : 'rgba(35, 78, 75, 0.09)',
-                  border: '1px solid var(--color-border)',
+                        ? 'var(--color-warning-soft)'
+                        : 'var(--color-info-soft)',
+                  border:
+                    ann.severity === 'critical'
+                      ? '1px solid var(--color-danger-border)'
+                      : ann.severity === 'warning' || ann.severity === 'maintenance'
+                        ? '1px solid var(--color-warning-border)'
+                        : '1px solid var(--color-info-border)',
+                  color: 'var(--color-text-primary)',
                   fontSize: 13,
                 }}
               >

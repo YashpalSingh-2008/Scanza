@@ -1432,20 +1432,23 @@ export interface Database {
           name: string;
           category: string;
           description: string;
-          sort_order: number;
+          display_order: number;
+          is_implemented?: boolean;
         };
         Insert: {
           key: string;
           name: string;
           category: string;
           description?: string;
-          sort_order?: number;
+          display_order?: number;
+          is_implemented?: boolean;
         };
         Update: {
           name?: string;
           category?: string;
           description?: string;
-          sort_order?: number;
+          display_order?: number;
+          is_implemented?: boolean;
         };
         Relationships: [];
       };

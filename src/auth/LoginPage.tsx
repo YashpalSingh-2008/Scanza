@@ -250,7 +250,7 @@ export default function LoginPage() {
                     )
                   }
                 >
-                  <Shield size={18} color="var(--color-coral, #EC6745)" />
+                  <Shield size={18} color="var(--color-primary)" />
                   <div>
                     <strong>Platform Admin (Local QA Sandbox)</strong>
                     <small>
@@ -307,7 +307,7 @@ export default function LoginPage() {
                 </label>
                 <Link
                   to="/forgot-password"
-                  style={{ color: 'var(--scz-teal)', fontWeight: 600, textDecoration: 'none', fontSize: 12 }}
+                  style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'none', fontSize: 12 }}
                 >
                   Forgot password?
                 </Link>

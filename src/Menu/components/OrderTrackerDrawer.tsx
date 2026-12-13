@@ -90,7 +90,7 @@ export const OrderTrackerDrawer: React.FC<OrderTrackerDrawerProps> = ({
                       className="sm-table-pill"
                       style={
                         isCancelled
-                          ? { background: '#fef2f2', borderColor: '#fecaca', color: '#dc2626' }
+                          ? { background: 'var(--color-danger-soft)', borderColor: 'var(--color-danger-border)', color: 'var(--color-danger)' }
                           : undefined
                       }
                     >
@@ -108,9 +108,9 @@ export const OrderTrackerDrawer: React.FC<OrderTrackerDrawerProps> = ({
                             className={`sm-timeline-step ${completed ? 'done' : ''}`}
                           >
                             {completed ? (
-                              <CheckCircle2 size={16} color="#15803d" />
+                              <CheckCircle2 size={16} color="var(--color-success)" />
                             ) : (
-                              <Circle size={16} color="var(--sm-muted-light, #527370)" />
+                              <Circle size={16} color="var(--color-text-muted)" />
                             )}
                             <span>{step.label}</span>
                           </div>

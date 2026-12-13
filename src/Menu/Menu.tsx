@@ -592,7 +592,7 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({
             <div className="sm-hero-stats">
               {restaurant.reviewCount > 0 && (
                 <span className="sm-hero-stat">
-                  <Star size={15} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" />
+                  <Star size={15} fill="var(--color-highlight)" color="var(--color-highlight)" />
                   <strong>{restaurant.rating.toFixed(1)}</strong> ({restaurant.reviewCount} reviews)
                 </span>
               )}
@@ -692,7 +692,7 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({
             <div className="sm-section-header">
               <div className="sm-section-title-group">
                 <h2 className="sm-section-title">
-                  <ChefHat size={20} color="var(--sm-primary, #234E4B)" />
+                  <ChefHat size={20} color="var(--color-primary)" />
                   Featured &amp; Bestsellers
                 </h2>
                 <p className="sm-section-desc">Most ordered dishes from our kitchen</p>
@@ -722,7 +722,7 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({
                       <span className="sm-price">{formatMenuPrice(item.price)}</span>
                       {item.rating && (
                         <span className="sm-rating-inline">
-                          <Star size={13} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" />
+                          <Star size={13} fill="var(--color-highlight)" color="var(--color-highlight)" />
                           {item.rating.toFixed(1)}
                         </span>
                       )}
@@ -826,7 +826,7 @@ const ValidatedCustomerMenu: React.FC<ValidatedMenuProps> = ({
 
                           {item.rating && (
                             <span className="sm-rating-inline">
-                              <Star size={12} fill="var(--sm-accent, #EC6745)" color="var(--sm-accent, #EC6745)" />
+                              <Star size={12} fill="var(--color-highlight)" color="var(--color-highlight)" />
                               {item.rating.toFixed(1)}
                             </span>
                           )}
@@ -1192,8 +1192,8 @@ export const Menu: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'center',
           padding: 20,
-          background: 'var(--sm-bg, #E9DFDA)',
-          color: 'var(--sm-primary, #234E4B)',
+          background: 'var(--color-background)',
+          color: 'var(--color-text-primary)',
           fontWeight: 600,
         }}
       >
@@ -1236,18 +1236,18 @@ export const Menu: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'center',
           padding: 20,
-          background: 'var(--sm-bg, #E9DFDA)',
+          background: 'var(--color-background)',
         }}
       >
         <div
           style={{
             maxWidth: 460,
             width: '100%',
-            background: 'var(--sm-surface, #FAF7F5)',
-            border: '1px solid var(--sm-border, #CBBDB6)',
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
             borderRadius: 18,
             padding: 28,
-            boxShadow: '0 14px 34px rgba(35, 78, 75, 0.09)',
+            boxShadow: 'var(--shadow-lg)',
           }}
         >
           <div
@@ -1255,9 +1255,9 @@ export const Menu: React.FC = () => {
               width: 46,
               height: 46,
               borderRadius: 12,
-              background: isMissingQr ? 'var(--sm-soft, #F3ECE8)' : 'var(--color-coral-tint, #F6E4DE)',
-              border: `1px solid ${isMissingQr ? 'var(--color-teal-border)' : 'var(--color-coral-border)'}`,
-              color: isMissingQr ? 'var(--sm-primary, #234E4B)' : 'var(--color-coral-deep, #9E3419)',
+              background: isMissingQr ? 'var(--color-primary-soft)' : 'var(--color-danger-soft)',
+              border: `1px solid ${isMissingQr ? 'var(--color-primary-border)' : 'var(--color-danger-border)'}`,
+              color: isMissingQr ? 'var(--color-primary)' : 'var(--color-danger)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1267,10 +1267,10 @@ export const Menu: React.FC = () => {
             {isMissingQr ? <QrCode size={22} /> : <AlertCircle size={22} />}
           </div>
 
-          <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 700, color: 'var(--sm-text, #234E4B)' }}>
+          <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 700, color: 'var(--color-text-primary)' }}>
             {validation.title}
           </h1>
-          <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--sm-muted, #355D5A)', lineHeight: 1.55 }}>
+          <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--color-text-secondary)', lineHeight: 1.55 }}>
             {validation.message}
           </p>
 
@@ -1279,8 +1279,8 @@ export const Menu: React.FC = () => {
               style={{
                 padding: 14,
                 borderRadius: 12,
-                background: 'var(--sm-soft, #F3ECE8)',
-                border: '1px solid var(--sm-border, #CBBDB6)',
+                background: 'var(--color-background-secondary)',
+                border: '1px solid var(--color-border)',
                 marginBottom: 18,
               }}
             >
@@ -1318,7 +1318,7 @@ export const Menu: React.FC = () => {
                     margin: '0 0 10px',
                     fontSize: 12,
                     fontWeight: 600,
-                    color: 'var(--color-coral-deep, #9E3419)',
+                    color: 'var(--color-danger)',
                   }}
                 >
                   {manualQrError}

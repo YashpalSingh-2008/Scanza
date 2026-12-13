@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Info, KeyRound, LogOut, Shield, User } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Info, KeyRound, LogOut, Shield, User } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
 import { scanzaAuthService } from '../services/authService';
 import { getDefaultHomeRoute } from '../services/permissions';
@@ -31,6 +31,7 @@ export default function AccountPage() {
   const [phone, setPhone] = useState(session.phone || '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [updatingPassword, setUpdatingPassword] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(
@@ -229,18 +230,28 @@ export default function AccountPage() {
               </h2>
               <div className="auth-field">
                 <label>New Password</label>
-                <input
-                  type="password"
-                  className="auth-input"
-                  placeholder="Minimum 8 characters"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
+                <div className="auth-control">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="auth-input with-right"
+                    placeholder="Minimum 8 characters"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="auth-eye-btn"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((p) => !p)}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
               <div className="auth-field">
                 <label>Confirm New Password</label>
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   className="auth-input"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

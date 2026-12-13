@@ -1,29 +1,27 @@
 /* ==========================================================================
-   SCANZA FLOATING PILL NAVBAR — Warm Ivory, Deep Teal & Coral Orange
+   SCANZA TOP NAVBAR — Crisp Light SaaS Header
    ========================================================================== */
 
 .nav {
-  font-family: var(--scz-font-sans);
+  font-family: var(--font-sans);
   line-height: 1.4;
   position: fixed;
   z-index: 1000;
-  top: var(--nav-top, 16px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(1220px, calc(100% - 32px));
+  top: 0;
+  left: 0;
+  width: 100%;
   height: var(--nav-h, 64px);
-  border-radius: 999px;
-  background: rgba(250, 247, 245, 0.90);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--color-teal-border, rgba(35, 78, 75, 0.22));
-  box-shadow: var(--scz-shadow-sm);
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: none;
   transition:
-    width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.2s var(--ease-out),
     background 0.2s ease,
-    box-shadow 0.25s ease;
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .nav *,
@@ -44,24 +42,26 @@
 }
 
 .nav :focus-visible {
-  outline: 2px solid var(--color-coral);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 999px;
 }
 
 .nav.scrolled {
-  top: var(--nav-top-s, 10px);
-  width: min(1140px, calc(100% - 32px));
-  height: var(--nav-h-s, 56px);
-  background: rgba(250, 247, 245, 0.97);
-  border-color: var(--color-border-strong);
-  box-shadow: var(--scz-shadow-md);
+  top: 0;
+  width: 100%;
+  height: var(--nav-h-s, 58px);
+  background: #FFFFFF;
+  border-bottom-color: var(--color-border);
+  box-shadow: var(--shadow-xs);
 }
 
 .nav-in {
   width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
   height: 100%;
-  padding: 0 10px 0 22px;
+  padding: 0 24px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -69,7 +69,7 @@
 }
 
 .nav.scrolled .nav-in {
-  padding: 0 8px 0 20px;
+  padding: 0 24px;
   gap: 20px;
 }
 
@@ -80,13 +80,12 @@
   padding: 4px 0;
 }
 
-/* Primary navigation links */
 .nav-links {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: clamp(16px, 2vw, 30px);
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--color-text-secondary);
   white-space: nowrap;
@@ -95,7 +94,7 @@
 
 .nav.scrolled .nav-links {
   gap: clamp(14px, 1.8vw, 24px);
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .nav-links a {
@@ -110,7 +109,7 @@
 
 .nav-links a:hover,
 .nav-links a[aria-current="page"] {
-  color: var(--color-teal);
+  color: var(--color-text-primary);
   font-weight: 600;
 }
 
@@ -122,10 +121,10 @@
   bottom: 3px;
   height: 2px;
   border-radius: 2px;
-  background: var(--color-coral);
+  background: var(--color-secondary);
   transform: scaleX(0);
   transform-origin: center;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.22s var(--ease-out);
 }
 
 .nav-links a:not(.nav-login):hover::after,
@@ -137,7 +136,6 @@
   display: none;
 }
 
-/* Right Actions */
 .nav-actions {
   display: flex;
   align-items: center;
@@ -149,20 +147,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--color-teal-border);
-  background: transparent;
-  color: var(--color-teal);
+  padding: 8px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .nav-login-btn:hover {
-  background: var(--color-teal-soft);
-  border-color: var(--color-teal);
+  background: var(--color-background-secondary);
+  border-color: var(--color-primary-border);
 }
 
 .nav.scrolled .nav-login-btn {
@@ -177,14 +175,14 @@
   gap: 6px;
   flex-shrink: 0;
   white-space: nowrap;
-  padding: 10px 18px;
-  border-radius: 999px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  background: var(--color-coral);
-  color: var(--color-coral-ink);
-  border: 1px solid var(--color-coral-border);
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
+  border: 1px solid var(--color-primary-border);
   transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -194,9 +192,9 @@
 }
 
 .nav .nav-demo:hover {
-  background: var(--color-coral-hover);
+  background: var(--color-primary-hover);
   transform: translateY(-1px);
-  box-shadow: var(--scz-shadow-coral);
+  box-shadow: var(--shadow-primary);
 }
 
 .nav .nav-demo:hover .arrow-icon {
@@ -212,49 +210,47 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background: var(--color-ivory-light);
+  background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   width: 40px;
   height: 40px;
-  color: var(--color-teal);
+  color: var(--color-text-primary);
   border-radius: 50%;
   flex-shrink: 0;
   transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .nav-toggle:hover {
-  background: var(--color-ivory-muted);
-  border-color: var(--color-teal);
+  background: var(--color-surface-elevated);
+  border-color: var(--color-primary-border);
 }
 
-/* Laptop / Narrow Desktop Tuning */
 @media (max-width: 1100px) {
   .nav {
-    width: calc(100% - 28px);
+    width: 100%;
   }
   .nav-in {
-    padding: 0 10px 0 18px;
+    padding: 0 20px;
     gap: 16px;
   }
   .nav-links {
     gap: 14px;
-    font-size: 14px;
+    font-size: 13.5px;
   }
   .nav-login-btn {
     padding: 8px 13px;
   }
   .nav .nav-demo {
-    padding: 9px 15px;
+    padding: 8px 15px;
   }
 }
 
-/* Tablet & Mobile Collapsed Navigation */
 @media (max-width: 960px) {
   .nav,
   .nav.scrolled {
-    width: calc(100% - 24px);
+    width: 100%;
     height: 60px;
-    top: 12px;
+    top: 0;
   }
 
   .nav-in,
@@ -262,7 +258,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 10px 0 18px;
+    padding: 0 16px;
     gap: 12px;
   }
 
@@ -276,9 +272,9 @@
 
   .nav-links {
     position: absolute;
-    top: calc(100% + 10px);
-    left: 0;
-    right: 0;
+    top: calc(100% + 6px);
+    left: 12px;
+    right: 12px;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
@@ -287,8 +283,8 @@
     font-size: 15px;
     background: var(--color-surface);
     border: 1px solid var(--color-border-strong);
-    border-radius: 20px;
-    box-shadow: var(--scz-shadow-lg);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -297,7 +293,7 @@
     transition:
       opacity 0.2s ease,
       visibility 0.2s ease,
-      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transform 0.22s var(--ease-out);
     z-index: 999;
   }
 
@@ -312,17 +308,17 @@
     padding: 12px 14px;
     border-radius: 12px;
     width: 100%;
-    color: var(--color-teal);
+    color: var(--color-text-secondary);
   }
 
   .nav-links a:hover,
   .nav-links a[aria-current="page"] {
-    background: var(--color-ivory);
-    color: var(--color-teal);
+    background: var(--color-surface-elevated);
+    color: var(--color-text-primary);
   }
 
   .nav-links a[aria-current="page"] {
-    border-left: 3px solid var(--color-coral);
+    border-left: 3px solid var(--color-primary);
   }
 
   .nav-links a:not(.nav-login)::after {
@@ -337,22 +333,21 @@
     margin-top: 4px;
     padding-top: 14px;
     font-weight: 600;
-    color: var(--color-teal);
+    color: var(--color-text-primary);
   }
 }
 
-/* Compact Mobile (360px - 440px) */
 @media (max-width: 440px) {
   .nav,
   .nav.scrolled {
-    width: calc(100% - 16px);
+    width: 100%;
     height: 56px;
-    top: 8px;
+    top: 0;
   }
 
   .nav-in,
   .nav.scrolled .nav-in {
-    padding: 0 8px 0 14px;
+    padding: 0 12px;
     gap: 8px;
   }
 

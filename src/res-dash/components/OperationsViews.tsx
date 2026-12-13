@@ -1,6 +1,5 @@
 import type { FC } from 'react';
 import {
-  CheckCircle2,
   ChefHat,
   Clock,
   ExternalLink,
@@ -12,8 +11,10 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { KdsBoard } from '../../components/kds/KdsBoard';
 import { buildRestaurantRoute } from '../../services/permissions';
 import { buildTableQrPath } from '../../services/qrService';
+import '../kds.css';
 import {
   formatINR,
   getServiceRequestStatusLabel,
@@ -249,79 +250,6 @@ export const KitchenDisplayView: FC<{
   onToggleLineDone: (orderId: string, lineId: string) => void;
   onTickTimer: () => void;
 }> = ({ restaurantSlug, orders, onUpdateStatus, onToggleLineDone, onTickTimer }) => {
-  const kdsNew = orders.filter((o) => o.status === 'new' || o.status === 'accepted');
-  const kdsPrep = orders.filter((o) => o.status === 'preparing');
-  const kdsReady = orders.filter((o) => o.status === 'ready');
-
-  const renderTicket = (o: ScanzaOrder, actionLabel: string, nextStatus: OrderStatus) => (
-    <div key={o.id} className={`os-kds-ticket ${o.elapsedMins >= 16 ? 'delayed' : ''}`}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <strong>{o.orderNumber}</strong>
-          <span className="os-badge neutral">{o.tableNumber}</span>
-          {o.priority === 'rush' && <span className="os-badge red">Rush</span>}
-        </div>
-        <span className={`os-badge ${o.elapsedMins >= 16 ? 'red' : 'amber'}`}>
-          <Clock size={11} /> {o.elapsedMins}m
-        </span>
-      </div>
-
-      <div style={{ marginBottom: 10 }}>
-        {o.items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`os-kds-item-row ${item.kitchenDone ? 'done' : ''}`}
-            onClick={() => onToggleLineDone(o.id, item.id)}
-          >
-            <CheckCircle2
-              size={14}
-              style={{
-                marginTop: 2,
-                color: item.kitchenDone ? 'var(--os-green)' : 'var(--os-muted)',
-                flexShrink: 0,
-              }}
-            />
-            <div>
-              <div style={{ fontWeight: 600 }}>
-                {item.qty}× {item.name}
-              </div>
-              {item.customizations.length > 0 && (
-                <div style={{ fontSize: 11, color: 'var(--os-text-soft)' }}>
-                  {item.customizations.join(' · ')}
-                </div>
-              )}
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {o.notes && (
-        <div
-          style={{
-            fontSize: 12,
-            background: '#fef9c3',
-            color: '#854d0e',
-            borderRadius: 8,
-            padding: '6px 8px',
-            marginBottom: 10,
-          }}
-        >
-          Note: {o.notes}
-        </div>
-      )}
-
-      <button
-        type="button"
-        className="os-btn os-btn-primary"
-        style={{ width: '100%' }}
-        onClick={() => onUpdateStatus(o.id, nextStatus)}
-      >
-        {actionLabel}
-      </button>
-    </div>
-  );
-
   return (
     <div>
       <div className="os-page-head">
@@ -344,43 +272,11 @@ export const KitchenDisplayView: FC<{
       </div>
 
       <div className="os-kds-shell">
-        <div className="os-kds-columns">
-          <div className="os-kds-col">
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
-              <span>Incoming Queue</span>
-              <span className="os-badge neutral">{kdsNew.length}</span>
-            </div>
-            {kdsNew.length > 0 ? (
-              kdsNew.map((o) => renderTicket(o, 'Start Preparing', 'preparing'))
-            ) : (
-              <p style={{ color: 'var(--os-muted)', fontSize: 13 }}>Queue clear.</p>
-            )}
-          </div>
-
-          <div className="os-kds-col">
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
-              <span>Preparing on Pass</span>
-              <span className="os-badge amber">{kdsPrep.length}</span>
-            </div>
-            {kdsPrep.length > 0 ? (
-              kdsPrep.map((o) => renderTicket(o, 'Mark Order Ready', 'ready'))
-            ) : (
-              <p style={{ color: 'var(--os-muted)', fontSize: 13 }}>No active tickets.</p>
-            )}
-          </div>
-
-          <div className="os-kds-col">
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
-              <span>Ready to Serve</span>
-              <span className="os-badge lime">{kdsReady.length}</span>
-            </div>
-            {kdsReady.length > 0 ? (
-              kdsReady.map((o) => renderTicket(o, 'Handed to Waiter (Served)', 'served'))
-            ) : (
-              <p style={{ color: 'var(--os-muted)', fontSize: 13 }}>No completed tickets at pass.</p>
-            )}
-          </div>
-        </div>
+        <KdsBoard
+          orders={orders}
+          onUpdateStatus={onUpdateStatus}
+          onToggleItemDone={onToggleLineDone}
+        />
       </div>
     </div>
   );

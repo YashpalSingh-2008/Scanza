@@ -3,33 +3,33 @@
    ========================================================================== */
 
 .scanza-staff-root {
-  --st-bg: var(--color-background, #E9DFDA);
-  --st-surface: var(--color-surface, #FAF7F5);
-  --st-soft: var(--color-surface-muted, #F3ECE8);
-  --st-text: var(--color-text-primary, #234E4B);
-  --st-text-soft: var(--color-text-secondary, #355D5A);
-  --st-muted: var(--color-text-muted, #527370);
-  --st-border: var(--color-border, #CBBDB6);
-  --st-border-strong: var(--color-border-strong, rgba(35, 78, 75, 0.3));
-  --st-accent: var(--color-coral, #EC6745);
-  --st-accent-hover: var(--color-coral-hover, #DF5634);
-  --st-accent-border: var(--color-coral-border, rgba(236, 103, 69, 0.52));
-  --st-teal: var(--color-teal, #234E4B);
-  --st-green: #15803d;
-  --st-green-bg: #ecfdf3;
-  --st-amber: #b45309;
-  --st-amber-bg: #fffbeb;
-  --st-red: #b91c1c;
-  --st-red-bg: #fef2f2;
-  --st-blue: #1d4ed8;
-  --st-blue-bg: #eff6ff;
+  --st-bg: var(--color-background);
+  --st-surface: var(--color-surface);
+  --st-soft: var(--color-surface-elevated);
+  --st-text: var(--color-text-primary);
+  --st-text-soft: var(--color-text-secondary);
+  --st-muted: var(--color-text-muted);
+  --st-border: var(--color-border);
+  --st-border-strong: var(--color-border-strong);
+  --st-accent: var(--color-primary);
+  --st-accent-hover: var(--color-primary-hover);
+  --st-accent-border: var(--color-primary-border);
+  --st-teal: var(--color-secondary);
+  --st-green: var(--color-success);
+  --st-green-bg: var(--color-success-soft);
+  --st-amber: var(--color-warning);
+  --st-amber-bg: var(--color-warning-soft);
+  --st-red: var(--color-danger);
+  --st-red-bg: var(--color-danger-soft);
+  --st-blue: var(--color-info);
+  --st-blue-bg: var(--color-info-soft);
 
   min-height: 100vh;
   max-width: 100vw;
   overflow-x: clip;
   background: var(--st-bg);
   color: var(--st-text);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   display: flex;
   flex-direction: column;
 }
@@ -42,9 +42,11 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--color-teal, #234E4B);
-  color: #FAF7F5;
-  border-bottom: 2px solid var(--color-coral, #EC6745);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border);
   padding: 12px 20px;
   display: flex;
   flex-wrap: wrap;
@@ -62,9 +64,10 @@
 .st-brand-mark {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
-  background: var(--st-accent);
-  border: 1px solid var(--st-accent-border);
+  border-radius: 8px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-border);
+  color: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -76,13 +79,13 @@
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--color-text-primary);
 }
 
 .st-brand p {
   margin: 2px 0 0;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--color-text-secondary);
 }
 
 .st-actions {
@@ -116,7 +119,8 @@
 
 .st-btn-primary {
   background: var(--st-accent);
-  border-color: var(--st-accent-border);
+  border-color: var(--st-accent);
+  color: #FFFFFF;
 }
 
 .st-btn-primary:hover {
@@ -132,7 +136,7 @@
 
 .st-btn-danger {
   background: var(--st-red-bg);
-  border-color: #fecaca;
+  border-color: var(--color-danger-border);
   color: var(--st-red);
 }
 
@@ -315,8 +319,8 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(23, 25, 20, 0.5);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.36);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;

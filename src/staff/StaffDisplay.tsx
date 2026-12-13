@@ -741,7 +741,7 @@ export default function StaffDisplay() {
                         padding: 12,
                         borderRadius: 10,
                         border: '1px solid var(--st-border)',
-                        background: req.status === 'completed' ? 'var(--st-surface)' : 'var(--color-coral-tint, #F6E4DE)',
+                        background: req.status === 'completed' ? 'var(--st-surface)' : 'var(--color-primary-soft)',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
@@ -1207,7 +1207,7 @@ export default function StaffDisplay() {
 
       {toast && (
         <div className="st-toast" role="status" aria-live="polite">
-          <CheckCircle2 size={16} color="#15803d" />
+          <CheckCircle2 size={16} color="var(--color-success)" />
           <span>{toast}</span>
         </div>
       )}

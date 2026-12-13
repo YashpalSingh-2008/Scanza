@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Check,
-  Clock,
-  Flame,
   LayoutDashboard,
   LogOut,
+  Maximize2,
+  Minimize2,
   QrCode,
   RefreshCw,
   User,
@@ -14,13 +13,12 @@ import {
 } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
 import { BackendStatusBanner } from '../components/BackendStatusBanner';
+import { KdsBoard } from '../components/kds/KdsBoard';
+import { filterKdsOrders, type KdsStationFilter } from '../components/kds/kdsUtils';
 import { buildTableQrPath } from '../services/qrService';
 import { buildRestaurantRoute, canAccessRoute } from '../services/permissions';
 import { useScanzaStore } from '../store/scanzaStore';
-import type { OrderStatus, ScanzaOrder } from '../types/scanza';
 import './kds.css';
-
-type StationFilter = 'all' | 'qr' | 'rush';
 
 export default function KDS() {
   const navigate = useNavigate();
@@ -35,7 +33,8 @@ export default function KDS() {
     signOutDemo,
   } = useScanzaStore();
 
-  const [filter, setFilter] = useState<StationFilter>('all');
+  const [filter, setFilter] = useState<KdsStationFilter>('all');
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const restaurantTables = useMemo(
     () => getTablesForRestaurant(activeRestaurant.id),
     [getTablesForRestaurant, activeRestaurant.id]
@@ -51,18 +50,33 @@ export default function KDS() {
     return () => window.clearInterval(timer);
   }, [tickOrderElapsedTimes]);
 
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Fullscreen may be blocked outside user gesture or in headless tests.
+    }
+  };
+
   const restaurantOrders = useMemo(
     () => getOrdersForRestaurant(activeRestaurant.id),
     [getOrdersForRestaurant, activeRestaurant.id]
   );
 
-  const filteredOrders = useMemo(() => {
-    return restaurantOrders.filter((order) => {
-      if (filter === 'qr') return order.orderType === 'QR Order';
-      if (filter === 'rush') return order.priority === 'rush' || order.elapsedMins >= 14;
-      return true;
-    });
-  }, [restaurantOrders, filter]);
+  const filteredOrders = useMemo(
+    () => filterKdsOrders(restaurantOrders, filter),
+    [restaurantOrders, filter]
+  );
 
   const incomingTickets = useMemo(
     () => filteredOrders.filter((o) => o.status === 'new' || o.status === 'accepted'),
@@ -91,106 +105,6 @@ export default function KDS() {
       ).length,
     [incomingTickets, preparingTickets]
   );
-
-  const renderTicket = (order: ScanzaOrder) => {
-    const timerTone =
-      order.elapsedMins >= 16 ? 'urgent' : order.elapsedMins >= 10 ? 'warn' : '';
-    const isRush = order.priority === 'rush';
-    const nextAction: { label: string; status: OrderStatus } | null =
-      order.status === 'new' || order.status === 'accepted'
-        ? { label: 'Start Cooking', status: 'preparing' }
-        : order.status === 'preparing'
-        ? { label: 'Mark Ready', status: 'ready' }
-        : order.status === 'ready'
-        ? { label: 'Dispatch / Served', status: 'served' }
-        : null;
-
-    return (
-      <article
-        key={order.id}
-        className={`kds-ticket ${isRush ? 'rush' : ''} ${
-          order.status === 'ready' ? 'ready' : ''
-        }`}
-      >
-        <div className="kds-ticket-top">
-          <div className="kds-ticket-id">
-            <span className="kds-ticket-num">{order.orderNumber}</span>
-            <span className="kds-table-chip">{order.tableNumber}</span>
-            {isRush && (
-              <span className="kds-rush-chip">
-                <Flame size={11} />
-                Rush
-              </span>
-            )}
-          </div>
-          <span className={`kds-timer ${timerTone}`}>
-            <Clock size={12} />
-            {order.elapsedMins}m
-          </span>
-        </div>
-
-        <div className="kds-ticket-meta">
-          <span>
-            {order.orderType} · {order.customerName}
-          </span>
-          <span>{order.createdAt}</span>
-        </div>
-
-        <div className="kds-items">
-          {order.items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`kds-item-row ${item.kitchenDone ? 'done' : ''}`}
-              onClick={() => toggleOrderItemKitchenDone(order.id, item.id)}
-              title="Toggle item completion"
-            >
-              <div>
-                <div className="kds-item-name">
-                  {item.qty}x {item.name}
-                </div>
-                {(item.customizations.length > 0 || item.specialNote) && (
-                  <div className="kds-item-mods">
-                    {[...item.customizations, item.specialNote]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </div>
-                )}
-              </div>
-              <span className="kds-item-check" aria-hidden="true">
-                {item.kitchenDone && <Check size={12} />}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {order.notes && <div className="kds-note-box">Note: {order.notes}</div>}
-
-        <div className="kds-ticket-actions">
-          {order.status === 'new' && (
-            <button
-              type="button"
-              className="kds-btn"
-              onClick={() => updateOrderStatus(order.id, 'accepted', 'Kitchen Display')}
-            >
-              Accept
-            </button>
-          )}
-          {nextAction && (
-            <button
-              type="button"
-              className="kds-btn primary"
-              onClick={() =>
-                updateOrderStatus(order.id, nextAction.status, 'Kitchen Display')
-              }
-            >
-              {nextAction.label}
-            </button>
-          )}
-        </div>
-      </article>
-    );
-  };
 
   return (
     <div className="kds-page">
@@ -230,6 +144,16 @@ export default function KDS() {
               Priority / Rush
             </button>
           </div>
+
+          <button
+            type="button"
+            className="kds-action-btn"
+            onClick={() => void toggleFullscreen()}
+            aria-label={isFullscreen ? 'Exit fullscreen KDS' : 'Enter fullscreen KDS'}
+          >
+            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          </button>
 
           <button
             type="button"
@@ -324,48 +248,15 @@ export default function KDS() {
         </div>
       </section>
 
-      <main className="kds-columns">
-        <section className="kds-col">
-          <div className="kds-col-head">
-            <span className="kds-col-title">Incoming Orders</span>
-            <span className="kds-col-count">{incomingTickets.length}</span>
-          </div>
-          <div className="kds-ticket-list">
-            {incomingTickets.length > 0 ? (
-              incomingTickets.map(renderTicket)
-            ) : (
-              <div className="kds-empty">No incoming tickets in queue.</div>
-            )}
-          </div>
-        </section>
-
-        <section className="kds-col">
-          <div className="kds-col-head">
-            <span className="kds-col-title">Preparing</span>
-            <span className="kds-col-count">{preparingTickets.length}</span>
-          </div>
-          <div className="kds-ticket-list">
-            {preparingTickets.length > 0 ? (
-              preparingTickets.map(renderTicket)
-            ) : (
-              <div className="kds-empty">No orders currently cooking.</div>
-            )}
-          </div>
-        </section>
-
-        <section className="kds-col">
-          <div className="kds-col-head">
-            <span className="kds-col-title">Ready to Serve</span>
-            <span className="kds-col-count">{readyTickets.length}</span>
-          </div>
-          <div className="kds-ticket-list">
-            {readyTickets.length > 0 ? (
-              readyTickets.map(renderTicket)
-            ) : (
-              <div className="kds-empty">No tickets waiting at the pass.</div>
-            )}
-          </div>
-        </section>
+      <main>
+        <KdsBoard
+          orders={restaurantOrders}
+          filter={filter}
+          onUpdateStatus={(orderId, nextStatus) =>
+            updateOrderStatus(orderId, nextStatus, 'Kitchen Display')
+          }
+          onToggleItemDone={toggleOrderItemKitchenDone}
+        />
       </main>
     </div>
   );

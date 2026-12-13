@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { ScanzaLogo } from '../components/ScanzaLogo';
+import { ConfirmDialog } from '../components/ui';
 import { supabaseConfigState } from '../lib/supabase';
 import { isSubscriptionActiveOrTrial } from '../services/plansService';
 import { useScanzaStore } from '../store/scanzaStore';
@@ -127,6 +128,14 @@ export default function PlatformAdminDashboard() {
     maxOutletsDelta: 0,
     maxTablesDelta: 0,
   });
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone: 'danger' | 'warning' | 'primary';
+    onConfirm: () => void | Promise<void>;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   useEffect(() => {
     document.title = 'Platform Admin · SCANZA';
@@ -284,7 +293,6 @@ export default function PlatformAdminDashboard() {
           <button
             type="button"
             className="pa-mobile-btn"
-            style={{ background: 'rgba(255,255,255,0.12)', borderColor: 'transparent', color: '#fff' }}
             onClick={() => setMobileOpen(false)}
             aria-label="Close sidebar"
           >
@@ -351,8 +359,8 @@ export default function PlatformAdminDashboard() {
             >
               <Menu size={18} />
             </button>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--color-teal, #234E4B)' }}>
-              <Shield size={16} color="var(--color-coral, #EC6745)" />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+              <Shield size={16} color="var(--color-primary)" />
               SCANZA SaaS Operator Console
             </span>
           </div>
@@ -395,28 +403,28 @@ export default function PlatformAdminDashboard() {
                 <div className="pa-card">
                   <div className="pa-kpi-lbl">Registered Restaurants</div>
                   <div className="pa-kpi-val">{metrics.totalRestaurants}</div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary, #355D5A)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                     {metrics.activeRestaurants} active · {metrics.trialRestaurants} trial · {metrics.suspendedRestaurants} suspended
                   </div>
                 </div>
                 <div className="pa-card">
                   <div className="pa-kpi-lbl">SCANZA Subscription Revenue</div>
                   <div className="pa-kpi-val">₹{Math.round(metrics.subscriptionRevenueInr).toLocaleString('en-IN')}</div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary, #355D5A)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                     MRR ₹{Math.round(metrics.mrrInr).toLocaleString('en-IN')} · {metrics.activeSubscriptionsCount} paid subs
                   </div>
                 </div>
                 <div className="pa-card">
                   <div className="pa-kpi-lbl">Restaurant Sales GMV</div>
                   <div className="pa-kpi-val">₹{Math.round(metrics.restaurantSalesGmvInr).toLocaleString('en-IN')}</div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary, #355D5A)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                     {metrics.totalOrders} customer orders processed across tenants
                   </div>
                 </div>
                 <div className="pa-card">
                   <div className="pa-kpi-lbl">Users, Staff &amp; Payments</div>
                   <div className="pa-kpi-val">{metrics.totalUsers} users</div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary, #355D5A)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                     {metrics.activeStaffCount} active staff · {metrics.failedPaymentsCount} failed · {metrics.pendingPaymentsCount} pending
                   </div>
                 </div>
@@ -451,7 +459,7 @@ export default function PlatformAdminDashboard() {
 
               <div className="pa-grid-2">
                 <div className="pa-card">
-                  <h2 style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--color-teal, #234E4B)' }}>
+                  <h2 style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--color-text-primary)' }}>
                     Tenant Subscription Health
                   </h2>
                   <div className="pa-table-wrap">
@@ -470,7 +478,7 @@ export default function PlatformAdminDashboard() {
                             <tr key={rest.id}>
                               <td>
                                 <strong>{rest.name}</strong>
-                                <div style={{ fontSize: 12, color: 'var(--color-text-muted, #527370)' }}>/res/{rest.slug}/res-dash</div>
+                                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>/res/{rest.slug}/res-dash</div>
                               </td>
                               <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>
                                 {sub?.planId || 'None'}
@@ -489,7 +497,7 @@ export default function PlatformAdminDashboard() {
                 </div>
 
                 <div className="pa-card">
-                  <h2 style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--color-teal, #234E4B)' }}>
+                  <h2 style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--color-text-primary)' }}>
                     Latest Support Requests
                   </h2>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -499,15 +507,15 @@ export default function PlatformAdminDashboard() {
                         style={{
                           padding: 12,
                           borderRadius: 12,
-                          border: '1px solid var(--scz-border)',
-                          background: 'var(--scz-bg-secondary)',
+                          border: '1px solid var(--color-border)',
+                          background: 'var(--color-background-secondary)',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                           <strong>{tkt.subject}</strong>
                           <span className={`pa-pill ${tkt.status}`}>{tkt.status.replace('_', ' ')}</span>
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary, #355D5A)', marginTop: 4 }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>
                           {tkt.restaurantName} · {tkt.category} · {tkt.createdAt}
                         </div>
                       </div>
@@ -526,7 +534,7 @@ export default function PlatformAdminDashboard() {
                   <p>Inspect tenant workspaces, active table capacity, and account suspension status.</p>
                 </div>
                 <div style={{ position: 'relative' }}>
-                  <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--color-text-muted, #527370)' }} />
+                  <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--color-text-muted)' }} />
                   <input
                     className="pa-input"
                     style={{ paddingLeft: 32, minWidth: 240 }}
@@ -564,20 +572,20 @@ export default function PlatformAdminDashboard() {
                         <tr key={rest.id}>
                           <td>
                             <strong>{rest.name}</strong>
-                            <div style={{ fontSize: 12, color: 'var(--color-text-muted, #527370)' }}>
+                            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                               {rest.location} · <code>{rest.slug}</code>
                             </div>
-                            <div style={{ fontSize: 11, color: 'var(--color-text-muted, #527370)' }}>
+                            <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
                               Registered {rest.createdAt ? rest.createdAt.slice(0, 10) : 'Recent'}
                             </div>
                           </td>
                           <td>
                             <div>{ov?.ownerName || rest.managerName}</div>
-                            <div style={{ fontSize: 12, color: 'var(--color-text-muted, #527370)' }}>
+                            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                               {ov?.ownerEmail || rest.email}
                             </div>
                             {(ov?.ownerPhone || rest.phone) && (
-                              <div style={{ fontSize: 11, color: 'var(--color-text-muted, #527370)' }}>
+                              <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
                                 {ov?.ownerPhone || rest.phone}
                               </div>
                             )}
@@ -587,7 +595,7 @@ export default function PlatformAdminDashboard() {
                           </td>
                           <td>
                             <div>GMV ₹{Math.round(gmvInr).toLocaleString('en-IN')}</div>
-                            <div style={{ fontSize: 12, color: 'var(--color-text-muted, #527370)' }}>
+                            <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                               SaaS ₹{Math.round(saasInr).toLocaleString('en-IN')}
                             </div>
                           </td>
@@ -614,12 +622,23 @@ export default function PlatformAdminDashboard() {
                               </button>
                               <button
                                 type="button"
-                                className={`pa-btn ${rest.platformSuspended ? 'teal' : ''}`}
+                                className={`pa-btn ${rest.platformSuspended ? 'teal' : 'danger'}`}
                                 onClick={() => {
-                                  adminToggleRestaurantSuspended(rest.id);
-                                  showToast(
-                                    `${rest.name} ${rest.platformSuspended ? 'restored' : 'suspended'}.`
-                                  );
+                                  const willSuspend = !rest.platformSuspended;
+                                  setPendingConfirm({
+                                    title: willSuspend ? `Suspend ${rest.name}?` : `Restore ${rest.name}?`,
+                                    description: willSuspend
+                                      ? 'Suspending this tenant immediately blocks dashboard operations and public QR ordering until reactivated.'
+                                      : 'Restoring access re-enables dashboard and customer QR ordering according to subscription status.',
+                                    confirmLabel: willSuspend ? 'Suspend Tenant' : 'Restore Access',
+                                    tone: willSuspend ? 'danger' : 'primary',
+                                    onConfirm: () => {
+                                      adminToggleRestaurantSuspended(rest.id);
+                                      showToast(
+                                        `${rest.name} ${willSuspend ? 'suspended' : 'restored'}.`
+                                      );
+                                    },
+                                  });
                                 }}
                               >
                                 {rest.platformSuspended ? 'Restore Access' : 'Suspend Tenant'}
@@ -744,13 +763,23 @@ export default function PlatformAdminDashboard() {
                                     className="pa-select"
                                     value={sub.status}
                                     onChange={(e) => {
-                                      adminUpdateSubscriptionStatus(
-                                        rest.id,
-                                        e.target.value as SubscriptionStatus
-                                      );
-                                      showToast(
-                                        `Updated ${rest.name} subscription to ${e.target.value}.`
-                                      );
+                                      const nextStatus = e.target.value as SubscriptionStatus;
+                                      if (nextStatus === 'suspended' || nextStatus === 'cancelled') {
+                                        setPendingConfirm({
+                                          title: `Mark ${rest.name} as ${nextStatus}?`,
+                                          description:
+                                            'Setting a tenant subscription to suspended or cancelled restricts paid operational modules and live QR ordering.',
+                                          confirmLabel: `Set ${nextStatus}`,
+                                          tone: 'danger',
+                                          onConfirm: () => {
+                                            adminUpdateSubscriptionStatus(rest.id, nextStatus);
+                                            showToast(`Updated ${rest.name} subscription to ${nextStatus}.`);
+                                          },
+                                        });
+                                        return;
+                                      }
+                                      adminUpdateSubscriptionStatus(rest.id, nextStatus);
+                                      showToast(`Updated ${rest.name} subscription to ${nextStatus}.`);
                                     }}
                                     aria-label={`Subscription status for ${rest.name}`}
                                   >
@@ -807,7 +836,7 @@ export default function PlatformAdminDashboard() {
                                   )}
                                 </div>
                               ) : (
-                                <span style={{ fontSize: 12, color: 'var(--color-text-muted, #527370)' }}>
+                                <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                                   Pending onboarding
                                 </span>
                               )}
@@ -1336,14 +1365,14 @@ export default function PlatformAdminDashboard() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                         <div>
                           <strong>{rev.customerName}</strong> ·{' '}
-                          <span style={{ color: 'var(--color-teal, #234E4B)', fontWeight: 600 }}>
+                          <span style={{ color: 'var(--color-secondary)', fontWeight: 600 }}>
                             {getRestaurantName(rev.restaurantId)}
                           </span>{' '}
                           · Order <code>{rev.orderNumber}</code> · {rev.overall}★
                         </div>
                         <span className={`pa-pill ${status}`}>{status}</span>
                       </div>
-                      <p style={{ margin: '8px 0 12px', color: 'var(--color-text-secondary, #355D5A)' }}>{rev.comment}</p>
+                      <p style={{ margin: '8px 0 12px', color: 'var(--color-text-secondary)' }}>{rev.comment}</p>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <button
                           type="button"
@@ -1397,19 +1426,20 @@ export default function PlatformAdminDashboard() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                       <div>
                         <strong style={{ fontSize: 16 }}>{tkt.subject}</strong>
-                        <div style={{ fontSize: 12.5, color: 'var(--color-text-secondary, #355D5A)', marginTop: 2 }}>
+                        <div style={{ fontSize: 12.5, color: 'var(--color-text-secondary)', marginTop: 2 }}>
                           {tkt.restaurantName} · {tkt.ownerName} ({tkt.ownerEmail}) · {tkt.category} · Priority: {tkt.priority}
                         </div>
                       </div>
                       <span className={`pa-pill ${tkt.status}`}>{tkt.status.replace('_', ' ')}</span>
                     </div>
-                    <p style={{ margin: '10px 0', color: 'var(--color-text-primary, #234E4B)' }}>{tkt.message}</p>
+                    <p style={{ margin: '10px 0', color: 'var(--color-text-primary)' }}>{tkt.message}</p>
                     {tkt.adminReply && (
                       <div
                         style={{
                           padding: 10,
                           borderRadius: 10,
-                          background: 'var(--scz-teal-tint)',
+                          background: 'var(--color-primary-soft)',
+                          border: '1px solid var(--color-primary-border)',
                           marginBottom: 10,
                           fontSize: 13,
                         }}
@@ -1505,7 +1535,7 @@ export default function PlatformAdminDashboard() {
                         <td>
                           <span className={`pa-pill ${inv.status.toLowerCase()}`}>{inv.status}</span>
                           {inv.failureReason && (
-                            <div style={{ fontSize: 11, color: '#9E3419', marginTop: 2 }}>{inv.failureReason}</div>
+                            <div style={{ fontSize: 11, color: 'var(--color-danger)', marginTop: 2 }}>{inv.failureReason}</div>
                           )}
                         </td>
                         <td><code>{inv.reference}</code></td>
@@ -1702,8 +1732,24 @@ export default function PlatformAdminDashboard() {
                       </button>
                       <button
                         type="button"
-                        className="pa-btn"
-                        onClick={() => void adminDeleteAnnouncement(ann.id)}
+                        className="pa-btn danger"
+                        onClick={() =>
+                          setPendingConfirm({
+                            title: `Delete announcement "${ann.title}"?`,
+                            description:
+                              'This broadcast will be permanently removed from all tenant dashboards.',
+                            confirmLabel: 'Delete Announcement',
+                            tone: 'danger',
+                            onConfirm: async () => {
+                              const res = await adminDeleteAnnouncement(ann.id);
+                              showToast(
+                                res.ok
+                                  ? `Deleted announcement "${ann.title}".`
+                                  : res.error || 'Could not delete announcement.'
+                              );
+                            },
+                          })
+                        }
                         aria-label={`Delete ${ann.title}`}
                       >
                         <Trash2 size={14} />
@@ -1801,7 +1847,7 @@ export default function PlatformAdminDashboard() {
                 </div>
               </div>
               <div className="pa-card" style={{ maxWidth: 680, display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-teal, #234E4B)', fontWeight: 700 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-primary)', fontWeight: 700 }}>
                   <Sliders size={16} /> Core SaaS Controls
                 </div>
                 <label style={{ display: 'grid', gap: 6 }}>
@@ -1990,12 +2036,25 @@ export default function PlatformAdminDashboard() {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  className={`pa-btn ${selectedRestaurant.platformSuspended ? 'teal' : ''}`}
+                  className={`pa-btn ${selectedRestaurant.platformSuspended ? 'teal' : 'danger'}`}
                   onClick={() => {
-                    adminToggleRestaurantSuspended(selectedRestaurant.id);
-                    showToast(
-                      `${selectedRestaurant.name} ${selectedRestaurant.platformSuspended ? 'reactivated' : 'suspended'}.`
-                    );
+                    const willSuspend = !selectedRestaurant.platformSuspended;
+                    setPendingConfirm({
+                      title: willSuspend
+                        ? `Suspend ${selectedRestaurant.name}?`
+                        : `Reactivate ${selectedRestaurant.name}?`,
+                      description: willSuspend
+                        ? 'Suspending immediately locks restaurant dashboard actions and public QR ordering.'
+                        : 'Reactivating restores dashboard access for this restaurant.',
+                      confirmLabel: willSuspend ? 'Suspend Account' : 'Reactivate Account',
+                      tone: willSuspend ? 'danger' : 'primary',
+                      onConfirm: () => {
+                        adminToggleRestaurantSuspended(selectedRestaurant.id);
+                        showToast(
+                          `${selectedRestaurant.name} ${willSuspend ? 'suspended' : 'reactivated'}.`
+                        );
+                      },
+                    });
                   }}
                 >
                   {selectedRestaurant.platformSuspended ? 'Reactivate Account' : 'Suspend Account'}
@@ -2065,6 +2124,28 @@ export default function PlatformAdminDashboard() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        onClose={() => {
+          if (!confirmBusy) setPendingConfirm(null);
+        }}
+        onConfirm={async () => {
+          if (!pendingConfirm) return;
+          setConfirmBusy(true);
+          try {
+            await pendingConfirm.onConfirm();
+          } finally {
+            setConfirmBusy(false);
+            setPendingConfirm(null);
+          }
+        }}
+        title={pendingConfirm?.title || ''}
+        description={pendingConfirm?.description || ''}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        tone={pendingConfirm?.tone}
+        busy={confirmBusy}
+      />
     </div>
   );
 }
@@ -2155,7 +2236,7 @@ function PlanEditorCard({
       style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <strong style={{ fontSize: 17, color: 'var(--color-teal, #234E4B)' }}>{plan.name}</strong>
+        <strong style={{ fontSize: 17, color: 'var(--color-text-primary)' }}>{plan.name}</strong>
         <div style={{ display: 'flex', gap: 6 }}>
           {isPopular && (
             <span className="pa-pill trial">

@@ -378,14 +378,23 @@ export function checkSubscriptionEntitlement(params: {
       ? LEGACY_TO_FEATURE_KEY[feature] || (feature as SubscriptionFeatureKey)
       : undefined);
 
-  if (featureKey && entitlements && !hasFeatureEntitlement(entitlements, featureKey)) {
-    return {
-      allowed: false,
-      code: 'FEATURE_NOT_INCLUDED',
-      missingFeature: featureKey,
-      planName: plan.name,
-      reason: `This capability requires upgrading beyond the ${plan.name} plan or activating an add-on.`,
-    };
+  if (featureKey) {
+    const fallbackFeatures =
+      plan.enabledFeatures ??
+      getPlanConfig(DEFAULT_PLAN_CONFIGS, subscription.planId).enabledFeatures ??
+      [];
+    const allowedByFeature = entitlements
+      ? hasFeatureEntitlement(entitlements, featureKey)
+      : fallbackFeatures.includes(featureKey);
+    if (!allowedByFeature) {
+      return {
+        allowed: false,
+        code: 'FEATURE_NOT_INCLUDED',
+        missingFeature: featureKey,
+        planName: plan.name,
+        reason: `This capability requires upgrading beyond the ${plan.name} plan or activating an add-on.`,
+      };
+    }
   }
 
   // Determine canonical limit key only when an explicit resource or creation count check is requested

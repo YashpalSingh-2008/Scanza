@@ -635,7 +635,7 @@ export default function Pricing() {
               Want full details on roles, multi-tenant security, or KDS workflows?{" "}
               <Link
                 to="/faq"
-                style={{ color: "var(--color-teal)", fontWeight: 700, textDecoration: "underline" }}
+                style={{ color: "var(--color-primary)", fontWeight: 700, textDecoration: "underline" }}
               >
                 Browse all FAQs →
               </Link>

@@ -64,10 +64,10 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
           style={{
             padding: 16,
             borderRadius: 14,
-            background: 'var(--color-surface, #FAF7F5)',
-            border: '1px solid var(--color-border, #CBBDB6)',
-            color: 'var(--color-text-primary, #234E4B)',
-            fontFamily: 'var(--scz-font, sans-serif)',
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+            color: 'var(--color-text-primary)',
+            fontFamily: 'var(--font-sans)',
             fontSize: 13,
             display: 'flex',
             alignItems: 'center',
@@ -76,21 +76,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
           }}
         >
           <span>{this.props.title || 'Preview unavailable in this browser environment.'}</span>
-          <button
-            type="button"
-            onClick={this.handleReset}
-            style={{
-              height: 32,
-              padding: '0 12px',
-              borderRadius: 8,
-              border: '1px solid var(--color-border-strong)',
-              background: 'var(--color-surface-muted, #F3ECE8)',
-              color: 'var(--color-teal, #234E4B)',
-              fontWeight: 600,
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
-          >
+          <button type="button" onClick={this.handleReset} className="scz-btn scz-btn--sm">
             Retry
           </button>
         </div>
@@ -106,20 +92,20 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
           alignItems: 'center',
           justifyContent: 'center',
           padding: 24,
-          background: 'var(--color-background, #E9DFDA)',
-          color: 'var(--color-text-primary, #234E4B)',
-          fontFamily: 'var(--scz-font, sans-serif)',
+          background: 'var(--color-background)',
+          color: 'var(--color-text-primary)',
+          fontFamily: 'var(--font-sans)',
         }}
       >
         <div
           style={{
             maxWidth: 480,
             width: '100%',
-            background: 'var(--color-surface, #FAF7F5)',
-            border: '1px solid var(--color-border, #CBBDB6)',
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
             borderRadius: 18,
             padding: 28,
-            boxShadow: '0 18px 40px rgba(22, 51, 49, 0.14)',
+            boxShadow: 'var(--shadow-lg)',
           }}
         >
           <div
@@ -127,9 +113,9 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
               width: 44,
               height: 44,
               borderRadius: 12,
-              background: 'var(--color-coral-tint, #F6E4DE)',
-              border: '1px solid var(--color-coral-border, rgba(236, 103, 69, 0.52))',
-              color: 'var(--color-coral-deep, #9E3419)',
+              background: 'var(--color-danger-soft)',
+              border: '1px solid var(--color-danger-border)',
+              color: 'var(--color-danger)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -146,7 +132,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
               margin: '0 0 18px',
               fontSize: 14,
               lineHeight: 1.55,
-              color: 'var(--color-text-secondary, #355D5A)',
+              color: 'var(--color-text-secondary)',
             }}
           >
             SCANZA encountered an unexpected error while rendering this page. Your saved data is safe.
@@ -157,12 +143,12 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
                 margin: '0 0 18px',
                 padding: 12,
                 borderRadius: 10,
-                background: 'var(--color-surface-muted, #F3ECE8)',
-                border: '1px solid var(--color-border, #CBBDB6)',
+                background: 'var(--color-background-secondary)',
+                border: '1px solid var(--color-border)',
                 fontSize: 12,
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
-                color: 'var(--color-coral-deep, #9E3419)',
+                color: 'var(--color-danger)',
               }}
             >
               {this.state.errorMessage}
@@ -172,22 +158,8 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
             <button
               type="button"
               onClick={this.handleReload}
-              style={{
-                flex: 1,
-                minWidth: 150,
-                height: 42,
-                borderRadius: 10,
-                background: 'var(--color-coral, #EC6745)',
-                border: '1px solid var(--color-coral-border, rgba(236, 103, 69, 0.52))',
-                color: 'var(--color-coral-ink, #FAF7F5)',
-                fontWeight: 700,
-                fontSize: 13.5,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
+              className="scz-btn scz-btn--md scz-btn--primary"
+              style={{ flex: 1, minWidth: 150 }}
             >
               <RotateCcw size={15} />
               Reload Page
@@ -195,21 +167,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
             <button
               type="button"
               onClick={this.handleGoHome}
-              style={{
-                height: 42,
-                padding: '0 16px',
-                borderRadius: 10,
-                background: 'var(--color-surface, #FAF7F5)',
-                border: '1px solid var(--color-border-strong, rgba(35, 78, 75, 0.3))',
-                color: 'var(--color-teal, #234E4B)',
-                fontWeight: 600,
-                fontSize: 13.5,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
+              className="scz-btn scz-btn--md"
             >
               <Home size={15} />
               Homepage

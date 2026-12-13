@@ -8,9 +8,7 @@ interface ThreePillLabelProps {
 }
 
 /**
- * Pure Three.js high-DPI CanvasTexture sprite badge.
- * Replaces @react-three/drei <Html> nested ReactDOM.createRoot portals,
- * eliminating React 19 synchronous unmount & removeChild errors on route navigation.
+ * Pure Three.js high-DPI CanvasTexture sprite badge styled for Light SaaS Porcelain.
  */
 export function ThreePillLabel({
   text,
@@ -45,14 +43,14 @@ export function ThreePillLabel({
       ctx.arcTo(1, height - 1, 1, 1, r);
       ctx.closePath();
 
-      ctx.fillStyle = active ? '#EC6745' : '#FAF7F5';
+      ctx.fillStyle = active ? '#2563EB' : '#FFFFFF';
       ctx.fill();
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = active ? '#234E4B' : '#CBBDB6';
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = active ? '#1D4ED8' : '#CBD5E1';
       ctx.stroke();
 
       ctx.font = font;
-      ctx.fillStyle = active ? '#FAF7F5' : '#234E4B';
+      ctx.fillStyle = active ? '#FFFFFF' : '#0F172A';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, width / 2, height / 2 + 0.5);

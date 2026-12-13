@@ -10,6 +10,8 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB per object bucket limit
 
+const UNSAFE_SVG_PATTERN = /<script[\s>]|<foreignObject[\s>]|on[a-z]+\s*=|javascript:/i;
+
 export const storageService = {
   async uploadRestaurantMedia(input: {
     restaurantId: string;
@@ -28,6 +30,20 @@ export const storageService = {
         ok: false,
         error: 'File exceeds the 5 MB upload limit. Please compress or resize the image.',
       };
+    }
+
+    if (input.file.type === 'image/svg+xml') {
+      try {
+        const svgText = await input.file.text();
+        if (UNSAFE_SVG_PATTERN.test(svgText)) {
+          return {
+            ok: false,
+            error: 'Uploaded SVG contains unsafe scripting or embedded objects and was rejected.',
+          };
+        }
+      } catch {
+        return { ok: false, error: 'Unable to validate SVG file contents.' };
+      }
     }
 
     try {

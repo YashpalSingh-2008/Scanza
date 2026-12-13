@@ -8,12 +8,27 @@ import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from
 import * as THREE from "three";
 import { Link } from "react-router-dom";
 import {
-  Armchair, ArrowRight, BarChart3, Bell, BookOpen, Boxes, ChefHat, CreditCard, QrCode, ShoppingBag, Sparkles as SparkIcon, UserCog, Users,
+  Armchair,
+  ArrowRight,
+  BarChart3,
+  Bell,
+  BookOpen,
+  Boxes,
+  CheckCircle2,
+  ChefHat,
+  CreditCard,
+  Lock,
+  QrCode,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles as SparkIcon,
+  UserCog,
+  Users,
+  Zap,
 } from "lucide-react";
 import "./Homepage.css";
 
 /* ---------- data ---------- */
-// Modules are listed in the order an order travels through the restaurant.
 const MODS = [
   { id: "Customer", icon: Users, d: "Guests order from their own phone. No app to install, no waiting for a free waiter.", s: "A guest sits down at table 6" },
   { id: "QR ordering", icon: QrCode, d: "Every table has its own code. A scan opens the menu and links the order to that exact seat.", s: "They scan the code and open the menu" },
@@ -44,6 +59,13 @@ const STEPS = [
   { t: "Kitchen receives it", d: "Tickets appear on the kitchen display in real time.", icon: ChefHat },
   { t: "Staff runs the table", d: "Service alerts keep every table moving.", icon: Bell },
   { t: "Management tracks everything", d: "Orders, revenue and timings update live.", icon: BarChart3 },
+];
+
+const TRUST_PILLARS = [
+  { icon: ShieldCheck, title: "Multi-tenant RLS isolation", text: "Strict PostgreSQL row-level isolation keeps every restaurant workspace partitioned." },
+  { icon: Zap, title: "0% order commission", text: "Keep 100% of your dining revenue across QR ordering, dine-in, and billing." },
+  { icon: Lock, title: "Signed table QR tokens", text: "Server-rotated QR tokens prevent spoofed table orders and cross-table interference." },
+  { icon: CheckCircle2, title: "Real-time floor & KDS sync", text: "Customer orders, KDS tickets, waiter call bells, and owner analytics stay aligned." },
 ];
 
 /* ---------- hooks ---------- */
@@ -77,7 +99,7 @@ function useCount(to: number, on: boolean, dur = 1400) {
   return v;
 }
 
-/* ---------- 3D: the order journey ---------- */
+/* ---------- 3D: the order journey (Premium Midnight) ---------- */
 const N = MODS.length;
 const POS = MODS.map((_, i) => {
   const a = (i / N) * Math.PI * 2 - Math.PI / 2;
@@ -86,8 +108,8 @@ const POS = MODS.map((_, i) => {
 const CURVE = new THREE.CatmullRomCurve3(POS, true, "catmullrom", 0.5);
 const RING_PTS = CURVE.getPoints(160);
 const EDGES = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.96, 0.96, 0.96));
-const C_ON = new THREE.Color("#EC6745");
-const C_OFF = new THREE.Color("#FAF7F5");
+const C_ON = new THREE.Color("#2563EB");
+const C_OFF = new THREE.Color("#E2E8F0");
 const TMP = new THREE.Vector3();
 
 function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: boolean; interactive: boolean; onSelect: (i: number) => void }) {
@@ -103,7 +125,7 @@ function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: b
   const p = POS[i];
   return (
     <group>
-      <Line points={[[0, -0.2, 0], [p.x, p.y, p.z]]} color="#355D5A" lineWidth={active ? 1.6 : 0.7} transparent opacity={active ? 0.85 : 0.3} />
+      <Line points={[[0, -0.2, 0], [p.x, p.y, p.z]]} color="#0F766E" lineWidth={active ? 1.6 : 0.7} transparent opacity={active ? 0.85 : 0.3} />
       <group position={p}>
         <Float speed={1.3} floatIntensity={0.25} rotationIntensity={0.1}>
           <group
@@ -113,10 +135,10 @@ function ModuleNode({ i, active, interactive, onSelect }: { i: number; active: b
             onClick={interactive ? (e) => { e.stopPropagation(); onSelect(i); } : undefined}
           >
             <RoundedBox args={[0.95, 0.95, 0.95]} radius={0.14} smoothness={3}>
-              <meshStandardMaterial ref={mat} color="#FAF7F5" roughness={0.55} metalness={0.04} />
+              <meshStandardMaterial ref={mat} color="#E2E8F0" roughness={0.35} metalness={0.08} />
             </RoundedBox>
             <lineSegments geometry={EDGES}>
-              <lineBasicMaterial color="#234E4B" transparent opacity={0.55} />
+              <lineBasicMaterial color={active ? "#2563EB" : "#CBD5E1"} transparent opacity={0.85} />
             </lineSegments>
           </group>
           <ThreePillLabel text={MODS[i].id} active={active} position={[0, -0.95, 0]} />
@@ -154,50 +176,51 @@ function Scene({ mode, active, onSelect }: { mode: "hero" | "eco"; active: numbe
   });
   return (
     <>
-      <hemisphereLight args={["#FAF7F5", "#CBBDB6", 1.1]} />
-      <directionalLight position={[3, 7, 4]} intensity={1.25} />
+      <hemisphereLight args={["#FFFFFF", "#E2E8F0", 1.35]} />
+      <directionalLight position={[3, 7, 4]} intensity={1.3} color="#FFFFFF" />
+      <pointLight position={[-4, 3, -3]} intensity={0.75} color="#2563EB" />
       <group scale={k}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.4, 0]}>
           <circleGeometry args={[5.3, 80]} />
-          <meshBasicMaterial color="#E9DFDA" transparent opacity={0.95} />
+          <meshBasicMaterial color="#F1F5F9" transparent opacity={0.95} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.39, 0]}>
           <ringGeometry args={[5.25, 5.3, 96]} />
-          <meshBasicMaterial color="#234E4B" transparent opacity={0.35} />
+          <meshBasicMaterial color="#CBD5E1" transparent opacity={0.9} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.39, 0]}>
           <ringGeometry args={[2.2, 2.23, 96]} />
-          <meshBasicMaterial color="#EC6745" transparent opacity={0.45} />
+          <meshBasicMaterial color="#2563EB" transparent opacity={0.35} />
         </mesh>
         <group ref={rig}>
           <mesh position={[0, -0.45, 0]}>
             <cylinderGeometry args={[1.05, 1.25, 0.32, 48]} />
-            <meshStandardMaterial color="#FAF7F5" roughness={0.55} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.35} metalness={0.08} />
           </mesh>
           <mesh position={[0, -0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.12, 0.035, 12, 64]} />
-            <meshStandardMaterial color="#EC6745" />
+            <meshStandardMaterial color="#0F766E" />
           </mesh>
           <mesh ref={gem} position={[0, 0.45, 0]}>
             <icosahedronGeometry args={[0.6, 0]} />
-            <meshStandardMaterial color="#234E4B" roughness={0.35} metalness={0.12} flatShading />
+            <meshStandardMaterial color="#2563EB" roughness={0.3} metalness={0.12} flatShading />
           </mesh>
           <mesh ref={wire} position={[0, 0.45, 0]}>
             <icosahedronGeometry args={[0.95, 1]} />
-            <meshBasicMaterial color="#234E4B" wireframe transparent opacity={0.35} />
+            <meshBasicMaterial color="#0F766E" wireframe transparent opacity={0.3} />
           </mesh>
-          <Line points={RING_PTS} color="#234E4B" lineWidth={1} transparent opacity={0.4} />
+          <Line points={RING_PTS} color="#CBD5E1" lineWidth={1.2} transparent opacity={0.85} />
           {MODS.map((_, i) => (
             <ModuleNode key={i} i={i} active={active === i} interactive={mode === "eco"} onSelect={onSelect} />
           ))}
           <group ref={tok}>
             <mesh>
               <sphereGeometry args={[0.13, 20, 20]} />
-              <meshStandardMaterial color="#234E4B" />
+              <meshStandardMaterial color="#0F766E" />
             </mesh>
             <mesh ref={halo}>
               <sphereGeometry args={[0.26, 20, 20]} />
-              <meshBasicMaterial color="#EC6745" transparent opacity={0.55} />
+              <meshBasicMaterial color="#2563EB" transparent opacity={0.35} />
             </mesh>
           </group>
         </group>
@@ -284,79 +307,7 @@ function Viz({ k }: { k: string }) {
   }
 }
 
-/* ---------- sections ---------- */
-// function Navbar() {
-//   const [open, setOpen] = useState(false);
-//   const [scrolled, setScrolled] = useState(false);
-
-//   useEffect(() => {
-//     const handleScroll = () => {
-//       setScrolled(window.scrollY > 40);
-//     };
-
-//     handleScroll();
-
-//     window.addEventListener("scroll", handleScroll, { passive: true });
-
-//     return () => window.removeEventListener("scroll", handleScroll);
-//   }, []);
-
-//   const links = [
-//     ["Platform", "/platform"],
-//     ["Solutions", "/ecosystem"],
-//     ["How it works", "/experience"],
-//     ["Pricing", "/cta"],
-//   ];
-
-//   return (
-//     <nav className={`nav ${scrolled ? "scrolled" : ""} ${open ? "menu-open" : ""}`}>
-//       <div className="nav-in">
-
-//         <a href="/" className="logo">
-//           <span className="logo-mark" />
-//           <span className="logo-text">SCANZA</span>
-//         </a>
-
-//         <div className={`nav-links ${open ? "open" : ""}`}>
-//           {links.map(([label, href]) => (
-//             <a
-//               key={label}
-//               href={href}
-//               onClick={() => setOpen(false)}
-//             >
-//               {label}
-//             </a>
-//           ))}
-
-//           <a
-//             href="#cta"
-//             className="nav-login"
-//             onClick={() => setOpen(false)}
-//           >
-//             Login
-//           </a>
-//         </div>
-
-//         <a href="#cta" className="btn primary sm nav-demo">
-//           Book a demo
-//           <ArrowUpRight size={15} />
-//         </a>
-
-//         <button
-//           className="nav-toggle"
-//           aria-label="Toggle navigation"
-//           aria-expanded={open}
-//           onClick={() => setOpen(!open)}
-//         >
-//           {open ? <X size={20} /> : <Menu size={20} />}
-//         </button>
-
-//       </div>
-//     </nav>
-//   );
-// }
-
-const rise = { hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] } } };
+const rise = { hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0, transition: { duration: 0.75, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] } } };
 
 function Hero() {
   const [stage, setStage] = useState(0);
@@ -364,10 +315,10 @@ function Hero() {
     <header className="hero" id="top">
       <div className="hero-bg" aria-hidden="true" />
       <div className="hero-inner">
-        <motion.div className="hero-copy" initial="hidden" animate="show" transition={{ staggerChildren: 0.12, delayChildren: 0.1 }}>
-          <motion.div variants={rise} className="badge"><i />The restaurant operating system</motion.div>
+        <motion.div className="hero-copy" initial="hidden" animate="show" transition={{ staggerChildren: 0.1, delayChildren: 0.08 }}>
+          <motion.div variants={rise} className="badge"><i />Modern Hospitality Operating System</motion.div>
           <motion.h1 variants={rise}>Your restaurant.<br /><span>One smarter system.</span></motion.h1>
-          <motion.p variants={rise}>From the first scan to the final serve. Connect your customers, kitchen, team and business with one powerful restaurant operating platform.</motion.p>
+          <motion.p variants={rise}>From the first scan to the final serve. Connect your guests, kitchen pass, floor team, and analytics inside one fast, tenant-isolated platform.</motion.p>
           <motion.div variants={rise} className="cta-row">
             <Link className="btn primary" to="/signup">Start free trial <ArrowRight size={16} /></Link>
             <Link className="btn ghost" to="/login">Sign in to workspace</Link>
@@ -375,18 +326,38 @@ function Hero() {
           <motion.div variants={rise} className="journey">
             <div className="journey-ticks">{MODS.map((m, i) => <i key={m.id} className={i <= stage ? "on" : ""} />)}</div>
             <div className="journey-text">
-              <small>Order #2041 · workflow preview</small>
+              <small>Order #2041 · live workflow preview</small>
               <AnimatePresence mode="wait">
-                <motion.p key={stage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.3 }}>{MODS[stage].s}</motion.p>
+                <motion.p key={stage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>{MODS[stage].s}</motion.p>
               </AnimatePresence>
             </div>
           </motion.div>
         </motion.div>
-        <motion.div className="hero-scene" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.2, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}>
+        <motion.div className="hero-scene" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}>
           <Stage mode="hero" active={stage} onSelect={setStage} />
         </motion.div>
       </div>
     </header>
+  );
+}
+
+function TrustStrip() {
+  return (
+    <section className="sz-trust-strip" aria-label="Enterprise readiness">
+      <div className="sz-trust-grid">
+        {TRUST_PILLARS.map((item) => (
+          <div key={item.title} className="sz-trust-card">
+            <span className="sz-trust-ico">
+              <item.icon size={17} />
+            </span>
+            <div>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -397,13 +368,14 @@ function Ecosystem() {
   return (
     <section className="sec" id="ecosystem">
       <div className="sec-head">
+        <span className="tag">Unified Core</span>
         <h2>One core. Every part of the restaurant.</h2>
-        <p>SCANZA sits at the centre and links the guest, the table, the kitchen, the floor and the office. Hover or tap a node to see what it does.</p>
+        <p>SCANZA sits at the centre and links the guest, the table, the kitchen, the floor and the office. Hover or tap a node to explore.</p>
       </div>
       <div className="eco-wrap">
         <Stage mode="eco" active={a} onSelect={setA} />
         <AnimatePresence mode="wait">
-          <motion.aside key={a} className="eco-panel glass" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.3 }}>
+          <motion.aside key={a} className="eco-panel glass" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.25 }}>
             <Ic size={24} />
             <h3>{M.id}</h3>
             <p>{M.d}</p>
@@ -411,7 +383,7 @@ function Ecosystem() {
         </AnimatePresence>
       </div>
       <div className="chips">
-        {MODS.map((m, i) => <button key={m.id} className={i === a ? "on" : ""} onClick={() => setA(i)}>{m.id}</button>)}
+        {MODS.map((m, i) => <button key={m.id} type="button" className={i === a ? "on" : ""} onClick={() => setA(i)}>{m.id}</button>)}
       </div>
     </section>
   );
@@ -421,12 +393,13 @@ function Capabilities() {
   return (
     <section className="sec" id="platform">
       <div className="sec-head">
+        <span className="tag">Modular Suite</span>
         <h2>The SCANZA Platform</h2>
-        <p>Nine modules, each useful alone. Together they remove the gaps between front of house, kitchen and office.</p>
+        <p>Nine operational modules built to work together—removing friction between front of house, kitchen pass, and management.</p>
       </div>
       <div className="grid">
         {CAPS.map((c, i) => (
-          <Tilt key={c.t} className="cap glass" delay={(i % 3) * 0.08}>
+          <Tilt key={c.t} className="cap glass" delay={(i % 3) * 0.06}>
             <div className="cap-top"><span className="cap-ico"><c.icon size={17} /></span><h3>{c.t}</h3></div>
             <p>{c.d}</p>
             <Viz k={c.k} />
@@ -459,13 +432,13 @@ function HowItWorks() {
       <div className="sec-head">
         <span className="tag">The Experience</span>
         <h2>From scan. To seamless service.</h2>
-        <p>Follow one order through the whole restaurant.</p>
+        <p>Follow one order through the whole restaurant in real time.</p>
       </div>
       <div className="how">
         <ol className="steps" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
           {STEPS.map((st, i) => (
             <li key={st.t}>
-              <button className={i === s ? "on" : ""} onClick={() => setS(i)}>
+              <button type="button" className={i === s ? "on" : ""} onClick={() => setS(i)}>
                 <span className="n">{i + 1}</span>
                 <span><b>{st.t}</b><small>{st.d}</small></span>
               </button>
@@ -473,10 +446,10 @@ function HowItWorks() {
           ))}
         </ol>
         <div className="device-stage">
-          <motion.div className="device" animate={{ rotateY: -14 + s * 5, rotateX: 8 }} transition={{ type: "spring", stiffness: 60, damping: 14 }}>
+          <motion.div className="device" animate={{ rotateY: -10 + s * 4, rotateX: 6 }} transition={{ type: "spring", stiffness: 60, damping: 14 }}>
             <div className="device-bar"><i /><i /><i /><span>{STEPS[s].t}</span></div>
             <AnimatePresence mode="wait">
-              <motion.div key={s} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+              <motion.div key={s} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
                 <StepScreen s={s} />
               </motion.div>
             </AnimatePresence>
@@ -506,11 +479,12 @@ function Dashboard() {
   return (
     <section className="sec" id="command">
       <div className="sec-head">
+        <span className="tag">Enterprise Command</span>
         <h2>The Command Center</h2>
-        <p>A preview of the SCANZA dashboard. All figures below are sample data for demonstration, not real restaurant statistics.</p>
+        <p>Interactive preview of the SCANZA dashboard. Figures below are illustrative sample values for demonstration.</p>
       </div>
       <div className="dash-stage" ref={ref}>
-        <motion.div className="dash glass" initial={{ rotateX: 28, opacity: 0.2 }} whileInView={{ rotateX: 9, opacity: 1 }} viewport={{ once: true, margin: "-120px" }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}>
+        <motion.div className="dash glass" initial={{ rotateX: 20, opacity: 0.25 }} whileInView={{ rotateX: 6, opacity: 1 }} viewport={{ once: true, margin: "-120px" }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
           <div className="dash-head"><b>Evening service</b><span className="live"><i />Sample preview</span><em>Illustrative figures</em></div>
           <div className="kpis">
             <div><small>Revenue today</small><b>₹{Math.round(rev).toLocaleString("en-IN")}</b></div>
@@ -522,9 +496,9 @@ function Dashboard() {
             <div className="panel chart">
               <small>Sales trend, last 12 hours</small>
               <svg viewBox="0 0 400 140" preserveAspectRatio="none">
-                <defs><linearGradient id="sz-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#EC6745" stopOpacity="0.45" /><stop offset="1" stopColor="#EC6745" stopOpacity="0" /></linearGradient></defs>
+                <defs><linearGradient id="sz-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2563EB" stopOpacity="0.18" /><stop offset="1" stopColor="#2563EB" stopOpacity="0" /></linearGradient></defs>
                 <path d={line + " L400,140 L0,140 Z"} fill="url(#sz-g)" />
-                <motion.path d={line} fill="none" stroke="#234E4B" strokeWidth="2.5" initial={{ pathLength: 0 }} animate={{ pathLength: vis ? 1 : 0 }} transition={{ duration: 1.6 }} />
+                <motion.path d={line} fill="none" stroke="#2563EB" strokeWidth="2.5" initial={{ pathLength: 0 }} animate={{ pathLength: vis ? 1 : 0 }} transition={{ duration: 1.4 }} />
               </svg>
             </div>
             <div className="panel">
@@ -547,6 +521,7 @@ function CTA() {
     <section className="cta-wrap" id="cta">
       <div className="cta">
         <div className="cta-ring" />
+        <span className="tag">Ready in minutes</span>
         <h2>Your restaurant deserves a smarter way to operate.</h2>
         <p>Launch your digital QR menu, kitchen display, and floor dashboard in minutes with full multi-tenant security.</p>
         <div className="cta-row">
@@ -562,6 +537,7 @@ export default function Homepage() {
   return (
     <div className="sz">
       <Hero />
+      <TrustStrip />
       <Ecosystem />
       <Capabilities />
       <HowItWorks />

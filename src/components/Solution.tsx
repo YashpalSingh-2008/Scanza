@@ -251,10 +251,10 @@ const CHAOS = [
 ];
 
 const C = {
-  ivory: "#FAF7F5",
-  sage: "#355D5A",
-  sage2: "#EC6745",
-  deep: "#234E4B",
+  ivory: "#FFFFFF",
+  sage: "#0F766E",
+  sage2: "#2563EB",
+  deep: "#334155",
 };
 
 function LayerSlab({
